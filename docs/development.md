@@ -337,3 +337,7 @@ Get-NetTCPConnection -State Listen -LocalPort 5173,5000 -ErrorAction SilentlyCon
 ```
 
 Inspect a reported PID with `Get-Process -Id <PID>` (replace `<PID>` with its number). Stop it only after identifying it as your old development process, preferably through its original terminal. If server `PORT` differs from 5000, inspect that port instead. To intentionally change server `PORT`, update `client/.env`'s `VITE_API_URL` too and restart both apps. Changing a database host port requires updating both server database URLs; it does not change the client/API ports.
+
+### BE-25 acceptance & academic handoff
+
+For the 5-reviewer setup walkthrough, 10-minute core demo script, `SYS-1`–`SYS-64` traceability matrix, measured limits, and explicit unresolved release blockers, see [acceptance-handoff.md](acceptance-handoff.md).

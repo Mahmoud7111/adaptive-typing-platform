@@ -1,6 +1,6 @@
 # TypeFlow Adaptive Evaluation & Volunteer Pilot Protocol (BE-23)
 
-**Status: reproducible simulation results recorded on 13 December 2026 (`be23-sim-v1`); human volunteer usability pilot protocol prepared and pending live human sessions.**
+**Status: reproducible simulation results recorded on 13 December 2026 (`be23-sim-v1`); human volunteer usability pilot protocol prepared and pending live human sessions. Linked in the BE-25 academic handoff ([acceptance-handoff.md](acceptance-handoff.md)).**
 
 > [!IMPORTANT]
 > Simulation shows policy behavior under explicit, policy-neutral mathematical assumptions — **not proof that humans learn faster** (SRS §15). All reported deltas include multi-seed variability (`mean ± sd` and `95% CI`) and must be interpreted alongside their uncertainty and model limitations.

@@ -1,6 +1,6 @@
 # API contract
 
-**Status: current auth/practice API boundary is recorded as Agreed in BE-01 revision 2; BE-04 now implements the shared lifecycle for the six SRS session modes.** Implementation does not imply approval of unrelated future endpoints or completion of every SRS requirement. Required behaviour comes from the [SRS](srs.md). The teammate's backend migration and its explicit differences are recorded below; other examples remain proposals.
+**Status: current auth/practice API boundary is recorded as Agreed in BE-01 revision 2; BE-04 now implements the shared lifecycle for the six SRS session modes; BE-25 records the exact live-verified endpoint boundary and unresolved blockers in [acceptance-handoff.md](acceptance-handoff.md).** Implementation does not imply approval of unrelated future endpoints or completion of every SRS requirement. Required behaviour comes from the [SRS](srs.md). The teammate's backend migration and its explicit differences are recorded below; other examples remain proposals.
 
 ## Teammate backend migration
 

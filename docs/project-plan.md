@@ -2013,6 +2013,8 @@ Backend primary estimates total 74 developer-days: Dev 1 has 17, Dev 2 has 18, D
 
 **Contract/schema note:** final fresh/upgrade checks and retained-history compatibility; no unreviewed last-minute redesign.
 
+**BE-25 acceptance record (13 December 2026):** Live PostgreSQL full-product acceptance suite (`server/tests/integration/full-product-acceptance.test.js`), full `SYS-1`–`SYS-64` traceability matrix, 5-reviewer demo script, EN/AR parity audit, and explicit unresolved release-blocker register completed in [acceptance-handoff.md](acceptance-handoff.md) and [testing.md](testing.md#be-25-full-product-acceptance-and-academic-handoff--13-december-2026).
+
 ## 8. Schema-change plan
 
 ### Candidate model work, subject to review
