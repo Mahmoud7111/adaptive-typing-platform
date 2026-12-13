@@ -27,3 +27,4 @@ export * from './gamification.js';
 export * from './analytics.js';
 export * from './admin-users.js';
 export * from './admin-content-settings.js';
+export * from './forum.js';

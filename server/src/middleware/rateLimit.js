@@ -41,3 +41,19 @@ export function sensitiveActionLimiter(overrides = {}) {
     ...overrides,
   });
 }
+
+/**
+ * Abuse rate limiter for state-changing forum submissions (threads, replies, reports).
+ *
+ * @param {object} [overrides={}] Optional windowMs, limit, or express-rate-limit overrides.
+ */
+export function forumWriteLimiter(overrides = {}) {
+  return rateLimit({
+    windowMs: 15 * 60000,
+    limit: 30,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: RATE_LIMITED_BODY,
+    ...overrides,
+  });
+}
