@@ -2,6 +2,16 @@
 
 **Status: target acceptance plan plus dated implementation evidence; unrecorded checks remain unverified.** Use [setup](../README.md#quick-start) for verified commands when available and SRS sections 8–10 and 15 for acceptance rules.
 
+## BE-22 analytics and cross-feature privacy/deletion verification — 13 December 2026
+
+Implemented `server/src/modules/analytics/service.js`, mounted protected `GET /api/v1/admin/analytics`, unified cross-feature account deletion and out-of-transaction recoverable artifact cleanup in `server/src/modules/users/deletion.js` (`privacy-artifact-cleanup` durable job in `server/src/server.js`), added `AdminAuditLog` pseudonymization in `server/src/modules/admin/audit.js`, and documented the backup restoration deletion catch-up policy in [security.md](security.md#privacy-and-operations) and [development.md](development.md#be-22-analytics-privacy-cleanup-and-restore-catch-up-notes).
+
+| Check | Evidence / result |
+| --- | --- |
+| Unit tests | `server/tests/unit/analytics-privacy.test.js` (4 passed): verifies known-fixture analytics aggregates, zero-denominator `null` handling, `ADMIN` role enforcement, non-log query projection, audit pseudonymization (`deleted:<16-hex>` + PII stripping), local PDF/cache artifact removal, and transient-failure deferral/drain via `JobRun.checkpoint` |
+| PostgreSQL integration tests | `server/tests/integration/analytics-deletion.test.js` (3 passed): verifies `GET /api/v1/admin/analytics` role protection and zero raw-log/PII leakage; full cross-feature account deletion (session revocation, certificate 404, anonymous shared forum placeholder with peer replies intact, `GenerationAttempt` unlinking, `AdminAuditLog` pseudonymization, out-of-transaction PDF artifact removal); and `purgeKeystrokeLogs` retaining `TypingSession.payloadHash` for identical `200` retries and `409` conflicting retries |
+| Static & build checks | Root `npm run lint`, `npm test`, `npm run test:integration`, `npm run build`, and `git diff --check` verified below |
+
 ## BE-23 reproducible adaptive evaluation and pilot protocol — 13 December 2026
 
 Implemented the seeded adaptive-vs-fixed simulation harness in `server/src/scripts/simulate/` (`typists.js`, `policies.js`, `assessment.js`, `index.js`), wired the root `npm run simulate` command, added deterministic unit tests in `server/tests/unit/simulate.test.js`, and documented the multi-seed method, variability tables, trade-offs, and consented volunteer pilot protocol in [evaluation.md](evaluation.md) (SRS §15).

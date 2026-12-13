@@ -19,6 +19,7 @@ Source: teammate work in commit `68d311f`. CommonJS/pg code has been relocated a
 | `GET /dashboard` | `GET /dashboard` | Profile summary, XP/level/streak, daily goal, recommendation and recent sessions |
 | `GET /progress` | `GET /progress` | Completed practice history and per-key data |
 | `GET /admin/ping` | `GET /admin/ping` | Live server-side Admin check |
+| — | `GET /admin/analytics` | Protected parameterized reporting (`window=7d\|30d\|90d`, optional `mode`, allowlisted `sortBy`/`sortOrder`, pagination; explicit denominators, zero raw logs/PII) |
 | — | `GET /courses`, `GET /courses/:courseId`, `POST /courses/:courseId/enrollments` | Published catalog/detail and idempotent enrollment |
 | — | `GET /users/me/enrollments`, `GET /enrollments/:enrollmentId/path` | Owned enrollment list and captured course snapshot |
 

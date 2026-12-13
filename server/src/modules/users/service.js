@@ -4,6 +4,10 @@ import { transaction } from '../../db/transaction.js';
 import { publicUser } from './dto.js';
 import { generateToken, hashToken } from '../auth/tokens.js';
 import { recordAdminAudit } from '../admin/audit.js';
+import {
+  executeAccountDeletionInTransaction,
+  runRecoverableArtifactCleanup,
+} from './deletion.js';
 
 /** PostgreSQL advisory lock key serializing last-active-admin mutations. */
 export const LAST_ADMIN_LOCK_ID = 721605;
@@ -35,47 +39,13 @@ export function toAdminUserDto(user, activeAdminCount) {
   };
 }
 
-/**
- * Anonymizes shared discussion threads and removes authored forum posts before
- * deleting a user record, preserving replies from other contributors.
- *
- * @param {object} tx Prisma transaction client.
- * @param {string} userId User UUID being deleted.
- */
-async function cleanupForumContributions(tx, userId) {
-  if (typeof tx.forumThread?.findMany === 'function') {
-    const authoredThreads = await tx.forumThread.findMany({
-      where: { userId },
-      select: {
-        id: true,
-        posts: {
-          select: { userId: true },
-        },
-      },
-    });
-
-    for (const thread of authoredThreads) {
-      const hasOtherAuthors = thread.posts.some((post) => post.userId !== userId);
-
-      if (hasOtherAuthors) {
-        // Keep the discussion structure for replies, but remove its author and title.
-        await tx.forumThread.update({
-          where: { id: thread.id },
-          data: { userId: null, title: null },
-        });
-      } else {
-        // A thread with no other contributors has no structure to preserve.
-        await tx.forumThread.delete({ where: { id: thread.id } });
-      }
-    }
-  }
-
-  if (typeof tx.forumPost?.deleteMany === 'function') {
-    await tx.forumPost.deleteMany({ where: { userId } });
-  }
-}
-
-export function createUserService({ database, config, sendMail, now = () => new Date() }) {
+export function createUserService({
+  database,
+  config,
+  sendMail,
+  now = () => new Date(),
+  cleanupArtifacts = null,
+}) {
   return {
     /**
      * Merges a partial profile/preferences update without overwriting omitted fields.
@@ -243,7 +213,7 @@ export function createUserService({ database, config, sendMail, now = () => new 
       }
       const instant = now();
 
-      return transaction(database, async (tx) => {
+      const { artifactManifest } = await transaction(database, async (tx) => {
         if (typeof tx.$executeRaw === 'function') {
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(${LAST_ADMIN_LOCK_ID})`;
         }
@@ -266,25 +236,24 @@ export function createUserService({ database, config, sendMail, now = () => new 
           }
         }
 
-        await tx.authSession.updateMany({
-          where: { userId: target.id, revokedAt: null },
-          data: { revokedAt: instant },
+        return executeAccountDeletionInTransaction(tx, {
+          targetUserId: target.id,
+          targetRole: target.role,
+          instant,
+          actorAdminId: actorAdmin.id,
         });
-
-        await cleanupForumContributions(tx, target.id);
-        await tx.user.delete({ where: { id: target.id } });
-
-        await recordAdminAudit(tx, {
-          adminId: actorAdmin.id,
-          action: 'USER_DELETED',
-          targetType: 'User',
-          targetId: target.id,
-          details: { deletedRole: target.role },
-          createdAt: instant,
-        });
-
-        return { id: target.id, deleted: true };
       });
+
+      // Perform external PDF/private-cache cleanup outside the database transaction.
+      await runRecoverableArtifactCleanup({
+        database,
+        artifactManifest,
+        artifactDir: config?.ARTIFACT_DIR ?? null,
+        cleanupArtifacts,
+        now,
+      });
+
+      return { id: targetUserId, deleted: true };
     },
 
     /**
@@ -380,22 +349,53 @@ export function createUserService({ database, config, sendMail, now = () => new 
     },
     /**
      * Deletes an account and its private data atomically, preserving only anonymous
-     * forum thread structure needed to retain posts from other contributors.
+     * forum thread structure needed to retain posts from other contributors and
+     * pseudonymizing audit records (SRS §10.4). External artifact cleanup runs
+     * outside the database transaction with durable retry on failure.
      * A wrong password, changed account, or last active Admin is rejected before deletion.
      */
     async remove(user, { password }) {
-      if (!await bcrypt.compare(password, user.passwordHash)) throw new HttpError(400, 'INVALID_PASSWORD', 'Password is incorrect');
-      await transaction(database, async tx => {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(721605)`;
+      if (!await bcrypt.compare(password, user.passwordHash)) {
+        throw new HttpError(400, 'INVALID_PASSWORD', 'Password is incorrect');
+      }
+      const instant = now();
+      const { artifactManifest } = await transaction(database, async (tx) => {
+        if (typeof tx.$executeRaw === 'function') {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(${LAST_ADMIN_LOCK_ID})`;
+        }
         const current = await tx.user.findUnique({ where: { id: user.id } });
-        if (!current || current.passwordHash !== user.passwordHash) throw new HttpError(409, 'ACCOUNT_CHANGED', 'Please sign in again');
-        if (current.role === 'ADMIN' && await tx.user.count({ where: { role: 'ADMIN', isActive: true, id: { not: user.id } } }) === 0) {
-          throw new HttpError(400, 'LAST_ADMIN', 'Create another active admin before deleting this account');
+        if (!current || current.passwordHash !== user.passwordHash) {
+          throw new HttpError(409, 'ACCOUNT_CHANGED', 'Please sign in again');
+        }
+        if (
+          current.role === 'ADMIN'
+          && await tx.user.count({
+            where: { role: 'ADMIN', isActive: true, id: { not: user.id } },
+          }) === 0
+        ) {
+          throw new HttpError(
+            400,
+            'LAST_ADMIN',
+            'Create another active admin before deleting this account',
+          );
         }
 
-        await cleanupForumContributions(tx, user.id);
-        await tx.user.delete({ where: { id: user.id } });
+        return executeAccountDeletionInTransaction(tx, {
+          targetUserId: user.id,
+          targetRole: current.role,
+          instant,
+          actorAdminId: null,
+        });
       });
+
+      await runRecoverableArtifactCleanup({
+        database,
+        artifactManifest,
+        artifactDir: config?.ARTIFACT_DIR ?? null,
+        cleanupArtifacts,
+        now,
+      });
+
       return { message: 'Account and personal data deleted' };
     },
   };

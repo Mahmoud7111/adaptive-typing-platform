@@ -308,6 +308,12 @@ Verified on 22 October 2026 before the seed password change: two `npm run db:see
 
 Before deployment, add verified provider/release commands, secret owners, backup/restore evidence, maintenance catch-up and rollback steps here. Hosting, operational/audit/backup retention and final performance environment remain open decisions.
 
+### BE-22 analytics, privacy cleanup and restore catch-up notes
+
+- `GET /api/v1/admin/analytics` (`server/src/modules/analytics/service.js`) is protected by `ADMIN` role, validates query filters (`window`, `mode`, `sortBy`, `sortOrder`, `page`, `pageSize`) via `analyticsFiltersSchema`, returns `null` for zero denominators, and never queries `KeystrokeLog` or user PII.
+- Account deletion (`DELETE /api/v1/users/me` and `DELETE /api/v1/admin/users/:id`) shares `server/src/modules/users/deletion.js`, pseudonymizing `AdminAuditLog` records (`deleted:<16-hex>`), unlinking `GenerationAttempt`, preserving anonymous forum thread placeholders for other contributors' replies, and running external artifact cleanup outside the database transaction with durable retry via the `privacy-artifact-cleanup` job in `server/src/server.js`.
+- After any database restore from backup, run the deletion catch-up sequence documented in [security.md](security.md#privacy-and-operations) (replay pending deletions, run `purge-keystroke-logs`, and drain `privacy-artifact-cleanup`) before reopening traffic.
+
 ### FE-29 browser acceptance evidence — 13 November 2026
 
 Run the focused account and preference checks with:
