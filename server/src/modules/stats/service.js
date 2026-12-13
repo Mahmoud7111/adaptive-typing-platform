@@ -7,6 +7,10 @@
 import { updateKeyEvidence, eligibleUnlocks } from '../adaptive/mastery.js';
 import { updatePairEvidence } from '../adaptive/statsUpdate.js';
 import { skipPlacement } from '../adaptive/placement.js';
+import {
+  applyReviewOutcome,
+  scheduleInitialReview,
+} from '../adaptive/spacedReview.js';
 
 /**
  * Initializes locked or in_progress key rows for all active curriculum groups if missing.
@@ -73,9 +77,10 @@ export async function updateKeyProgress(tx, userId, keyStats, rules, now) {
 
     if (row.status !== 'mastered' && data.status === 'mastered') {
       mastered.push(key);
-      data.reviewStage = 0;
-      data.lastReviewAt = null;
-      data.nextReviewAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+      const initialReview = scheduleInitialReview(now, rules);
+      data.reviewStage = initialReview.reviewStage;
+      data.lastReviewAt = initialReview.lastReviewAt;
+      data.nextReviewAt = initialReview.nextReviewAt;
     }
 
     await tx.keyStat.update({
@@ -105,6 +110,64 @@ export async function updateKeyProgress(tx, userId, keyStats, rules, now) {
   }
 
   return { mastered, unlocked };
+}
+
+/**
+ * Applies spaced-review assessment outcomes to the user's shared KeyStat rows
+ * inside an active transaction (SYS-21, SYS-61).
+ *
+ * - Insufficient coverage leaves the key's review stage and due date untouched.
+ * - Passed review advances the interval stage (1 -> 3 -> 7 -> 14 -> 30 -> 30 days).
+ * - Failed review returns the key to `in_progress` and clears `nextReviewAt`
+ *   without ever relocking any previously unlocked key group.
+ *
+ * @param {Object} tx Prisma transaction client.
+ * @param {string} userId UUID of the student user.
+ * @param {Object} assessment Review session assessment from `assessReviewSession`.
+ * @param {Date} now Explicit effective completion timestamp.
+ * @param {Object} [config={}] Optional policy overrides captured at session start.
+ * @returns {Promise<Array<Object>>} Applied per-key outcome transitions.
+ */
+export async function applyReviewOutcomes(tx, userId, assessment, now, config = {}) {
+  const transitions = [];
+  const results = Array.isArray(assessment?.results) ? assessment.results : [];
+
+  for (const result of results) {
+    if (!result.assessable) {
+      transitions.push({ key: result.key, changed: false, outcome: 'insufficient_evidence' });
+      continue;
+    }
+
+    const current = await tx.keyStat.findUnique({
+      where: { userId_key: { userId, key: result.key } },
+      select: {
+        status: true,
+        reviewStage: true,
+        lastReviewAt: true,
+        nextReviewAt: true,
+      },
+    });
+
+    const transition = applyReviewOutcome(current, result, now, config);
+    transitions.push({ key: result.key, ...transition });
+
+    if (!transition.changed) {
+      continue;
+    }
+
+    await tx.keyStat.update({
+      where: { userId_key: { userId, key: result.key } },
+      data: {
+        status: transition.next.status,
+        reviewStage: transition.next.reviewStage,
+        lastReviewAt: transition.next.lastReviewAt,
+        nextReviewAt: transition.next.nextReviewAt,
+        updatedAt: now,
+      },
+    });
+  }
+
+  return transitions;
 }
 
 /**

@@ -2,6 +2,17 @@
 
 **Status: target acceptance plan plus dated implementation evidence; unrecorded checks remain unverified.** Use [setup](../README.md#quick-start) for verified commands when available and SRS sections 8–10 and 15 for acceptance rules.
 
+## BE-08 user-level spaced reviews verification — 13 December 2026
+
+Implemented pure user-level spaced-review scheduling, due-date/overdue ordering, and outcome transitions in `server/src/modules/adaptive/spacedReview.js`, and wired them into `server/src/modules/stats/service.js`, `server/src/modules/path/service.js`, and `server/src/modules/sessions/service.js` (`SYS-21–23`, `SYS-61`, SRS 9.1 & 9.3, Decision 0012).
+
+| Check | Evidence / result |
+| --- | --- |
+| Deterministic unit tests | `server/tests/unit/review.test.js` (7 passed; full `npm test` 225/225 across 30 auto-discovered unit files): verifies explicit effective-time validation, due-date boundary checks, overdue ordering with key tie-breaks, full `1/3/7/14/30` (repeating `30`) day interval progression, unrounded `>= 97%` raw accuracy and `<= 1.2x` target latency thresholds, insufficient coverage (`< 5` attempts or `< 3` latency samples) holding stage unchanged, failure resetting to `in_progress` without relocking successor groups, course-compatible alphabet filtering, and transactional `applyReviewOutcomes` behavior |
+| Shared user-level course review integration | `server/src/modules/sessions/service.js` filters course-bound review (`mode: 'review'` with `{ enrollmentId, lessonId }`) to due keys inside the captured lesson alphabet without widening course keys, while updating the single shared user-level `KeyStat` schedule under the per-user `FOR UPDATE` lock and `payloadHash` retry guard |
+| PostgreSQL integration suite | `npm run test:integration` passed **31/31 tests** across all 12 auto-discovered files against `typeflow_test` (including `server/tests/integration/review.test.js` and `session-modes.test.js`): verifies overdue ordering, `GET /api/v1/path` `reviewDue` flags, identical network-retry stage-advancement idempotency, insufficient evidence holding stage unchanged, failure without relocking successor groups, and shared user-level course/standalone review state |
+| Static/build checks | Root `npm run lint` (0 errors, 0 warnings), `npm run build` (Prisma generate, Vite build, server syntax check), and `git diff --check` passed |
+
 ## BE-10 expanded test harness and core regression verification — 8 December 2026
 
 Replaced hardcoded integration test lists with automatic recursive `*.test.js` discovery and explicit file-count manifests in `scripts/test-discovery.js`, wired into both `npm test` (unit) and `npm run test:integration` (`scripts/database.js`). Implemented reusable isolated session/course fixtures (`server/tests/fixtures/sessions.js`, `server/tests/fixtures/courses.js`) with failure injection and positive `typeflow_test` identity checks.

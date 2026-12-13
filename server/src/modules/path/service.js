@@ -4,6 +4,7 @@
  */
 
 import { ensureKeyProgress, skipPlacementService } from '../stats/service.js';
+import { isKeyReviewDue, selectDueReviews } from '../adaptive/spacedReview.js';
 import { transaction } from '../../db/transaction.js';
 import { recommendNext } from './recommend.js';
 import { localDate, previousDate } from '../gamification/rules.js';
@@ -32,13 +33,13 @@ export function createPathService({ database, now = () => new Date() }) {
         },
       });
 
-      const keys = rawKeys.map(({ nextReviewAt, ...rest }) => ({
-        ...rest,
-        reviewDue:
-          rest.status === 'mastered' &&
-          nextReviewAt != null &&
-          nextReviewAt <= instant,
-      }));
+      const keys = rawKeys.map((row) => {
+        const { nextReviewAt, ...rest } = row;
+        return {
+          ...rest,
+          reviewDue: isKeyReviewDue({ status: rest.status, nextReviewAt }, instant),
+        };
+      });
 
       const sessions = await tx.typingSession.findMany({
         where: { userId: user.id, status: 'completed' },
@@ -65,24 +66,7 @@ export function createPathService({ database, now = () => new Date() }) {
         },
       });
 
-      const dueReviews = await tx.keyStat.findMany({
-        where: {
-          userId: user.id,
-          status: 'mastered',
-          nextReviewAt: { lte: instant },
-        },
-        orderBy: [{ nextReviewAt: 'asc' }, { key: 'asc' }],
-        select: {
-          key: true,
-          nextReviewAt: true,
-          accuracy: true,
-          avgMs: true,
-          attempts: true,
-          latencySamples: true,
-          sessions: true,
-          status: true,
-        },
-      });
+      const dueReviews = selectDueReviews(rawKeys, instant);
 
       const today = localDate(instant, current.timezone);
       const activity = await tx.dailyActivity.findUnique({
