@@ -7,8 +7,17 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { HttpError } from '../../middleware/validate.js';
 import { transaction } from '../../db/transaction.js';
-import { ensureKeyProgress, updateKeyProgress } from '../stats/service.js';
+import {
+  applyReviewOutcomes,
+  ensureKeyProgress,
+  updateKeyProgress,
+} from '../stats/service.js';
 import { updateKeyEvidence } from '../adaptive/mastery.js';
+import {
+  assessReviewSession,
+  buildReviewText,
+  selectDueReviews,
+} from '../adaptive/spacedReview.js';
 import { buildLengthWindow, buildSpec } from '../adaptive/buildSpec.js';
 import { computeAdaptiveProfile } from '../adaptive/difficulty.js';
 import { getValidatedContent, validateContentBundle } from '../generation/content.js';
@@ -29,11 +38,9 @@ import {
   SESSION_MODE_POLICY_VERSION,
 } from '@typeflow/shared';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const CERTIFIED_DURATION_MS = 3 * 60 * 1000;
 const CERTIFIED_MIN_NET_WPM = 30;
 const CERTIFIED_MIN_RAW_ACCURACY = 95;
-const REVIEW_INTERVAL_DAYS = [1, 3, 7, 14, 30];
 const TIMED_TEXT_MARGIN = 1.15;
 const MAX_SESSION_KEYSTROKES = 10_000;
 
@@ -136,6 +143,7 @@ export function createSessionService({
       const parsed = policySchema.safeParse(settings?.values);
       if (!parsed.success) throw new HttpError(503, 'CONTENT_NOT_READY', 'Run the development seed or review the practice policy');
       const contentBundle = await resolveContent(content);
+      const effectiveNow = now();
       const startState = await transaction(database, async tx => {
         await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id}::uuid FOR UPDATE`;
         const currentUser = await tx.user.findUnique({ where: { id: user.id } });
@@ -149,14 +157,7 @@ export function createSessionService({
           where: { isActive: true },
           orderBy: { id: 'asc' },
         });
-        const dueReviews = await tx.keyStat.findMany({
-          where: {
-            userId: user.id,
-            status: 'mastered',
-            nextReviewAt: { lte: now() },
-          },
-          orderBy: [{ nextReviewAt: 'asc' }, { key: 'asc' }],
-        });
+        const dueReviews = selectDueReviews(allKeys, effectiveNow);
         const recentSession = await tx.typingSession.findFirst({
           where: { userId: user.id },
           orderBy: { startedAt: 'desc' },
@@ -283,10 +284,15 @@ export function createSessionService({
           modeFields = { lessonGroupId: group.id };
         }
       } else if (input.mode === 'review') {
-        if (!startState.dueReviews.length) {
+        const compatibleDueReviews = startState.courseInfo
+          ? selectDueReviews(startState.dueReviews, effectiveNow, {
+              allowedKeys: startState.courseInfo.allowedAlphabet.filter(ch => ch !== ' '),
+            })
+          : startState.dueReviews;
+        if (!compatibleDueReviews.length) {
           throw new HttpError(409, 'NO_REVIEWS_DUE', 'There are no mastered keys due for review');
         }
-        selectedKeys = startState.dueReviews;
+        selectedKeys = compatibleDueReviews;
         modeFields = {
           reviewKeys: selectedKeys.map(row => row.key),
           ...(startState.courseInfo
@@ -319,7 +325,7 @@ export function createSessionService({
       if (input.mode === 'review') {
         // Repeated same-key runs guarantee enough observations for the review
         // gate while retaining eligible within-key latency samples.
-        text = selectedKeys.map(row => row.key.repeat(6)).join(' ');
+        text = buildReviewText(selectedKeys);
       } else if (input.mode === 'placement') {
         text = 'abcdefghijklmnopqrstuvwxyz'.repeat(10);
       } else {
@@ -448,7 +454,7 @@ export function createSessionService({
         ...(startState.courseInfo ? { courseContext: startState.courseInfo.courseContext } : {}),
         ...(generation ? { generation } : {}),
       };
-      const startedAt = now();
+      const startedAt = effectiveNow;
       const session = await database.typingSession.create({ data: { userId: user.id, mode: input.mode, text, source: sessionSource, rules, settingsId: settings.id, startedAt,
         expiresAt: new Date(startedAt.getTime() + rules.sessionExpiryMs) } });
       await generationService.attachSessionAttempts(generatedAttempts, session.id);
@@ -565,7 +571,7 @@ export function createSessionService({
         }
 
         const reviewAssessment = session.mode === 'review'
-          ? assessReview(score.keyStats, rules.reviewKeys ?? [], rules.targetWpm)
+          ? assessReviewSession(score.keyStats, rules.reviewKeys ?? [], rules)
           : null;
         const passed = session.mode === 'certified'
           ? score.metrics.netWpm >= rules.certifiedMinNetWpm
@@ -580,7 +586,7 @@ export function createSessionService({
             : { mastered: [], unlocked: [] };
 
         if (session.mode === 'review') {
-          await saveReviewSchedule(tx, userId, reviewAssessment, instant);
+          await applyReviewOutcomes(tx, userId, reviewAssessment, instant, rules);
         }
         if (session.mode === 'placement') {
           await tx.user.update({ where: { id: userId }, data: { placementDone: true } });
@@ -741,28 +747,6 @@ export function createSessionService({
   };
 }
 
-/** Applies the SRS review coverage and pass thresholds to captured keys. */
-function assessReview(keyStats, reviewKeys, targetWpm) {
-  const latencyLimitMs = (60_000 / (5 * targetWpm)) * 1.2;
-  const results = reviewKeys.map(key => {
-    const sample = keyStats[key] ?? { attempts: 0, errors: 0, totalMs: 0, timed: 0 };
-    const assessable = sample.attempts >= 5 && sample.timed >= 3;
-    const rawAccuracy = sample.attempts
-      ? ((sample.attempts - sample.errors) / sample.attempts) * 100
-      : 0;
-    const meanLatencyMs = sample.timed ? sample.totalMs / sample.timed : null;
-    return {
-      key,
-      assessable,
-      passed: assessable && rawAccuracy >= 97 && meanLatencyMs <= latencyLimitMs,
-    };
-  });
-  return {
-    results,
-    passed: results.length > 0 && results.every(result => result.passed),
-  };
-}
-
 /** Saves placement evidence without mastering keys and skips only qualified groups. */
 async function applyPlacementEvidence(tx, userId, keyStats, rules, instant) {
   const groups = await tx.keyGroup.findMany({
@@ -817,32 +801,4 @@ async function applyPlacementEvidence(tx, userId, keyStats, rules, instant) {
     }
   }
   return { mastered: [], unlocked };
-}
-
-/** Advances passed reviews or resets failed mastered keys without relocking groups. */
-async function saveReviewSchedule(tx, userId, assessment, instant) {
-  for (const result of assessment.results) {
-    if (!result.assessable) continue;
-    if (!result.passed) {
-      await tx.keyStat.update({
-        where: { userId_key: { userId, key: result.key } },
-        data: { status: 'in_progress', reviewStage: 0, lastReviewAt: instant, nextReviewAt: null },
-      });
-      continue;
-    }
-    const current = await tx.keyStat.findUnique({
-      where: { userId_key: { userId, key: result.key } },
-      select: { reviewStage: true },
-    });
-    const stage = Math.min(current.reviewStage + 1, REVIEW_INTERVAL_DAYS.length - 1);
-    const intervalDays = REVIEW_INTERVAL_DAYS[stage];
-    await tx.keyStat.update({
-      where: { userId_key: { userId, key: result.key } },
-      data: {
-        reviewStage: stage,
-        lastReviewAt: instant,
-        nextReviewAt: new Date(instant.getTime() + intervalDays * DAY_MS),
-      },
-    });
-  }
 }
