@@ -2,6 +2,16 @@
 
 **Status: target acceptance plan plus dated implementation evidence; unrecorded checks remain unverified.** Use [setup](../README.md#quick-start) for verified commands when available and SRS sections 8–10 and 15 for acceptance rules.
 
+## BE-19 forum and moderation services verification — 13 December 2026
+
+Implemented authenticated forum discussion and protected Admin moderation services in `server/src/modules/forum/service.js`, `server/src/modules/forum/routes.js`, and shared Zod schemas in `packages/shared/src/forum.js`, mounted under `/api/v1/forum` and `/api/v1/admin/forum` (`SYS-39–40`, `SYS-45`).
+
+| Check | Evidence / result |
+| --- | --- |
+| Unit schema & text tests | `server/tests/unit/forum.test.js` (2 passed; full `npm test` 227/227 across 31 auto-discovered unit files): verifies bounded plain-text inputs, NUL-byte stripping, rejection of spoofed moderation flags (`isPinned`, `isAccepted`), anonymous placeholder DTOs (`status: 'unavailable'`, `title: null`, `author: null`), and strict rejection of leaked private author fields (`email`) |
+| PostgreSQL integration suite | `npm run test:integration` passed **32/32 tests** across all 13 auto-discovered files against `typeflow_test` (including `server/tests/integration/forum.test.js`): verifies fail-closed guest denial (`401`), CSRF enforcement (`403`), Student-only create/reply/report/accept with abuse rate limiting, wrong-owner (`403`), Admin-on-accept (`403`), and wrong-thread (`400`) rejections, concurrent accept calls obeying PostgreSQL's `ForumPost_one_accepted_per_thread` partial unique index, inert plain-text JSON handling of `<script>` XSS strings, complete exclusion of hidden threads/posts from ordinary reads/searches/counts/reports/accepts, atomic `AdminAuditLog` records for `pin`/`hide`/`delete`/`report` actions, and author account deletion preserving remaining contributors' replies under an anonymous structural placeholder |
+| Static/build checks | Root `npm run lint` (0 errors, 0 warnings), `npm run build` (Prisma generate, Vite build, server entry syntax check), and `git diff --check` passed |
+
 ## BE-08 user-level spaced reviews verification — 13 December 2026
 
 Implemented pure user-level spaced-review scheduling, due-date/overdue ordering, and outcome transitions in `server/src/modules/adaptive/spacedReview.js`, and wired them into `server/src/modules/stats/service.js`, `server/src/modules/path/service.js`, and `server/src/modules/sessions/service.js` (`SYS-21–23`, `SYS-61`, SRS 9.1 & 9.3, Decision 0012).
