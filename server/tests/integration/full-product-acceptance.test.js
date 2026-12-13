@@ -42,7 +42,9 @@ async function withAcceptanceServer(run) {
   const emails = [];
   const threadIds = [];
   const createdSettingIds = [];
-  let currentTime = new Date('2026-12-13T14:00:00.000Z');
+  // Start the synthetic clock strictly after seedStarter's DB NOW() so newly
+  // activated immutable SettingVersion rows always sort newer on fresh CI databases.
+  let currentTime = new Date(Date.now() + 60_000);
   const now = () => new Date(currentTime.getTime());
   const advanceClock = (ms) => {
     currentTime = new Date(currentTime.getTime() + ms);

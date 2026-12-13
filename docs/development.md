@@ -306,7 +306,7 @@ Verified on 22 October 2026 before the seed password change: two `npm run db:see
 | Missing environment template | Restore the tracked `client/.env.example` / `server/.env.example` from the repository, then rerun `npm run setup:env`; preserve actual local `.env` files. |
 | A documented script is missing | Foundations have not supplied that part of the target workflow; implement it in the setup task rather than inventing a successful run |
 
-Before deployment, add verified provider/release commands, secret owners, backup/restore evidence, maintenance catch-up and rollback steps here. Hosting, operational/audit/backup retention and final performance environment remain open decisions. For the BE-25 5-reviewer setup walkthrough, core demo script, measured limits, and explicit release blockers, see [acceptance-handoff.md](acceptance-handoff.md).
+Before deployment, add verified provider/release commands, secret owners, backup/restore evidence, maintenance catch-up and rollback steps here. Hosting, operational/audit/backup retention and final performance environment remain open decisions.
 
 ### FE-29 browser acceptance evidence — 13 November 2026
 
@@ -331,3 +331,7 @@ Get-NetTCPConnection -State Listen -LocalPort 5173,5000 -ErrorAction SilentlyCon
 ```
 
 Inspect a reported PID with `Get-Process -Id <PID>` (replace `<PID>` with its number). Stop it only after identifying it as your old development process, preferably through its original terminal. If server `PORT` differs from 5000, inspect that port instead. To intentionally change server `PORT`, update `client/.env`'s `VITE_API_URL` too and restart both apps. Changing a database host port requires updating both server database URLs; it does not change the client/API ports.
+
+### BE-25 acceptance & academic handoff
+
+For the 5-reviewer setup walkthrough, 10-minute core demo script, `SYS-1`–`SYS-64` traceability matrix, measured limits, and explicit unresolved release blockers, see [acceptance-handoff.md](acceptance-handoff.md).
