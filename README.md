@@ -100,6 +100,7 @@ Pull the latest changes, run `npm install` if dependency manifests changed, appl
 | `npm run test:integration` | Run database/API checks against the separate test database |
 | `npm run test:ui --workspace=client` | Run FE-03 browser/accessibility checks with installed Chrome; see [browser evidence](docs/testing.md#fe-03-shared-interface-browser-checks) |
 | `npm run content:validate` | Validate reviewed content and fallback coverage for every key group |
+| `npm run simulate` | Run reproducible adaptive-vs-fixed evaluation (`be23-sim-v1`); see [evaluation](docs/evaluation.md) |
 | `npm run build` | Generate Prisma client, build frontend, check server entry syntax |
 | `npm run db:migrate` | Apply committed development migrations |
 | `npm run db:generate` | Generate the Prisma JavaScript client after install/schema changes |
@@ -107,7 +108,7 @@ Pull the latest changes, run `npm install` if dependency manifests changed, appl
 | `npm run db:studio` | Inspect development data in Prisma Studio |
 | `npm run db:stop` | Stop supporting services while keeping stored data |
 
-Before a PR, run lint, relevant tests, `npm run content:validate` when content changes, and build; report failures or missing checks. `simulate` remains deferred. Create migrations only when intentionally changing the schema: see [database workflow](docs/development.md#database-workflow). Do not delete database volumes as an everyday cleanup step. Current checks cover the migrated backend and existing client, not the pending Figma frontend or all future product features.
+Before a PR, run lint, relevant tests, `npm run content:validate` when content changes, and build; report failures or missing checks. Create migrations only when intentionally changing the schema: see [database workflow](docs/development.md#database-workflow). Do not delete database volumes as an everyday cleanup step. Current checks cover the migrated backend and existing client, not the pending Figma frontend or all future product features.
 
 ## Where to work
 

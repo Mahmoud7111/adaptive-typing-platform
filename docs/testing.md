@@ -2,6 +2,17 @@
 
 **Status: target acceptance plan plus dated implementation evidence; unrecorded checks remain unverified.** Use [setup](../README.md#quick-start) for verified commands when available and SRS sections 8–10 and 15 for acceptance rules.
 
+## BE-23 reproducible adaptive evaluation and pilot protocol — 13 December 2026
+
+Implemented the seeded adaptive-vs-fixed simulation harness in `server/src/scripts/simulate/` (`typists.js`, `policies.js`, `assessment.js`, `index.js`), wired the root `npm run simulate` command, added deterministic unit tests in `server/tests/unit/simulate.test.js`, and documented the multi-seed method, variability tables, trade-offs, and consented volunteer pilot protocol in [evaluation.md](evaluation.md) (SRS §15).
+
+| Check | Evidence / result |
+| --- | --- |
+| Reproducible multi-seed CLI | `npm run simulate` (`be23-sim-v1`, 8 seeds `101..808`, 24 equal sessions / `2400` exact characters per policy, 40 WPM target, unseen 26-letter held-out passage) and `npm run simulate -- --profile-set=tuning` ran cleanly and produced bit-for-bit reproducible Markdown/JSON tables with `mean ± sd`, `95% CI`, and separate Foundations/Fluency course progress |
+| Unit tests | `server/tests/unit/simulate.test.js` (4 passed; full `npm test` 231/231 across 32 auto-discovered unit files): verifies disjoint tuning/reporting profiles, 26-letter held-out coverage, bit-for-bit seed reproducibility, policy-neutral typist learning dynamics, exact equal session and character budgets (`adaptive.totalTypedChars === fixed.totalTypedChars`), and separate course tracking |
+| Volunteer usability pilot | Protocol, privacy/pseudonymization rules, and reporting limits documented in [evaluation.md](evaluation.md#4-consented-volunteer-usability-pilot-protocol--status); live human pilot sessions remain pending team execution (zero fabricated human results) |
+| Static/build checks | Root `npm run lint` (0 errors, 0 warnings), `npm run build`, and `git diff --check` passed |
+
 ## BE-19 forum and moderation services verification — 13 December 2026
 
 Implemented authenticated forum discussion and protected Admin moderation services in `server/src/modules/forum/service.js`, `server/src/modules/forum/routes.js`, and shared Zod schemas in `packages/shared/src/forum.js`, mounted under `/api/v1/forum` and `/api/v1/admin/forum` (`SYS-39–40`, `SYS-45`).
