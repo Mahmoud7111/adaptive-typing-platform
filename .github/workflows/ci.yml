@@ -133,8 +133,13 @@ jobs:
       - name: Install Playwright browser (Chrome)
         # channel: 'chrome' uses system Google Chrome (/opt/google/chrome), not
         # ms-playwright's user cache, so install it directly with OS deps.
+        # Remove unrelated Microsoft apt sources preinstalled on GitHub's
+        # ubuntu-24.04 image so transient 403s from packages.microsoft.com do
+        # not abort apt-get update during Playwright dependency installation.
         working-directory: client
-        run: npx playwright install chrome --with-deps
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources
+          npx playwright install chrome --with-deps
 
       # -----------------------------------------------------------------------
       # E2E — core feature specs
