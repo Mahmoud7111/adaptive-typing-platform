@@ -13,6 +13,7 @@ import { Router } from 'express';
 import {
   adminContentActivationEnvelopeSchema,
   adminUserFiltersSchema,
+  analyticsFiltersSchema,
   createAdminRequestSchema,
   idSchema,
 } from '@typeflow/shared';
@@ -22,6 +23,7 @@ import {
   requireRole,
 } from '../../middleware/auth.js';
 import { parse } from '../../middleware/validate.js';
+import { createAnalyticsService } from '../analytics/service.js';
 import { createAdminService } from './service.js';
 
 /**
@@ -34,6 +36,7 @@ import { createAdminService } from './service.js';
 export function adminRoutes(deps) {
   const router = Router();
   const service = createAdminService(deps);
+  const analytics = createAnalyticsService(deps);
   const authenticate = createAuthMiddleware(deps);
   const protectRead = [authenticate, requireRole('ADMIN')];
   const protectWrite = [authenticate, requireRole('ADMIN'), csrf(deps.config)];
@@ -41,6 +44,15 @@ export function adminRoutes(deps) {
   // Existing admin role probe preserved verbatim.
   router.get('/ping', ...protectRead, (_req, res) => {
     res.json({ message: 'Welcome, admin' });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Reporting analytics (BE-22, SYS-44)
+  // ---------------------------------------------------------------------------
+
+  router.get('/analytics', ...protectRead, async (req, res) => {
+    const filters = parse(analyticsFiltersSchema, req.query);
+    res.json(await analytics.getReport(req.user, filters));
   });
 
   // ---------------------------------------------------------------------------

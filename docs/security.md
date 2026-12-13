@@ -31,9 +31,11 @@
 
 ## Privacy and operations
 
-Capture only exercise input. Apply the SRS's 30-day default raw-log retention with restart catch-up. Delete account-linked personal data, generated PDFs and cached private artifacts according to SRS section 10.4. Preserve retry hashes only as permitted by the retained-result policy; remove them with deleted results.
+Capture only exercise input. Apply the SRS's 30-day default raw-log retention with restart catch-up (`purge-keystroke-logs`). Delete account-linked personal data, generated PDFs and cached private artifacts according to SRS section 10.4 through `server/src/modules/users/deletion.js`. Preserve `TypingSession.payloadHash` only while the retained session exists so identical retries remain safe after `KeystrokeLog` expiry; remove it when the account or session is deleted.
 
-Agree audit/operational/backup retention before production. Verify a backup restore and document how deletion applies when backups expire or are restored. Do not call records anonymous merely because a name was removed if they remain linkable to a person.
+Account deletion revokes active `AuthSession` rows, removes tokens, skill/session/course/reward rows and certificates (making public verification return 404 without personal data), deletes authored forum posts while keeping an anonymous `userId: null, title: null` thread placeholder only when other contributors replied, unlinks `GenerationAttempt` rows (`userId: null, sessionId: null`), and pseudonymizes `AdminAuditLog` entries (`deleted:<16-hex>` with PII keys stripped). External PDF/private-cache artifact cleanup runs outside the database transaction and defers transient failures to the durable `privacy-artifact-cleanup` `JobRun` checkpoint.
+
+**Backup restoration & deletion catch-up policy:** Agree backup/audit retention windows before production. When restoring a PostgreSQL backup from before a deletion event, keep public traffic paused while (1) replaying any out-of-band recorded deletion requests through the account deletion coordinator, (2) running `purge-keystroke-logs` to remove expired raw keystroke logs, and (3) draining `privacy-artifact-cleanup` so external PDF/private-cache artifacts match the restored database state before reopening traffic. Do not call records anonymous merely because a name was removed if they remain linkable to a person.
 
 For suspected exposure, notify the team's designated owner privately, restrict access, rotate affected secrets and record a sanitised incident note. Incident owner/channel: TBD. Do not publish credentials or exploit details in a public issue.
 

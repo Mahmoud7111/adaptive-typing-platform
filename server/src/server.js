@@ -5,6 +5,10 @@ import { createApp } from './app.js';
 import { createJobRunner } from './jobs/runner.js';
 import { purgeKeystrokeLogs } from './jobs/purgeKeystrokeLogs.js';
 import { pregenerateTexts } from './jobs/pregenerateTexts.js';
+import {
+  drainPendingArtifactCleanups,
+  PRIVACY_ARTIFACT_CLEANUP_JOB,
+} from './modules/users/deletion.js';
 
 // Prefer IPv4 so outbound LLM fetch calls do not stall on broken IPv6 routes.
 dns.setDefaultResultOrder('ipv4first');
@@ -17,6 +21,16 @@ const stopJobs = jobRunner.startScheduledJobs([
     jobName: 'purge-keystroke-logs',
     intervalMs: 3_600_000,
     execute: () => purgeKeystrokeLogs(database),
+  },
+  {
+    jobName: PRIVACY_ARTIFACT_CLEANUP_JOB,
+    intervalMs: 15 * 60_000,
+    execute: ({ checkpoint, saveCheckpoint }) =>
+      drainPendingArtifactCleanups({
+        checkpoint,
+        saveCheckpoint,
+        artifactDir: env.ARTIFACT_DIR ?? null,
+      }),
   },
   {
     jobName: 'pregenerate-texts',
