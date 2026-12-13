@@ -2,6 +2,22 @@
 
 **Status: target acceptance plan plus dated implementation evidence; unrecorded checks remain unverified.** Use [setup](../README.md#quick-start) for verified commands when available and SRS sections 8–10 and 15 for acceptance rules.
 
+## BE-25 full-product acceptance and academic handoff — 13 December 2026
+
+Executed end-to-end acceptance across live Express + PostgreSQL (`typeflow_test`), unit tests, reviewed content validation, reproducible simulation, production build, and Chrome Playwright E2E, and published the complete `SYS-1`–`SYS-64` traceability matrix, 5-reviewer demo script, i18n audit, and unresolved release-blocker register in [acceptance-handoff.md](acceptance-handoff.md).
+
+| Gate | Measured result (13 Dec 2026) |
+| --- | --- |
+| `npm run lint` | Passed (0 errors, 0 warnings) |
+| `npm test` | **231/231 passed** across 32 auto-discovered unit files |
+| `npm run content:validate` | Passed (`content-v1`: 6 key groups, 2 themes, 2 word lists, 6 blocked words, 2 reviewed courses) |
+| `npm run test:integration` | **35/35 passed** across 14 PostgreSQL integration files (including 3 new BE-25 tests in `server/tests/integration/full-product-acceptance.test.js`) |
+| `npm run simulate` | Passed (`be23-sim-v1`, 8 seeds, 24 equal sessions / 2,400 chars per policy) |
+| `npm run build` | Passed (Prisma generate + Vite build + `node --check server/src/server.js`; known >500 kB chunk warning remains) |
+| `npm run test:ui --workspace=client -- --workers=1 ...` | **42/42 passed** (12 core Chrome E2E specs in 1.5 m using intercepted API fixtures) |
+| EN/AR dictionary audit | `en.json` 1,020 leaf keys vs `ar.json` 963 leaf keys (**58 EN keys** fall back to English; 1 extra `test.consent` key in `ar.json`; native Arabic review open) |
+| Explicit unresolved blockers | BE-20 (certificate issuance/list/PDF/revocation), BE-22 (`GET /admin/analytics` & audit pseudonymization pending branch merge), BE-24 (deployment/load/backup restore drill), live volunteer pilot, Edge/Firefox & human screen-reader checks |
+
 ## BE-23 reproducible adaptive evaluation and pilot protocol — 13 December 2026
 
 Implemented the seeded adaptive-vs-fixed simulation harness in `server/src/scripts/simulate/` (`typists.js`, `policies.js`, `assessment.js`, `index.js`), wired the root `npm run simulate` command, added deterministic unit tests in `server/tests/unit/simulate.test.js`, and documented the multi-seed method, variability tables, trade-offs, and consented volunteer pilot protocol in [evaluation.md](evaluation.md) (SRS §15).
