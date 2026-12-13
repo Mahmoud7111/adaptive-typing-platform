@@ -11,9 +11,9 @@
 | Verification layer | Command | Measured result | Scope / honesty boundary |
 | --- | --- | --- | --- |
 | Static lint | `npm run lint` | Passed (0 errors, 0 warnings) | Client, server, shared, scripts |
-| Unit tests | `npm test` | **231/231 passed** (32 auto-discovered files) | Pure scoring, adaptive, placement, spaced review, courses, gamification, forum, admin, setup, simulation |
+| Unit tests | `npm test` | **235/235 passed** (33 auto-discovered files) | Pure scoring, adaptive, placement, spaced review, courses, gamification, forum, admin, analytics/privacy, setup, simulation |
 | Reviewed content validation | `npm run content:validate` | Passed (`content-v1`: 6 key groups, 2 themes, 2 word lists, 6 blocked words, 2 courses) | Proves schema integrity, DAG acyclicity, and feasible fallback per group |
-| PostgreSQL integration tests | `npm run test:integration` | **35/35 passed** (14 auto-discovered files against `typeflow_test`) | Real Express HTTP + Prisma + PostgreSQL 16.10, including `full-product-acceptance.test.js` |
+| PostgreSQL integration tests | `npm run test:integration` | **38/38 passed** (15 auto-discovered files against `typeflow_test`) | Real Express HTTP + Prisma + PostgreSQL 16.10, including `analytics-deletion.test.js` and `full-product-acceptance.test.js` |
 | Reproducible adaptive simulation | `npm run simulate` | Passed (`be23-sim-v1`, 8 seeds, 24 equal sessions / 2,400 chars) | Policy behavior under neutral mathematical assumptions; not human proof |
 | Production build | `npm run build` | Passed (Prisma client + Vite build + `node --check server/src/server.js`) | Existing Vite >500 kB chunk-size warning remains |
 | Playwright E2E (Chrome) | `npm run test:ui --workspace=client -- --workers=1 ...` | **42/42 passed** (12 core specs in 1.5 m) | Isolated Vite + Chrome with intercepted API fixtures (not live DB writes); Edge/Firefox/human screen-reader open |
@@ -21,11 +21,10 @@
 ### Explicit Unresolved Release Blockers on This Branch
 
 1. **BE-20 (Certificate issuance, owned certificate list, PDF generation & admin revocation — `SYS-37`, `SYS-38`):** Only `GET /api/v1/certificates/verify/:code` is mounted on this branch (`server/src/integrations/pdf/certificate.js` remains a placeholder).
-2. **BE-22 (Server `GET /api/v1/admin/analytics`, audit pseudonymization & out-of-transaction artifact cleanup — `SYS-44`):** Developed on separate branch `BE-22` and not yet merged into this branch (`server/src/modules/analytics/service.js` remains a placeholder here; client admin analytics UI uses fixture mode).
-3. **BE-24 (Deployment hardening, 200-user load benchmark, live PostgreSQL backup/restore drill & release runbook — SRS §10.1/§10.3):** Not yet merged/executed on a reference deployment host.
-4. **Human volunteer usability pilot (SRS §15):** Protocol documented in [evaluation.md](evaluation.md#4-consented-volunteer-usability-pilot-protocol--status); 0 live human participants executed.
-5. **Arabic dictionary completeness & native review (SRS §10.5 / `SYS-54`):** Automated audit found **1,020** leaf keys in `client/src/i18n/dictionaries/en.json` vs **963** in `ar.json` (**58 keys** currently fall back to English, mostly `typing.mode_*`/`title_*`/`description_*`, `results.*`, `dashboard.mode_*`, `learningPath.*`; `ar.json` also has 1 extra key `test.consent`).
-6. **Cross-browser & assistive-tech acceptance (SRS §10.2):** Automated browser checks run in Chrome only; Edge, Firefox, and human screen-reader verification remain open.
+2. **BE-24 (Deployment hardening, 200-user load benchmark, live PostgreSQL backup/restore drill & release runbook — SRS §10.1/§10.3):** Not yet merged/executed on a reference deployment host.
+3. **Human volunteer usability pilot (SRS §15):** Protocol documented in [evaluation.md](evaluation.md#4-consented-volunteer-usability-pilot-protocol--status); 0 live human participants executed.
+4. **Arabic dictionary completeness & native review (SRS §10.5 / `SYS-54`):** Automated audit found **1,020** leaf keys in `client/src/i18n/dictionaries/en.json` vs **963** in `ar.json` (**58 keys** currently fall back to English, mostly `typing.mode_*`/`title_*`/`description_*`, `results.*`, `dashboard.mode_*`, `learningPath.*`; `ar.json` also has 1 extra key `test.consent`).
+5. **Cross-browser & assistive-tech acceptance (SRS §10.2):** Automated browser checks run in Chrome only; Edge, Firefox, and human screen-reader verification remain open.
 
 ---
 
@@ -41,7 +40,7 @@
 | SYS-6 | Role, active-account, and resource ownership on all protected routes | Verified | `full-product-acceptance.test.js`, `features.test.js`, `course-enrollment.test.js`, `forum.test.js` |
 | SYS-7 | Public registration ignores client role and creates Student only | Verified | `features.test.js`, `be09-security-settings.test.js` |
 | SYS-8 | Rate-limit auth & verification/reset routes | Verified | `server/src/modules/auth/routes.js`, `be09-security-settings.test.js` |
-| SYS-9 | Account deletion/anonymization rules (SRS §10.4) | Partial / Blocker | Core cascade + forum placeholder verified in `full-product-acceptance.test.js` & `database.test.js`; audit pseudonymization & PDF artifact cleanup pending **BE-22** merge |
+| SYS-9 | Account deletion/anonymization rules (SRS §10.4) | Verified | `analytics-deletion.test.js`, `analytics-privacy.test.js`, `full-product-acceptance.test.js`, `database.test.js` (cascade, forum placeholder, `GenerationAttempt` unlink, audit pseudonymization, out-of-tx artifact cleanup) |
 | SYS-10 | Ordered monotonic typing events; server-stored text | Verified | `typing-recorder.test.js`, `scoring.test.js`, `features.test.js` |
 | SYS-11 | Non-color correct/incorrect/upcoming character feedback | Verified (Chrome) | `typing.spec.js`, `dashboard-session.spec.js`; Edge/Firefox/SR open |
 | SYS-12 | End-of-buffer Backspace, Shift chars, block paste/drop/repeat | Verified | `typing-recorder.test.js`, `scoring.test.js` |
@@ -76,7 +75,7 @@
 | SYS-41 | Admin user search, deactivate, revoke sessions, delete, create admin | Verified | `be21-admin-apis.test.js`, `full-product-acceptance.test.js` |
 | SYS-42 | Admin word lists, blocked words, themes, key groups & validation | Verified | `be21-admin-apis.test.js`, `content-validation.test.js` |
 | SYS-43 | Versioned settings activation without mutating active/past sessions | Verified | `be21-admin-apis.test.js`, `full-product-acceptance.test.js`, `database.test.js` |
-| SYS-44 | Admin analytics (active users, modes, problem keys, AI/fallback rates) | **Blocker (BE-22)** | Shared DTOs verified (`admin-analytics-contracts.test.js`); live `GET /api/v1/admin/analytics` pending **BE-22** merge |
+| SYS-44 | Admin analytics (active users, modes, problem keys, AI/fallback rates) | Verified | `GET /api/v1/admin/analytics` verified in `analytics-deletion.test.js`, `analytics-privacy.test.js`, `admin-analytics-contracts.test.js` |
 | SYS-45 | Minimal secret-free AdminAuditLog for material admin actions | Verified | `be21-admin-apis.test.js`, `forum.test.js`, `course-publication.test.js` |
 | SYS-46 | Identical submission retry returns official result; conflict returns 409 | Verified | `full-product-acceptance.test.js`, `session-modes.test.js`, `gamification.test.js` |
 | SYS-47 | Concurrent submissions lossless without duplicate rewards | Verified | `full-product-acceptance.test.js`, `gamification.test.js`, `regression-harness.test.js` |
@@ -132,7 +131,7 @@ npm run dev
 1. **Public & Account Security (Reviewer 1):** Open `http://localhost:5173`, switch Light/Dark and English/Arabic (note RTL shell with LTR English typing preview), register a new Student, verify via Mailpit (`http://localhost:8025`), and sign in. Confirm Student cannot access `/api/v1/admin/ping` (`403`).
 2. **Adaptive Session & Course Progression (Reviewer 2):** Enroll in `Foundations of Touch Typing`, launch a desktop session, observe live provisional WPM/accuracy and keyboard guidance, finish the passage, and verify the server-replayed official result, XP/streak update, and next-session recommendation on Dashboard/Progress.
 3. **Spaced Review & Forum (Reviewer 3):** Demonstrate key mastery/review status on the Learning Path, post a forum thread and reply from a second Student account, accept the answer as thread owner, and verify plain-text XSS-safe rendering.
-4. **Admin Controls & Versioning (Reviewer 4):** Sign in as the seeded local Admin (`DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD` from `server/.env`), inspect user management (last-admin safeguard), content validation, immutable settings version activation, and forum moderation.
+4. **Admin Controls, Analytics & Versioning (Reviewer 4):** Sign in as the seeded local Admin (`DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD` from `server/.env`), inspect user management (last-admin safeguard), content validation, immutable settings version activation, forum moderation, and `GET /api/v1/admin/analytics?window=7d`.
 5. **Reproducible Evaluation & Privacy (Reviewer 5):** Run `npm run simulate` and `npm run simulate -- --profile-set=tuning` to reproduce the exact `be23-sim-v1` equal-budget tables in [evaluation.md](evaluation.md), verify a public certificate code via `GET /api/v1/certificates/verify/:code`, and demonstrate account deletion revoking sessions immediately.
 
 ---
