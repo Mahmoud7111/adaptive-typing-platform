@@ -137,6 +137,78 @@ test('practice pause and desktop resizing preserve focus and accepted events', a
     .toEqual(['a', 'b']);
 });
 
+test('FE-30 resize below 1024px preserves buffer/assignment, pauses practice, and supports RTL/theme/focus return', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const flow = await mockPracticeSession(page, { text: 'asdf' });
+  await flow.openPractice();
+
+  const input = page.getByRole('textbox', { name: 'Typing input stream' });
+  await expect(input).toBeFocused();
+
+  // Type one wrong character to verify non-colour mismatch summary, then correct it.
+  await input.press('x');
+  await expect(
+    page.getByText('Character 1: typed x instead of a.'),
+  ).toBeVisible();
+  await input.press('Backspace');
+  await input.press('a');
+  await input.press('s');
+
+  // Toggle Reduced pressure, Large text, Dark theme, and Arabic RTL mid-session.
+  await page.getByRole('button', { name: /Reduced pressure:/i }).click();
+  await expect(
+    page.getByText('The timer continues while live speed is hidden.'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: /Large text:/i }).click();
+  await page.getByRole('button', { name: /^Appearance:/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Dark', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: /^Language:/ }).click();
+  await page.getByRole('menuitemradio', { name: 'العربية', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+
+  // Keyboard-accessible focus return notice appears when typing input is blurred.
+  const arInput = page.getByRole('textbox', {
+    name: 'حقل إدخال تمرين الكتابة',
+  });
+  await arInput.evaluate((element) => element.blur());
+  const returnButton = page.getByRole('button', { name: 'العودة إلى الكتابة' });
+  await expect(returnButton).toBeVisible();
+  await returnButton.click();
+  await expect(arInput).toBeFocused();
+
+  // Exercise passage and QWERTY keyboard guide remain English/LTR inside Arabic shell.
+  await expect(
+    page.getByRole('group', { name: 'دليل لوحة مفاتيح QWERTY الإنجليزية الفعلية' }),
+  ).toHaveAttribute('class', /\[direction:ltr\]!/);
+
+  // Narrow viewport below 1024px: shows device guidance without discarding the mounted session.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    page.getByRole('dialog', { name: 'مطلوب لوحة مفاتيح QWERTY حقيقية' }),
+  ).toBeVisible();
+
+  // Widen back to desktop: session resumes automatically and preserves earlier 'a', 's' buffer.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(arInput).toBeFocused();
+  await arInput.press('d');
+  await arInput.press('f');
+
+  await expect(
+    page.getByText('مقاييس أداء رسمية حفظها الخادم.'),
+  ).toBeVisible();
+  expect(flow.submitBodies).toHaveLength(1);
+  const events = flow.submitBodies[0].events;
+  expect(
+    events.filter((event) => event.type === 'insert').map((event) => event.char),
+  ).toEqual(['x', 'a', 's', 'd', 'f']);
+  // Practice auto-paused when viewport narrowed and resumed when widened back.
+  expect(events.some((event) => event.type === 'pause')).toBe(true);
+  expect(events.some((event) => event.type === 'resume')).toBe(true);
+});
+
 test('five-minute scripted practice reports observed DOM latency without asserting the target', async ({
   page,
 }, testInfo) => {

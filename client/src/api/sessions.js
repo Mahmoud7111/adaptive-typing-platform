@@ -40,6 +40,55 @@ export function startCourseSession(csrfToken, { enrollmentId, lessonId } = {}) {
   });
 }
 
+/**
+ * Build an explicit mode launch configuration for the shared typing UI.
+ * Keeps draft placement and review modes distinct from real server practice
+ * without bypassing POST /sessions server mode guards (FE-17, SYS-16-23, SYS-60).
+ *
+ * @param {object} options
+ * @param {'placement'|'review'|'lesson'|'practice'} options.mode Explicit session mode.
+ * @param {string} [options.title] Human-readable session heading.
+ * @param {string} [options.assignedText] English LTR passage text for the attempt.
+ * @param {Array<string>} [options.targetKeys=[]] Keys targeted by placement or review.
+ * @param {string} [options.courseId] Optional course scope for targeted entry checks.
+ * @param {string} [options.lessonId] Optional lesson scope.
+ * @param {string} [options.enrollmentId] Optional enrollment scope.
+ * @returns {object} Normalized launch configuration for the shared typing runner.
+ */
+export function createModeLaunchConfig({
+  mode,
+  title,
+  assignedText,
+  targetKeys = [],
+  courseId,
+  lessonId,
+  enrollmentId,
+} = {}) {
+  const allowedModes = new Set(['placement', 'review', 'lesson', 'practice']);
+  if (!allowedModes.has(mode)) {
+    throw new TypeError(`Unsupported launch mode: ${String(mode)}`);
+  }
+
+  const isPlacement = mode === 'placement';
+  return {
+    mode: title || (isPlacement ? 'Diagnostic Placement' : mode === 'review' ? 'Targeted Review' : 'Adaptive Practice'),
+    sessionMode: mode,
+    assignedText:
+      assignedText ||
+      (isPlacement
+        ? 'asdf jkl; fdsa ;lkj fall ask lad sad flask the quick brown fox jumps over the lazy dog'
+        : 'tree free refer deter reader ferret reef greet fever'),
+    targetKeys: Array.isArray(targetKeys) ? targetKeys : [],
+    courseId,
+    lessonId,
+    enrollmentId,
+    // Placement never issues XP, mastery, or course completion (SYS-60).
+    awardsRewards: !isPlacement,
+    awardsMastery: !isPlacement,
+    completesCourse: false,
+  };
+}
+
 
 /**
  * Submit a recorder snapshot; only events and finishTimeMs are sent in the body.

@@ -8,6 +8,7 @@ import { mockAdminCourses } from '../mocks/courses.js';
 import {
   adminCourseDetailSchema,
   adminCourseListResponseSchema,
+  validateCourseGraph,
 } from '@typeflow/shared';
 
 // In-memory working state for development fixtures to allow full interactive testing
@@ -376,5 +377,119 @@ export async function archiveCourse(courseId, csrfToken) {
     found.status = 'archived';
     found.updatedAt = new Date().toISOString();
     return { course: found, isFixture: true };
+  }
+}
+
+/**
+ * Validate a course draft's prerequisite DAG, reachability, and fallback feasibility (SYS-58, SYS-63).
+ *
+ * @param {string} courseId
+ * @param {object} [courseOverride] Optional unsaved draft state to validate live before saving
+ * @returns {Promise<{ valid: boolean, issues: Array<object>, isFixture: boolean }>}
+ */
+export async function validateAdminCourse(courseId, courseOverride = null) {
+  try {
+    const data = await request(`/admin/courses/${encodeURIComponent(courseId)}/validate`, {
+      method: 'POST',
+      body: JSON.stringify(courseOverride || {}),
+      available: false,
+    });
+    return { ...data, isFixture: false };
+  } catch {
+    const target =
+      courseOverride ||
+      localAdminCourses.find((c) => c.id === courseId || c.slug === courseId);
+    if (!target) {
+      throw new ApiError('Course not found for validation.', {
+        status: 404,
+        code: 'NOT_FOUND',
+      });
+    }
+
+    const result = validateCourseGraph(target);
+    return { ...result, isFixture: true };
+  }
+}
+
+/**
+ * Publish a validated course draft, creating an immutable version (SYS-62).
+ * Enforces graph validation and optimistic concurrency revision checks.
+ *
+ * @param {string} courseId
+ * @param {object} payload
+ * @param {string} [payload.versionLabel]
+ * @param {number} [payload.revision]
+ * @param {string} [csrfToken]
+ * @returns {Promise<{ course: object, isFixture: boolean }>}
+ */
+export async function publishAdminCourse(courseId, payload = {}, csrfToken) {
+  try {
+    const data = await request(`/admin/courses/${encodeURIComponent(courseId)}/publish`, {
+      method: 'POST',
+      csrfToken,
+      body: JSON.stringify(payload),
+      available: false,
+    });
+    return { course: data, isFixture: false };
+  } catch {
+    if (activeAdminScenario === 'serverError') {
+      throw new ApiError('Failed to publish course on server.', {
+        status: 500,
+        code: 'SERVER_ERROR',
+      });
+    }
+
+    if (activeAdminScenario === 'conflict') {
+      throw new ApiError(
+        'Stale-edit/publication conflict: another administrator modified or published this course version.',
+        {
+          status: 409,
+          code: 'STALE_EDIT_CONFLICT',
+        }
+      );
+    }
+
+    const index = localAdminCourses.findIndex(
+      (c) => c.id === courseId || c.slug === courseId
+    );
+    if (index === -1) {
+      throw new ApiError('Course draft not found to publish.', {
+        status: 404,
+        code: 'NOT_FOUND',
+      });
+    }
+
+    const draft = localAdminCourses[index];
+    if (draft.status === 'published') {
+      throw new ApiError('Course version is already published and immutable.', {
+        status: 409,
+        code: 'ALREADY_PUBLISHED',
+      });
+    }
+
+    const validation = validateCourseGraph(draft);
+    if (!validation.valid) {
+      throw new ApiError('Course draft failed validation checks before publication.', {
+        status: 422,
+        code: 'VALIDATION_FAILED',
+        details: { issues: validation.issues },
+      });
+    }
+
+    const publishedVersionLabel =
+      payload.versionLabel ||
+      (draft.versionLabel ? draft.versionLabel.replace(/-draft$/i, '') : 'v1.0.0');
+
+    const publishedCourse = {
+      ...draft,
+      status: 'published',
+      versionLabel: publishedVersionLabel,
+      revision: (draft.revision || 1) + 1,
+      publishedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    localAdminCourses[index] = publishedCourse;
+    return { course: publishedCourse, isFixture: true };
   }
 }

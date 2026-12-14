@@ -197,7 +197,7 @@ export function OfficialResult({
                       </div>
                     )}
                     {Number.isFinite(streakDays) && (
-                      <div className="flex items-center gap-2 py-2 px-3.5 rounded-full bg-warning-soft text-streak-text font-bold text-[15px]">
+                      <div className="flex items-center gap-2 py-2 px-3.5 rounded-full bg-streak-panel text-streak-text font-bold text-[15px]">
                         <FlameIcon size={18} />
                         <span>
                           {t('results.streakMaintained', { days: streakDays })}

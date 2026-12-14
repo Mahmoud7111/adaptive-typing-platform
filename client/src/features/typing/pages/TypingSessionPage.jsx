@@ -41,9 +41,10 @@ export function TypingSessionPage({
     usePreferences();
   const { t, isRTL } = useTranslation();
 
-  // FE-30: viewport guard — tracks narrow viewports and touch-primary devices.
-  // The recorder stays mounted; this only controls initiation blocking and guidance.
-  const { showGuidance, canInitiateSession } = useViewportGuard({ mode });
+  // FE-30: viewport guard — tracks narrow viewports (< 1024px) and touch-primary devices.
+  // The recorder stays mounted; this only controls initiation blocking, guidance, and mode pause rules.
+  const { showGuidance, canInitiateSession, pauseAllowed, isAssessmentMode } =
+    useViewportGuard({ mode });
   const modeLabel =
     mode === 'practice' || mode === 'Adaptive Practice'
       ? t('practice.cardTitle')
@@ -77,11 +78,13 @@ export function TypingSessionPage({
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [showRestartConfirm, setShowRestartConfirm] = useState(false);
 
-  // Monotonic recorder ref
+  // Monotonic recorder ref and capture input ref for explicit keyboard focus return.
   const recorderRef = useRef(null);
+  const typingInputRef = useRef(null);
   const autoPausedRef = useRef(false);
   const timerIntervalRef = useRef(null);
   const [elapsedMs, setElapsedMs] = useState(0);
+  const [isInputFocused, setIsInputFocused] = useState(true);
 
   // Initialise recorder once per session
   useEffect(() => {
@@ -94,6 +97,7 @@ export function TypingSessionPage({
 
   useEffect(() => {
     if (
+      pauseAllowed &&
       !isActive &&
       buffer.length > 0 &&
       !isPaused &&
@@ -102,7 +106,8 @@ export function TypingSessionPage({
     ) {
       recorderRef.current?.recordPause();
       autoPausedRef.current = true;
-      // Pause the recorder when navigation hides the active session.
+      // Pause the recorder when navigation or narrow-viewport guidance hides a learning session.
+      // Assessment modes (placement/timed/certified) must continue timing without pausing (SRS 8.3).
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsPaused(true);
     } else if (isActive && autoPausedRef.current && isPaused) {
@@ -110,17 +115,19 @@ export function TypingSessionPage({
       autoPausedRef.current = false;
       setIsPaused(false);
     }
-  }, [isActive, buffer.length, isPaused, isCompleted, inputLocked]);
+  }, [pauseAllowed, isActive, buffer.length, isPaused, isCompleted, inputLocked]);
 
-  // Active elapsed timer
+  // Active elapsed timer: in assessment modes, timing continues even when focus or
+  // viewport visibility changes (isActive false) so tests obey SRS 8.3 no-pause rules.
   useEffect(() => {
-    if (
+    const shouldTick =
       buffer.length > 0 &&
       !isPaused &&
       !isCompleted &&
       !inputLocked &&
-      isActive
-    ) {
+      (isActive || isAssessmentMode);
+
+    if (shouldTick) {
       timerIntervalRef.current = setInterval(() => {
         if (recorderRef.current) {
           setElapsedMs(recorderRef.current.getElapsedMs());
@@ -132,7 +139,7 @@ export function TypingSessionPage({
     return () => {
       if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
     };
-  }, [buffer.length, isPaused, isCompleted, inputLocked, isActive]);
+  }, [buffer.length, isPaused, isCompleted, inputLocked, isActive, isAssessmentMode]);
 
   // Handle Printable Character Input
   const handleCharInput = (char) => {
@@ -186,9 +193,9 @@ export function TypingSessionPage({
     setBuffer((prev) => prev.slice(0, -1));
   };
 
-  // Toggle Pause (valid pause intervals are excluded from duration)
+  // Toggle Pause (valid pause intervals are excluded from duration; disabled in assessment modes)
   const togglePause = () => {
-    if (isCompleted || inputLocked) return;
+    if (!pauseAllowed || isCompleted || inputLocked) return;
     if (isPaused) {
       recorderRef.current?.recordResume();
       setIsPaused(false);
@@ -384,7 +391,7 @@ export function TypingSessionPage({
           {/* Live Provisional Metrics Bar */}
           {!reducedPressure ? (
             <div className="flex items-center gap-4">
-              <div className="text-right">
+              <div className="text-end">
                 <div className="text-[11px] text-muted font-bold">
                   {t('typing.liveProvisional')}
                 </div>
@@ -438,6 +445,8 @@ export function TypingSessionPage({
           isActive={isActive && !isCompleted && !isSubmitting && !inputLocked}
           isPaused={isPaused}
           inputLabel={t('typing.inputLabel')}
+          inputRef={typingInputRef}
+          onFocusChange={setIsInputFocused}
         />
 
         {!isFixture && submission.error && (
@@ -453,22 +462,24 @@ export function TypingSessionPage({
           </p>
         )}
 
-        {/* Controls Bar */}
+        {/* Controls Bar — kept directly below TypingStage so blur never shifts Pause/Restart */}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={togglePause}
-              className="inline-flex items-center justify-center gap-2 font-body rtl:font-arabic font-bold text-ink bg-surface border-2 border-border-control rounded-full cursor-pointer no-underline [transition:background-color_var(--motion-fast),_border-color_var(--motion-fast)] enabled:hover:bg-subtle enabled:hover:border-ink disabled:border-border-subtle disabled:text-disabled-text disabled:cursor-not-allowed h-10 py-0 px-4 text-[14px]"
-            >
-              {isPaused ? <PlayIcon size={16} /> : <PauseIcon size={16} />}
-              <span>{isPaused ? t('typing.resume') : t('typing.pause')}</span>
-            </button>
+            {pauseAllowed && (
+              <button
+                type="button"
+                onClick={togglePause}
+                className="inline-flex min-h-11 items-center justify-center gap-2 font-body rtl:font-arabic font-bold text-ink bg-surface border-2 border-border-control rounded-full cursor-pointer no-underline [transition:background-color_var(--motion-fast),_border-color_var(--motion-fast)] enabled:hover:bg-subtle enabled:hover:border-ink disabled:border-border-subtle disabled:text-disabled-text disabled:cursor-not-allowed py-0 px-4 text-[14px]"
+              >
+                {isPaused ? <PlayIcon size={16} /> : <PauseIcon size={16} />}
+                <span>{isPaused ? t('typing.resume') : t('typing.pause')}</span>
+              </button>
+            )}
 
             <button
               type="button"
               onClick={() => setShowRestartConfirm(true)}
-              className="inline-flex items-center justify-center gap-2 font-body rtl:font-arabic font-bold text-ink bg-surface border-2 border-border-control rounded-full cursor-pointer no-underline [transition:background-color_var(--motion-fast),_border-color_var(--motion-fast)] enabled:hover:bg-subtle enabled:hover:border-ink disabled:border-border-subtle disabled:text-disabled-text disabled:cursor-not-allowed h-10 py-0 px-4 text-[14px]"
+              className="inline-flex min-h-11 items-center justify-center gap-2 font-body rtl:font-arabic font-bold text-ink bg-surface border-2 border-border-control rounded-full cursor-pointer no-underline [transition:background-color_var(--motion-fast),_border-color_var(--motion-fast)] enabled:hover:bg-subtle enabled:hover:border-ink disabled:border-border-subtle disabled:text-disabled-text disabled:cursor-not-allowed py-0 px-4 text-[14px]"
             >
               <RotateCcwIcon size={16} />
               <span>{t('common.restart')}</span>
@@ -484,6 +495,29 @@ export function TypingSessionPage({
                 })}
           </div>
         </div>
+
+        {/* Keyboard-accessible focus return notice placed below Controls Bar so blurring the input
+            to click Pause/Restart never shifts the button targets under the pointer. */}
+        {!isInputFocused && !isPaused && !isCompleted && !isSubmitting && !showGuidance && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-control border border-border-control bg-subtle px-4 py-2.5 text-[13px] text-ink"
+          >
+            <span>
+              {isAssessmentMode
+                ? t('typing.focusLostAssessment')
+                : t('typing.focusLostPractice')}
+            </span>
+            <button
+              type="button"
+              onClick={() => typingInputRef.current?.focus()}
+              className="min-h-11 rounded-full bg-action-primary px-4 py-1.5 text-[13px] font-bold text-action-foreground hover:bg-action-hover"
+            >
+              {t('typing.returnToTyping')}
+            </button>
+          </div>
+        )}
 
         {/* Physical QWERTY Keyboard Guide */}
         {showHandGuide && (

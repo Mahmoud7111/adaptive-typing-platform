@@ -40,11 +40,14 @@ import { ForumView } from '../features/forum/ForumView.jsx';
 import { AdminView } from '../features/admin/AdminView.jsx';
 import { AdminCoursesPage } from '../features/admin/courses/pages/AdminCoursesPage.jsx';
 import { CourseEditorPage } from '../features/admin/courses/pages/CourseEditorPage.jsx';
+import { CoursePreviewPage } from '../features/admin/courses/pages/CoursePreviewPage.jsx';
 import { ProfileView } from '../features/profile/ProfileView.jsx';
 import { CourseLibraryPage } from '../features/courses/pages/CourseLibraryPage.jsx';
 import { CourseDetailPage } from '../features/courses/pages/CourseDetailPage.jsx';
 import { MyCoursesPage } from '../features/courses/pages/MyCoursesPage.jsx';
 import { CoursePathPage } from '../features/courses/pages/CoursePathPage.jsx';
+import { PlacementPage } from '../features/placement/PlacementPage.jsx';
+import { ReviewPage } from '../features/review/ReviewPage.jsx';
 
 import { idSchema } from '@typeflow/shared';
 import { useAuth } from '../hooks/useAuth.js';
@@ -56,6 +59,7 @@ const VIEW_PATHS = {
   landing: '/',
   dashboard: '/dashboard',
   path: '/learning-path',
+  placement: '/placement',
   practice: '/practice',
   review: '/review',
   tests: '/tests',
@@ -253,37 +257,6 @@ function PracticeSetup({ onStart }) {
   );
 }
 
-function ReviewSetup() {
-  // NOTE FOR DEVS — FE-20 / backend mode contracts: review and test routes
-  // below remain labelled development fixtures. Connect reviewed mode DTOs to
-  // the shared lifecycle when those APIs exist; never disguise them as practice.
-  const { t } = useTranslation();
-  return (
-    <div className="mx-auto max-w-195">
-      <h1 className="mb-2 font-display text-[32px] font-bold leading-[44px] max-md:text-[24px] max-md:leading-[32px]">
-        {t('review.title')}
-      </h1>
-      <p className="mb-6 text-muted">{t('review.description')}</p>
-      <div className="rounded-card border border-border-subtle bg-surface p-7 shadow-card">
-        <h2 className="mb-2 font-display text-lg font-bold">
-          {t('review.cardTitle')}
-        </h2>
-        <p className="mb-5 text-sm text-muted">{t('review.cardDescription')}</p>
-        <p role="note" className="mb-4 rounded-control bg-warning-soft p-3 text-sm text-warning-text">
-          {t('review.unavailable')}
-        </p>
-        <button
-          type="button"
-          disabled
-          className="min-h-12 rounded-control bg-disabled-bg px-7 py-2 font-bold text-disabled-text"
-        >
-          {t('review.unavailableAction')}
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function AuthenticatedLayout({
   activeSessionConfig,
   session,
@@ -298,6 +271,7 @@ function AuthenticatedLayout({
   const location = useLocation();
   const isTypingRoute = location.pathname === '/typing';
   const fixtureRoutes = [
+    '/placement',
     '/review',
     '/tests',
     '/achievements',
@@ -657,8 +631,20 @@ function AppRoutes() {
                 }
               />
               <Route
+                path="/placement"
+                element={
+                  <PlacementPage
+                    onStartPlacement={(config) => launchTyping(config)}
+                  />
+                }
+              />
+              <Route
                 path="/review"
-                element={<ReviewSetup />}
+                element={
+                  <ReviewPage
+                    onStartReview={(config) => launchTyping(config)}
+                  />
+                }
               />
               <Route
                 path="/tests"
@@ -708,6 +694,10 @@ function AppRoutes() {
               <Route
                 path="/admin/courses/:courseId/edit"
                 element={<CourseEditorPage />}
+              />
+              <Route
+                path="/admin/courses/:courseId/preview"
+                element={<CoursePreviewPage />}
               />
             </Route>
             <Route element={<RequireRole role={['student', 'admin']} />}>

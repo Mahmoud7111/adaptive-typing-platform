@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from '../../../i18n/useTranslation.js';
 import { useCoursePath } from '../hooks/useCoursePath.js';
 import { CoursePath } from '../components/CoursePath.jsx';
+import { CourseEntryCheck } from '../components/CourseEntryCheck.jsx';
 import { Loading } from '../../../components/Loading.jsx';
 import { ErrorMessage } from '../../../components/ErrorMessage.jsx';
 import { ConfirmDialog } from '../../../components/ConfirmDialog.jsx';
@@ -154,7 +155,7 @@ export function CoursePathPage({
           <button
             type="button"
             onClick={() => navigate('/my-courses')}
-            className="inline-flex items-center gap-1.5 rounded-control px-2.5 py-1 text-sm font-medium text-muted transition-colors hover:text-ink focus:outline-none focus:ring-1 focus:ring-learning-accent"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-control px-2.5 py-1 text-sm font-medium text-muted transition-colors hover:text-ink"
           >
             <ArrowLeftIcon size={16} aria-hidden="true" />
             <span>{t('courses.backToMyCourses')}</span>
@@ -165,7 +166,7 @@ export function CoursePathPage({
           <button
             type="button"
             onClick={() => navigate(`/courses/${courseId}`)}
-            className="text-sm font-medium text-muted hover:text-ink hover:underline"
+            className="inline-flex min-h-11 items-center px-1 text-sm font-medium text-muted hover:text-ink hover:underline"
           >
             {t('courses.backToCourseDetail')}
           </button>
@@ -242,7 +243,7 @@ export function CoursePathPage({
               onClick={() => setScenario('start_error')}
               className={`rounded-control px-2.5 py-1 font-semibold transition-colors ${
                 scenario === 'start_error'
-                  ? 'bg-error-text text-white shadow-xs'
+                  ? 'bg-error-soft text-error-text border border-error-text shadow-xs'
                   : 'bg-surface text-ink border border-border-subtle hover:bg-subtle'
               }`}
             >
@@ -253,7 +254,7 @@ export function CoursePathPage({
               onClick={() => setScenario('path_error')}
               className={`rounded-control px-2.5 py-1 font-semibold transition-colors ${
                 scenario === 'path_error'
-                  ? 'bg-error-text text-white shadow-xs'
+                  ? 'bg-error-soft text-error-text border border-error-text shadow-xs'
                   : 'bg-surface text-ink border border-border-subtle hover:bg-subtle'
               }`}
             >
@@ -299,18 +300,18 @@ export function CoursePathPage({
       )}
 
       {/* Course Overview Header Card */}
-      <div className="mb-8 rounded-card border border-border-subtle bg-surface p-6 shadow-card sm:p-7">
+      <div className="mb-8 min-w-0 rounded-card border border-border-subtle bg-surface p-5 shadow-card sm:p-7">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className="rounded-full bg-learning-soft px-3 py-0.5 text-xs font-bold text-learning-strong border border-learning-accent/20">
                 {t('courses.coursePathTitle')}
               </span>
-              <span className="font-mono text-xs text-muted">
+              <span dir="ltr" className="font-mono text-xs text-muted [unicode-bidi:isolate] break-all">
                 {path.courseVersionId}
               </span>
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
+            <h1 dir="auto" className="font-display text-2xl sm:text-3xl font-bold text-ink break-words">
               {path.courseTitle}
             </h1>
             <p className="mt-1 text-sm text-muted">
@@ -321,7 +322,7 @@ export function CoursePathPage({
           {/* Placement Exemptions Indicator */}
           {path.placementExemptionsCount > 0 && (
             <div
-              className="flex items-center gap-2 rounded-control border border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-950/40 p-3 text-xs text-purple-800 dark:text-purple-300 shrink-0"
+              className="flex items-center gap-2 rounded-control border border-learning-accent/30 bg-terrace-blue p-3 text-xs text-learning-strong shrink-0"
               role="status"
             >
               <ShieldIcon size={18} aria-hidden="true" />
@@ -329,7 +330,7 @@ export function CoursePathPage({
                 <div className="font-bold">
                   {path.placementExemptionsCount} {t('courses.placementExemptBadge')}
                 </div>
-                <div className="text-[11px] text-purple-600 dark:text-purple-400">
+                <div className="text-[11px] text-learning-strong">
                   {t('courses.placementExemptDesc')}
                 </div>
               </div>
@@ -373,6 +374,9 @@ export function CoursePathPage({
         </div>
       </div>
 
+      {/* Course Entry Check Recommendation (FE-17, SYS-60-61) */}
+      <CourseEntryCheck courseId={courseId} />
+
       {/* Next Up Hero Card (Server-selected recommended action) */}
       {path.nextAction && (
         <div className="mb-8 rounded-card border-2 border-learning-accent bg-gradient-to-r from-learning-soft/40 via-surface to-surface p-6 shadow-md">
@@ -401,7 +405,7 @@ export function CoursePathPage({
                   handleStartLesson(nextLessonObj.lesson, nextLessonObj.unit);
                 }
               }}
-              className="inline-flex min-h-12 w-full sm:w-auto shrink-0 items-center justify-center gap-2.5 rounded-full bg-action-primary px-7 py-3 font-bold text-action-foreground shadow-primary transition-all hover:bg-action-hover active:scale-98 focus:outline-none focus:ring-2 focus:ring-action-focus"
+              className="inline-flex min-h-12 w-full sm:w-auto shrink-0 items-center justify-center gap-2.5 rounded-full bg-action-primary px-7 py-3 font-bold text-action-foreground shadow-primary transition-colors hover:bg-action-hover"
             >
               <PlayIcon size={18} aria-hidden="true" />
               <span>{path.nextAction.actionLabel}</span>

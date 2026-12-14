@@ -2,6 +2,7 @@
  * Ordered unit authoring component within course drafts (SYS-58, SYS-62).
  * Enables unit creation, reordering, title/summary authoring, and lesson count tracking.
  */
+import { useState } from 'react';
 import { useTranslation } from '../../../../i18n/useTranslation.js';
 import {
   PlusIcon,
@@ -9,14 +10,24 @@ import {
   RotateCcwIcon as MoveUpIcon,
   ArrowRightIcon as MoveDownIcon,
 } from '../../../../components/ui/Icons.jsx';
+import { LessonEditor } from './LessonEditor.jsx';
 
 export function UnitEditor({
   units = [],
   onChange,
   readOnly = false,
   errors = {},
+  validationIssues = [],
 }) {
   const { t } = useTranslation();
+  const [reorderNotice, setReorderNotice] = useState('');
+
+  const allCourseLessons = units.flatMap((unit) =>
+    (unit.lessons || []).map((lesson) => ({
+      id: lesson.id,
+      title: `${unit.title ? `${unit.title} / ` : ''}${lesson.title}`,
+    }))
+  );
 
   const handleAddUnit = () => {
     if (readOnly) return;
@@ -40,6 +51,7 @@ export function UnitEditor({
 
   const handleMoveUp = (index) => {
     if (readOnly || index === 0) return;
+    const moved = units[index];
     const reordered = [...units];
     const temp = reordered[index - 1];
     reordered[index - 1] = reordered[index];
@@ -51,10 +63,15 @@ export function UnitEditor({
       unitIndex: i + 1,
     }));
     onChange(normalized);
+    setReorderNotice(
+      t('adminCourses.unitReordered', { title: moved.title, position: index }) ||
+        `Moved ${moved.title} to position ${index}.`,
+    );
   };
 
   const handleMoveDown = (index) => {
     if (readOnly || index === units.length - 1) return;
+    const moved = units[index];
     const reordered = [...units];
     const temp = reordered[index + 1];
     reordered[index + 1] = reordered[index];
@@ -66,6 +83,10 @@ export function UnitEditor({
       unitIndex: i + 1,
     }));
     onChange(normalized);
+    setReorderNotice(
+      t('adminCourses.unitReordered', { title: moved.title, position: index + 2 }) ||
+        `Moved ${moved.title} to position ${index + 2}.`,
+    );
   };
 
   const handleDeleteUnit = (index) => {
@@ -88,8 +109,11 @@ export function UnitEditor({
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="rounded-card border border-border-subtle bg-surface p-6 shadow-card">
+    <div className="flex min-w-0 flex-col gap-6">
+      <div className="sr-only" role="status" aria-live="polite">
+        {reorderNotice}
+      </div>
+      <div className="min-w-0 rounded-card border border-border-subtle bg-surface p-4 shadow-card sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-[18px] font-bold text-ink">
@@ -237,25 +261,21 @@ export function UnitEditor({
                     </div>
                   </div>
 
-                  {/* Lessons list summary */}
-                  {unit.lessons && unit.lessons.length > 0 && (
-                    <div className="mt-3 rounded-control bg-subtle/50 p-3">
-                      <div className="mb-1.5 text-[12px] font-bold text-muted">
-                        {t('adminCourses.lessonsInUnit') || 'Drafted Lessons in Unit'}:
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {unit.lessons.map((lesson, lIdx) => (
-                          <span
-                            key={lesson.id || lIdx}
-                            className="inline-flex items-center gap-1 rounded bg-surface px-2 py-0.5 text-[12px] font-medium text-ink shadow-xs"
-                          >
-                            <span className="font-mono text-muted">{lesson.lessonIndex || lIdx + 1}.</span>
-                            <span>{lesson.title}</span>
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  {/* Lesson Authoring Section */}
+                  <LessonEditor
+                    lessons={unit.lessons || []}
+                    allCourseLessons={allCourseLessons}
+                    readOnly={readOnly}
+                    validationIssues={validationIssues}
+                    onChange={(updatedLessons) => {
+                      const updatedUnits = units.map((u, i) =>
+                        i === index
+                          ? { ...u, lessons: updatedLessons, lessonCount: updatedLessons.length }
+                          : u
+                      );
+                      onChange(updatedUnits);
+                    }}
+                  />
                 </div>
               );
             })}

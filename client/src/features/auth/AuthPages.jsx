@@ -351,7 +351,7 @@ export function PublicCertificateVerification({ onBack, initialCode = '' }) {
             type="text"
             required
             aria-label={t('certificates.codeLabel')}
-            className="w-full h-12 py-0 px-4 font-body rtl:font-arabic text-[16px] text-ink bg-surface border-2 border-border-control rounded-control [transition:border-color_var(--motion-fast),_box-shadow_var(--motion-fast)] focus:outline-none focus:border-focus-ring focus:shadow-[0_0_0_3px_rgba(6,_102,_223,_0.2)] [direction:ltr]! [unicode-bidi:isolate] font-mono! text-center font-bold tracking-[1px]"
+            className="w-full h-12 py-0 px-4 font-body rtl:font-arabic text-[16px] text-ink bg-surface border-2 border-border-control rounded-control [transition:border-color_var(--motion-fast)] focus:border-focus-ring [direction:ltr]! [unicode-bidi:isolate] font-mono! text-center font-bold tracking-[1px]"
             placeholder={t('certificates.codePlaceholder')}
             value={code}
             onChange={(e) => setCode(e.target.value)}

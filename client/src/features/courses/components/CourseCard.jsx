@@ -47,7 +47,7 @@ export function CourseCard({
     && enrollment.resumeLink.length > 0;
 
   return (
-    <article className="flex h-full flex-col justify-between rounded-card border border-border-subtle bg-surface p-6 shadow-card transition-colors hover:border-learning-accent/40">
+    <article className="flex h-full min-w-0 flex-col justify-between rounded-card border border-border-subtle bg-surface p-5 sm:p-6 shadow-card transition-colors hover:border-learning-accent/40">
       <div>
         {/* Header Badges */}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -81,27 +81,30 @@ export function CourseCard({
           ) : null}
         </div>
 
-        {/* Title */}
-        <h3 className="mb-2 font-display text-xl font-bold text-ink leading-snug">
+        {/* Title (authored content stays untouched, wraps safely at 320px) */}
+        <h3 className="mb-2 min-w-0 font-display text-xl font-bold text-ink leading-snug break-words">
           <button
             type="button"
+            dir="auto"
             onClick={() => onViewDetails(course.id)}
-            className="text-start hover:text-learning-strong hover:underline focus:outline-none focus:ring-1 focus:ring-learning-accent"
+            className="max-w-full break-words text-start hover:text-learning-strong hover:underline focus:outline-none focus:ring-1 focus:ring-learning-accent"
           >
             {course.title}
           </button>
         </h3>
 
         {/* Description */}
-        <p className="mb-4 text-sm leading-relaxed text-muted line-clamp-3">
+        <p dir="auto" className="mb-4 break-words text-sm leading-relaxed text-muted line-clamp-3">
           {course.description}
         </p>
 
-        {/* Focus Keys Tag */}
+        {/* Focus Keys Tag (LTR-isolated QWERTY key strings inside Arabic shell) */}
         {course.keyFocus && (
-          <div className="mb-4 rounded-control bg-page/80 px-3 py-1.5 text-xs font-mono text-muted border border-border-subtle/50">
+          <div className="mb-4 min-w-0 rounded-control bg-page/80 px-3 py-1.5 text-xs font-mono text-muted border border-border-subtle/50 break-words">
             <span className="font-semibold text-ink">{t('courses.keyFocus')}: </span>
-            <span>{course.keyFocus}</span>
+            <span dir="ltr" className="inline-block [unicode-bidi:isolate] break-words">
+              {course.keyFocus}
+            </span>
           </div>
         )}
 

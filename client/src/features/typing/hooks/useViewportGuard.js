@@ -1,72 +1,119 @@
 /**
- * Hook for typing viewport, accessibility and stability states (FE-30).
- *
- * Tracks whether the current viewport meets the minimum requirements for a
- * scored typing assignment:
- *   - Minimum width of 768 px (tablet/desktop with a physical keyboard).
- *   - Touch-primary devices are excluded from scored sessions per SRS SYS-11.
+ * Hook and pure mode/viewport helpers for typing viewport, accessibility and
+ * stability states (FE-30, SYS-11–14, SYS-53–55, SRS 2.2 & 8.3).
  *
  * Rules:
- *   - The recorder stays mounted when an active viewport narrows so the event
- *     buffer is not lost. The hook reports the guidance state; it never pauses
- *     or resets the recorder itself.
- *   - Practice can be paused on narrow viewports. Assessment modes continue
- *     timing regardless of viewport width (no pause in assessment modes per
- *     SYS-13 / FE-20 mode contract).
- *   - Initiating a new scored assignment is blocked on touch-primary devices.
- *     An in-progress session on a device that narrowed is NOT abandoned; the
- *     student must pause manually.
+ *   - Minimum desktop typing viewport width is 1024 CSS pixels (SRS 2.2 / DESIGN.md 5.1).
+ *   - Touch-primary devices (`pointer: coarse`) are blocked from initiating new scored
+ *     sessions; no touch-typing mode is introduced.
+ *   - The recorder stays mounted when an active viewport narrows so the event buffer
+ *     and assigned text are never lost.
+ *   - Learning modes (`practice`, `lesson`, `review`) allow pause and auto-pause when
+ *     focus or viewport is lost.
+ *   - Assessment modes (`placement`, `timed`, `certified`) never allow pause; timing
+ *     continues during focus loss or resize (SRS 8.3).
+ */
+import { useState, useEffect } from 'react';
+
+/** Minimum desktop viewport width (CSS px) for scored typing per SRS 2.2 and DESIGN.md 5.1. */
+export const MIN_TYPING_WIDTH_PX = 1024;
+
+/**
+ * Pure helper classifying whether a session mode is an assessment mode where
+ * pausing is forbidden and elapsed timing must continue across focus/resize changes.
  *
- * @param {{ mode?: string }} [options]
- *   mode — current session mode string; 'timed' and 'certified' are assessment modes.
+ * @param {string} [mode='practice'] Machine mode or display label.
+ * @returns {boolean} True for placement, timed, and certified test modes.
+ */
+export function isAssessmentSessionMode(mode = 'practice') {
+  if (typeof mode !== 'string') {
+    return false;
+  }
+  const normalized = mode.trim().toLowerCase();
+  return (
+    normalized === 'placement' ||
+    normalized === 'timed' ||
+    normalized === 'certified' ||
+    normalized.includes('placement') ||
+    normalized.includes('timed') ||
+    normalized.includes('certified')
+  );
+}
+
+/**
+ * Pure evaluation of viewport compatibility and pause rules for deterministic unit tests.
+ *
+ * @param {object} params
+ * @param {number} params.viewportWidth Current viewport width in CSS pixels.
+ * @param {boolean} [params.isTouchPrimary=false] Whether the primary pointer is coarse.
+ * @param {string} [params.mode='practice'] Current session mode.
  * @returns {{
  *   isNarrow: boolean,
  *   isTouchPrimary: boolean,
+ *   isAssessmentMode: boolean,
+ *   pauseAllowed: boolean,
  *   canInitiateSession: boolean,
  *   showGuidance: boolean,
  *   viewportWidth: number,
  * }}
  */
-import { useState, useEffect } from 'react';
+export function evaluateTypingViewport({
+  viewportWidth,
+  isTouchPrimary = false,
+  mode = 'practice',
+}) {
+  const isNarrow = viewportWidth < MIN_TYPING_WIDTH_PX;
+  const isAssessmentMode = isAssessmentSessionMode(mode);
+  const pauseAllowed = !isAssessmentMode;
+  const canInitiateSession = !isTouchPrimary && !isNarrow;
+  const showGuidance = isNarrow || isTouchPrimary;
 
-/** Minimum viewport width (px) for a scored typing session per SRS SYS-11. */
-const MIN_TYPING_WIDTH_PX = 768;
+  return {
+    isNarrow,
+    isTouchPrimary,
+    isAssessmentMode,
+    pauseAllowed,
+    canInitiateSession,
+    showGuidance,
+    viewportWidth,
+  };
+}
 
 /**
- * Heuristic for touch-primary devices.
- * We check for a coarse pointer — physical keyboards may still be attached,
- * but cannot be guaranteed. The guidance nudges rather than hard-blocks in-
- * progress sessions.
+ * Detect whether the device's primary pointer is coarse (touch-primary).
  *
  * @returns {boolean}
  */
 function detectTouchPrimary() {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
   return window.matchMedia('(pointer: coarse)').matches;
 }
 
-// Assessment modes (timed/certified) do not pause on narrow viewports but still
-// show guidance; this is reserved for future mode-aware behaviour (FE-20 / BE-04).
-const ASSESSMENT_MODES = new Set(['timed', 'certified']);
-
+/**
+ * React hook tracking live viewport width and pointer type without unmounting
+ * or mutating the active typing recorder.
+ *
+ * @param {{ mode?: string }} [options]
+ */
 export function useViewportGuard({ mode = 'practice' } = {}) {
-  // Record whether this is an assessment mode so the guidance message can differ
-  // in a future iteration without changing the hook's public API.
-  const isAssessmentMode = ASSESSMENT_MODES.has(mode);
   const [viewportWidth, setViewportWidth] = useState(
     typeof window !== 'undefined' ? window.innerWidth : 1280,
   );
   const [isTouchPrimary] = useState(detectTouchPrimary);
 
-  // Listen for resize events; throttle via requestAnimationFrame to avoid
-  // layout thrashing during rapid resize (e.g. browser chrome appearing).
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined') {
+      return undefined;
+    }
 
     let rafId = null;
 
     function handleResize() {
-      if (rafId !== null) return;
+      if (rafId !== null) {
+        return;
+      }
       rafId = requestAnimationFrame(() => {
         setViewportWidth(window.innerWidth);
         rafId = null;
@@ -76,33 +123,15 @@ export function useViewportGuard({ mode = 'practice' } = {}) {
     window.addEventListener('resize', handleResize, { passive: true });
     return () => {
       window.removeEventListener('resize', handleResize);
-      if (rafId !== null) cancelAnimationFrame(rafId);
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+      }
     };
   }, []);
 
-  const isNarrow = viewportWidth < MIN_TYPING_WIDTH_PX;
-
-  /**
-   * Whether the student can START a new scored session on this device.
-   * An existing session is never force-abandoned; only new initiations are
-   * blocked when the device cannot support reliable typed input.
-   */
-  const canInitiateSession = !isTouchPrimary && !isNarrow;
-
-  /**
-   * Whether the guidance overlay should be shown.
-   * Assessment modes do not pause on narrow viewports but still show guidance.
-   * Practice mode shows guidance while narrow so the student knows why input
-   * is temporarily blocked.
-   */
-  const showGuidance = isNarrow || isTouchPrimary;
-
-  return {
-    isNarrow,
-    isTouchPrimary,
-    isAssessmentMode,
-    canInitiateSession,
-    showGuidance,
+  return evaluateTypingViewport({
     viewportWidth,
-  };
+    isTouchPrimary,
+    mode,
+  });
 }

@@ -292,3 +292,287 @@ export const previewCourseRequestSchema = z.object({
   mode: z.enum(['novice', 'experienced']).default('novice'),
 });
 
+
+/**
+ * Pure DAG & content feasibility validator for authored course drafts (SYS-58, SYS-62, SYS-63).
+ * Detects prerequisite cycles, unreachable lessons, empty units, missing objectives,
+ * and impossible fallback/alphabet configurations, identifying the affected node/unit.
+ *
+ * @param {object} course
+ * @returns {{ valid: boolean, issues: Array<{ severity: 'error'|'warning', code: string, nodeId?: string, unitId?: string, message: string }> }}
+ */
+export function validateCourseGraph(course) {
+  const issues = [];
+
+  if (!course || typeof course !== 'object') {
+    return {
+      valid: false,
+      issues: [{ severity: 'error', code: 'INVALID_COURSE', message: 'Course payload is missing.' }],
+    };
+  }
+
+  if (!Array.isArray(course.objectives) || course.objectives.length === 0) {
+    issues.push({
+      severity: 'error',
+      code: 'MISSING_OBJECTIVES',
+      message: 'Course must define at least one learning objective.',
+    });
+  }
+
+  const units = Array.isArray(course.units) ? course.units : [];
+  if (units.length === 0) {
+    issues.push({
+      severity: 'error',
+      code: 'EMPTY_COURSE',
+      message: 'Course must contain at least one curriculum unit before publication.',
+    });
+    return { valid: false, issues };
+  }
+
+  const lessonMap = new Map();
+  const duplicateIds = new Set();
+
+  for (const unit of units) {
+    const lessons = Array.isArray(unit.lessons) ? unit.lessons : [];
+    if (lessons.length === 0) {
+      issues.push({
+        severity: 'error',
+        code: 'EMPTY_UNIT',
+        unitId: unit.id,
+        message: `Unit "${unit.title || unit.id}" has no lessons.`,
+      });
+    }
+
+    for (const lesson of lessons) {
+      if (lessonMap.has(lesson.id)) {
+        duplicateIds.add(lesson.id);
+        issues.push({
+          severity: 'error',
+          code: 'DUPLICATE_NODE_ID',
+          nodeId: lesson.id,
+          unitId: unit.id,
+          message: `Duplicate lesson ID "${lesson.id}" detected in unit "${unit.title || unit.id}".`,
+        });
+      } else {
+        lessonMap.set(lesson.id, { lesson, unitId: unit.id });
+      }
+    }
+  }
+
+  // Validate per-lesson criteria & fallback feasibility
+  for (const [lessonId, { lesson, unitId }] of lessonMap.entries()) {
+    const prereqs = Array.isArray(lesson.prerequisites) ? lesson.prerequisites : [];
+    for (const prereqId of prereqs) {
+      if (prereqId === lessonId) {
+        issues.push({
+          severity: 'error',
+          code: 'CYCLE_DETECTED',
+          nodeId: lessonId,
+          unitId,
+          message: `Lesson "${lesson.title || lessonId}" cannot depend on itself as a prerequisite.`,
+        });
+      } else if (!lessonMap.has(prereqId)) {
+        issues.push({
+          severity: 'error',
+          code: 'UNKNOWN_PREREQUISITE',
+          nodeId: lessonId,
+          unitId,
+          message: `Lesson "${lesson.title || lessonId}" references unknown prerequisite "${prereqId}".`,
+        });
+      }
+    }
+
+    const keys = Array.isArray(lesson.keysIntroduced) ? lesson.keysIntroduced : [];
+    if (keys.some((k) => typeof k !== 'string' || !k.trim())) {
+      issues.push({
+        severity: 'error',
+        code: 'IMPOSSIBLE_FALLBACK',
+        nodeId: lessonId,
+        unitId,
+        message: `Lesson "${lesson.title || lessonId}" contains an empty or invalid key focus token.`,
+      });
+    }
+
+    const criteria = lesson.completionCriteria;
+    if (criteria) {
+      if (typeof criteria.minAccuracy === 'number' && (criteria.minAccuracy < 50 || criteria.minAccuracy > 100)) {
+        issues.push({
+          severity: 'error',
+          code: 'IMPOSSIBLE_FALLBACK',
+          nodeId: lessonId,
+          unitId,
+          message: `Lesson "${lesson.title || lessonId}" has an invalid minimum accuracy (${criteria.minAccuracy}%). Must be between 50% and 100%.`,
+        });
+      }
+    } else if (lesson.type === 'checkpoint') {
+      issues.push({
+        severity: 'warning',
+        code: 'MISSING_CHECKPOINT_TARGET',
+        nodeId: lessonId,
+        unitId,
+        message: `Checkpoint "${lesson.title || lessonId}" has no explicit target WPM or accuracy gate.`,
+      });
+    }
+  }
+
+  // 3-color DFS cycle detection across prerequisite graph
+  // 0 = unvisited, 1 = visiting, 2 = visited
+  const visitState = new Map();
+  const cycleNodes = new Set();
+
+  function dfs(nodeId) {
+    const state = visitState.get(nodeId) || 0;
+    if (state === 1) {
+      cycleNodes.add(nodeId);
+      return true;
+    }
+    if (state === 2) return false;
+
+    visitState.set(nodeId, 1);
+    const entry = lessonMap.get(nodeId);
+    const prereqs = Array.isArray(entry?.lesson?.prerequisites) ? entry.lesson.prerequisites : [];
+    for (const prereqId of prereqs) {
+      if (lessonMap.has(prereqId) && prereqId !== nodeId) {
+        if (dfs(prereqId)) {
+          cycleNodes.add(nodeId);
+        }
+      }
+    }
+    visitState.set(nodeId, 2);
+    return false;
+  }
+
+  for (const lessonId of lessonMap.keys()) {
+    if (!visitState.has(lessonId)) {
+      dfs(lessonId);
+    }
+  }
+
+  for (const nodeId of cycleNodes) {
+    const entry = lessonMap.get(nodeId);
+    issues.push({
+      severity: 'error',
+      code: 'CYCLE_DETECTED',
+      nodeId,
+      unitId: entry?.unitId,
+      message: `Prerequisite cycle involves lesson "${entry?.lesson?.title || nodeId}".`,
+    });
+  }
+
+  // Reachability check (fixed-point from lessons with 0 prerequisites)
+  const reachable = new Set();
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const [lessonId, { lesson }] of lessonMap.entries()) {
+      if (reachable.has(lessonId)) continue;
+      const prereqs = Array.isArray(lesson.prerequisites) ? lesson.prerequisites : [];
+      if (prereqs.every((p) => reachable.has(p))) {
+        reachable.add(lessonId);
+        changed = true;
+      }
+    }
+  }
+
+  for (const [lessonId, { lesson, unitId }] of lessonMap.entries()) {
+    if (!reachable.has(lessonId) && !cycleNodes.has(lessonId)) {
+      issues.push({
+        severity: 'error',
+        code: 'UNREACHABLE_NODE',
+        nodeId: lessonId,
+        unitId,
+        message: `Lesson "${lesson.title || lessonId}" is unreachable because one or more of its prerequisites cannot be satisfied.`,
+      });
+    }
+  }
+
+  const hasErrors = issues.some((issue) => issue.severity === 'error');
+  return {
+    valid: !hasErrors,
+    issues,
+  };
+}
+
+/**
+ * Draft placement status DTO pending backend policy gates (FE-17, SYS-16-23, SYS-60).
+ * Placement is diagnostic only: it never awards XP, mastery, or course completion,
+ * and declining placement allows approved beginner entry without unlocking advanced prerequisites.
+ */
+export const placementStatusSchema = z.enum([
+  'eligible',
+  'skipped',
+  'in_progress',
+  'completed',
+  'reused_evidence',
+  'targeted_check',
+]);
+
+export const placementStateSchema = z.object({
+  status: placementStatusSchema,
+  hasPrompted: z.boolean(),
+  shouldPromptOnLogin: z.boolean(),
+  provisionalLevel: z.enum(['beginner', 'intermediate', 'advanced']).nullable().default(null),
+  recommendedStart: z.string().min(1),
+  reason: z.string().min(1),
+  approvedBeginnerEntry: z.boolean().default(true),
+  unlocksAdvancedPrerequisites: z.literal(false).default(false),
+  awardsRewards: z.literal(false).default(false),
+  awardsMastery: z.literal(false).default(false),
+  completesCourse: z.literal(false).default(false),
+  targetKeys: z.array(z.string()).default([]),
+  samplePassage: z.string().default('asdf jkl; fdsa ;lkj fall ask lad sad flask'),
+});
+
+/**
+ * Draft course entry check DTO (SYS-60, SYS-61).
+ * Distinguishes reused compatible shared evidence, targeted checks, and declined beginner entry.
+ */
+export const courseEntryCheckSchema = z.object({
+  courseId: z.string().min(1),
+  status: z.enum([
+    'not_needed',
+    'reused_evidence',
+    'targeted_check',
+    'skipped_beginner_only',
+    'eligible',
+  ]),
+  reason: z.string().min(1),
+  reusedKeys: z.array(z.string()).default([]),
+  missingKeys: z.array(z.string()).default([]),
+  canStartBeginnerEntry: z.boolean().default(true),
+  unlocksAdvancedPrerequisites: z.literal(false).default(false),
+  awardsRewards: z.literal(false).default(false),
+});
+
+/**
+ * Draft due-review and insufficient-evidence DTOs (FE-17, SYS-16-23).
+ * Keeps weak/due keys distinct from keys with insufficient recorded samples.
+ */
+export const reviewItemStatusSchema = z.enum([
+  'weak',
+  'due',
+  'insufficient_coverage',
+]);
+
+export const reviewItemSchema = z.object({
+  id: z.string().min(1),
+  key: z.string().min(1),
+  label: z.string().min(1),
+  status: reviewItemStatusSchema,
+  reason: z.string().min(1),
+  accuracy: z.number().min(0).max(100).nullable(),
+  latencyMs: z.number().nonnegative().nullable(),
+  sampleCount: z.number().int().nonnegative(),
+  requiredSamples: z.number().int().positive(),
+  dueAt: z.string().nullable().default(null),
+  priority: z.enum(['high', 'medium', 'low']).default('medium'),
+});
+
+export const reviewQueueResponseSchema = z.object({
+  dueItems: z.array(reviewItemSchema),
+  insufficientCoverageItems: z.array(reviewItemSchema),
+  totalDueCount: z.number().int().nonnegative(),
+  recommendedPassage: z.string().default(''),
+  reason: z.string().optional(),
+});
+

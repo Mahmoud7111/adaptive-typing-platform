@@ -1038,6 +1038,8 @@ Every feature owner supplies loading, empty, error, retry and permission states;
 
 **Acceptance status (25 November 2026):** the project owner confirms the FE-35 handoff and Dev 4/Dev 5 review are complete. The accepted handoff feeds the agreed current-runtime BE-01 contract revision; future backend feature endpoints remain Draft until their owning tasks review those boundaries.
 
+**Status note (FE-07, FE-12, FE-22, FE-27, FE-35):** Implemented on `client` using shared Zod schemas (`packages/shared/src/courses.js`), pure graph validator (`validateCourseGraph`), unit/contract tests (`courses.test.js`, `admin-courses.test.js`), and Playwright E2E specs (`courses.spec.js`, `course-authoring.spec.js`). Student/admin course flows run against explicit development fixtures until `BE-11`/`BE-12`/`BE-14` land on `Server`. Remaining Dev 4 Sprint 2 frontend polish tasks: `FE-17` (placement & review entry UI) and `FE-32` (responsive & Arabic review).
+
 ### Giovanni - Shared UI, forum, certificates and administration
 
 #### FE-03 — Complete reusable shells and common interface states

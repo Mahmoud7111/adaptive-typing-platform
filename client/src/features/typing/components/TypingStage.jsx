@@ -16,17 +16,20 @@ export function TypingStage({
   inputLabel,
   isActive = true,
   isPaused = false,
+  inputRef: externalInputRef,
+  onFocusChange,
 }) {
   const { largeText } = usePreferences();
   const { t } = useTranslation();
-  const inputRef = useRef(null);
+  const localInputRef = useRef(null);
+  const inputRef = externalInputRef || localInputRef;
 
   // Keep focus in the typing surface while active
   useEffect(() => {
     if (isActive && !isPaused && inputRef.current) {
       inputRef.current.focus();
     }
-  }, [isActive, isPaused]);
+  }, [isActive, isPaused, inputRef]);
 
   // Handle keyboard events directly
   const handleKeyDown = (e) => {
@@ -57,9 +60,30 @@ export function TypingStage({
 
   const bufferLen = buffer.length;
 
+  // Derive a concise, non-colour error summary for screen readers and forced-colour modes
+  // without flooding assistive technology on every correct keystroke (DESIGN.md 8.2 & 10).
+  const latestMismatch = (() => {
+    if (bufferLen === 0) {
+      return null;
+    }
+    const lastIndex = bufferLen - 1;
+    const expected = assignedText[lastIndex];
+    const entered = buffer[lastIndex];
+    if (expected === undefined || entered === expected) {
+      return null;
+    }
+    return {
+      position: lastIndex + 1,
+      expected: expected === ' ' ? t('typing.spaceKey') : expected,
+      entered: entered === ' ' ? t('typing.spaceKey') : entered,
+    };
+  })();
+
   return (
     <div
       className="[direction:ltr]! text-left! [unicode-bidi:isolate] font-mono! relative min-h-55 p-9 cursor-text bg-surface rounded-card shadow-card border-2 border-border-control outline-none flex flex-col justify-center"
+      lang="en"
+      dir="ltr"
       onClick={() => inputRef.current?.focus()}
     >
       {/* Hidden capture input */}
@@ -72,6 +96,8 @@ export function TypingStage({
         autoCorrect="off"
         spellCheck="false"
         onKeyDown={handleKeyDown}
+        onFocus={() => onFocusChange?.(true)}
+        onBlur={() => onFocusChange?.(false)}
         onPaste={(e) => e.preventDefault()}
         onDrop={(e) => e.preventDefault()}
         className="absolute opacity-0 pointer-events-none w-[1px] h-[1px]"
@@ -106,6 +132,25 @@ export function TypingStage({
             </span>
           );
         })}
+      </div>
+      {/* Non-colour persistent error summary for assistive technology and forced-colour modes */}
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className={
+          latestMismatch
+            ? 'mt-4 border-t border-border-subtle pt-3 font-body text-[13px] leading-[20px] font-bold text-error-text'
+            : 'sr-only'
+        }
+      >
+        {latestMismatch
+          ? t('typing.mismatchSummary', {
+              position: latestMismatch.position,
+              entered: latestMismatch.entered,
+              expected: latestMismatch.expected,
+            })
+          : ''}
       </div>
     </div>
   );

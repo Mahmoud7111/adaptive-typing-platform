@@ -5,6 +5,8 @@ import {
   adminCourseListResponseSchema,
   adminCourseMetadataSchema,
   adminUnitAuthoringSchema,
+  adminLessonAuthoringSchema,
+  validateCourseGraph,
 } from '@typeflow/shared';
 import { mockAdminCourses } from '../../../client/src/mocks/courses.js';
 import {
@@ -13,6 +15,8 @@ import {
   saveAdminCourseDraft,
   createSuccessorDraft,
   archiveCourse,
+  validateAdminCourse,
+  publishAdminCourse,
   setAdminCourseScenario,
   resetAdminCourseFixtureState,
 } from '../../../client/src/api/adminCourses.js';
@@ -293,4 +297,119 @@ test('translation dictionaries contain matching English and Arabic adminCourses 
   assert.deepEqual(enKeys, arKeys, 'Every adminCourses translation key in en.json must exist in ar.json');
   assert.ok(en.nav.adminCourses && ar.nav.adminCourses, 'nav.adminCourses must exist in both locales');
   assert.ok(en.adminNav.courses && ar.adminNav.courses, 'adminNav.courses must exist in both locales');
+});
+
+test('adminLessonAuthoringSchema validates lesson metadata, keys, prerequisites, and completion criteria (FE-27)', () => {
+  const validLesson = {
+    id: 'l-test-1',
+    lessonIndex: 1,
+    title: 'Home Row Anchors',
+    type: 'lesson',
+    keysIntroduced: ['a', 's', 'd', 'f'],
+    allowedModes: ['practice'],
+    difficulty: 'beginner',
+    contentRef: 'home-row-anchors',
+    prerequisites: [],
+    completionCriteria: { minAccuracy: 95, targetWpm: 25 },
+  };
+  const parsed = adminLessonAuthoringSchema.safeParse(validLesson);
+  assert.equal(parsed.success, true, 'Valid lesson payload must pass adminLessonAuthoringSchema');
+});
+
+test('validateCourseGraph detects cycles, unreachable lessons, empty units, and impossible fallbacks (SYS-58, SYS-63)', () => {
+  // 1. Valid DAG passes
+  const validCourse = {
+    objectives: ['Master home row'],
+    units: [
+      {
+        id: 'u1',
+        unitIndex: 1,
+        title: 'Unit 1',
+        lessons: [
+          { id: 'l1', lessonIndex: 1, title: 'L1', type: 'lesson', prerequisites: [] },
+          { id: 'l2', lessonIndex: 2, title: 'L2', type: 'practice', prerequisites: ['l1'] },
+        ],
+      },
+    ],
+  };
+  const okResult = validateCourseGraph(validCourse);
+  assert.equal(okResult.valid, true, 'Valid DAG must pass validation');
+
+  // 2. Cycle detection (l1 -> l2 -> l1)
+  const cyclicCourse = {
+    objectives: ['Cycle test'],
+    units: [
+      {
+        id: 'u1',
+        unitIndex: 1,
+        title: 'Unit 1',
+        lessons: [
+          { id: 'l1', lessonIndex: 1, title: 'Lesson A', type: 'lesson', prerequisites: ['l2'] },
+          { id: 'l2', lessonIndex: 2, title: 'Lesson B', type: 'lesson', prerequisites: ['l1'] },
+        ],
+      },
+    ],
+  };
+  const cycleResult = validateCourseGraph(cyclicCourse);
+  assert.equal(cycleResult.valid, false);
+  assert.ok(
+    cycleResult.issues.some((i) => i.code === 'CYCLE_DETECTED' && (i.nodeId === 'l1' || i.nodeId === 'l2')),
+    'Must identify cycle and affected nodes'
+  );
+
+  // 3. Unreachable lesson (depends on unknown prerequisite) + impossible fallback
+  const badCourse = {
+    objectives: ['Unreachable test'],
+    units: [
+      {
+        id: 'u1',
+        unitIndex: 1,
+        title: 'Unit 1',
+        lessons: [
+          {
+            id: 'l1',
+            lessonIndex: 1,
+            title: 'Orphan Lesson',
+            type: 'lesson',
+            prerequisites: ['missing-id'],
+            completionCriteria: { minAccuracy: 10, targetWpm: 20 },
+          },
+        ],
+      },
+    ],
+  };
+  const badResult = validateCourseGraph(badCourse);
+  assert.equal(badResult.valid, false);
+  assert.ok(badResult.issues.some((i) => i.code === 'UNKNOWN_PREREQUISITE' && i.nodeId === 'l1'));
+  assert.ok(badResult.issues.some((i) => i.code === 'UNREACHABLE_NODE' && i.nodeId === 'l1'));
+  assert.ok(badResult.issues.some((i) => i.code === 'IMPOSSIBLE_FALLBACK' && i.nodeId === 'l1'));
+});
+
+test('publishAdminCourse validates, creates immutable published version, and rejects conflicts (SYS-62, FE-27)', async () => {
+  resetAdminCourseFixtureState();
+
+  // Validate existing draft c-draft-code-01
+  const validation = await validateAdminCourse('c-draft-code-01');
+  assert.equal(validation.valid, true);
+
+  // Publish draft
+  const pubRes = await publishAdminCourse('c-draft-code-01', { versionLabel: 'v1.0.0', revision: 2 });
+  assert.equal(pubRes.course.status, 'published');
+  assert.equal(pubRes.course.versionLabel, 'v1.0.0');
+  assert.ok(pubRes.course.publishedAt, 'Must record publishedAt timestamp');
+
+  // Re-publishing already published version must fail with 409
+  await assert.rejects(
+    publishAdminCourse('c-draft-code-01'),
+    (err) => err.status === 409 && err.code === 'ALREADY_PUBLISHED'
+  );
+
+  // Conflict scenario during publication
+  setAdminCourseScenario('conflict');
+  await assert.rejects(
+    publishAdminCourse('c-draft-speed-v2'),
+    (err) => err.status === 409 && err.code === 'STALE_EDIT_CONFLICT'
+  );
+
+  resetAdminCourseFixtureState();
 });

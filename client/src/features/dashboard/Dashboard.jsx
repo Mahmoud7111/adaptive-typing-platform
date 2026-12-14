@@ -114,10 +114,10 @@ export function Dashboard({
         </header>
 
         <section
-          className="relative overflow-hidden rounded-card border border-border-subtle bg-surface p-5 text-primary shadow-card sm:p-8"
+          className="relative overflow-hidden rounded-card border border-border-subtle bg-surface p-5 text-ink shadow-card sm:p-8"
           aria-labelledby="recommendation-title"
         >
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-subtle px-3 py-1 text-xs font-bold text-secondary">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-subtle px-3 py-1 text-xs font-bold text-muted">
             <span
               className="size-2 rounded-full bg-learning-accent"
               aria-hidden="true"
@@ -156,7 +156,7 @@ export function Dashboard({
             onClick={onStartPractice}
             disabled={launchPending}
             aria-busy={launchPending}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-learning-accent px-7 font-bold text-learning-foreground shadow-node transition hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-learning-accent px-7 font-bold text-learning-foreground shadow-node transition hover:bg-action-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
           >
             <PlayIcon size={18} />
             <span>
@@ -422,7 +422,7 @@ export function Dashboard({
             </span>
             <span className="font-mono font-bold">{user.xp} XP</span>
           </div>
-          <div className="flex items-center gap-2 rounded-control bg-warning-soft p-3 text-sm font-bold text-streak-text">
+          <div className="flex items-center gap-2 rounded-control bg-streak-panel p-3 text-sm font-bold text-streak-text">
             <FlameIcon size={18} />
             <span>{t('dashboard.dayStreak', { days: data.streak })}</span>
           </div>

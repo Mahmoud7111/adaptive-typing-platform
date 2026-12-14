@@ -66,8 +66,19 @@
   --tf-color-disabled-bg: #E5E7EB;
   --tf-color-disabled-text: #556576;
   --tf-color-illustration-tangerine: #FF8D43;
+
+  /* Product Colour Pairs (DESIGN.md section 3) */
+  --tf-color-keyboard-case: #E1E9F6;
+  --tf-color-selected-key-evidence: #DCE8FF;
+  --tf-color-map-sand: #F9EFDA;
+  --tf-color-terrace-sage: #D5E9D6;
+  --tf-color-terrace-blue: #D6E5F7;
+  --tf-color-terrace-apricot: #F3C9A4;
   --tf-color-worked-paper: #FFF6E9;
   --tf-color-suggested-drill: #D9EDDF;
+  --tf-color-streak-panel: #F9E7D5;
+  --tf-color-chart-speed: #245BC4;
+  --tf-color-chart-accuracy: #24714F;
 
   /* Overlays & Shadows */
   --tf-color-overlay: rgba(23, 28, 38, 0.48);
@@ -111,7 +122,7 @@
   --tf-color-action-pressed: #1344C6;
   --tf-color-action-foreground: #FFFFFF;
   --tf-color-action-link: #93C5FD;
-  --tf-color-focus-ring: #93C5FD;
+  --tf-color-focus-ring: #9CB9FF;
 
   /* Learning Activity Accent */
   --tf-color-learning-accent: #145EFF;
@@ -144,8 +155,19 @@
   --tf-color-disabled-bg: #354154;
   --tf-color-disabled-text: #B3B9C1;
   --tf-color-illustration-tangerine: #FF8D43;
+
+  /* Product Colour Pairs (DESIGN.md section 3) */
+  --tf-color-keyboard-case: #2B3749;
+  --tf-color-selected-key-evidence: #1E3551;
+  --tf-color-map-sand: #302D29;
+  --tf-color-terrace-sage: #283D34;
+  --tf-color-terrace-blue: #293C52;
+  --tf-color-terrace-apricot: #48372E;
   --tf-color-worked-paper: #292C31;
   --tf-color-suggested-drill: #203A31;
+  --tf-color-streak-panel: #403129;
+  --tf-color-chart-speed: #93B5FF;
+  --tf-color-chart-accuracy: #84CDA8;
 
   /* Overlays & Shadows */
   --tf-color-overlay: rgba(16, 23, 34, 0.72);
@@ -198,6 +220,7 @@
   --color-action-pressed: var(--tf-color-action-pressed);
   --color-action-foreground: var(--tf-color-action-foreground);
   --color-action-link: var(--tf-color-action-link);
+  --color-action-focus: var(--tf-color-focus-ring);
   --color-focus-ring: var(--tf-color-focus-ring);
   --color-learning-accent: var(--tf-color-learning-accent);
   --color-learning-foreground: var(--tf-color-learning-foreground);
@@ -218,6 +241,17 @@
   --color-streak-text: var(--tf-color-streak-text);
   --color-disabled-bg: var(--tf-color-disabled-bg);
   --color-disabled-text: var(--tf-color-disabled-text);
+  --color-keyboard-case: var(--tf-color-keyboard-case);
+  --color-selected-key-evidence: var(--tf-color-selected-key-evidence);
+  --color-map-sand: var(--tf-color-map-sand);
+  --color-terrace-sage: var(--tf-color-terrace-sage);
+  --color-terrace-blue: var(--tf-color-terrace-blue);
+  --color-terrace-apricot: var(--tf-color-terrace-apricot);
+  --color-worked-paper: var(--tf-color-worked-paper);
+  --color-suggested-drill: var(--tf-color-suggested-drill);
+  --color-streak-panel: var(--tf-color-streak-panel);
+  --color-chart-speed: var(--tf-color-chart-speed);
+  --color-chart-accuracy: var(--tf-color-chart-accuracy);
   --color-overlay: var(--tf-color-overlay);
   --shadow-card: var(--tf-shadow-card);
   --shadow-popover: var(--tf-shadow-popover);
@@ -371,10 +405,28 @@ textarea {
   background-color: var(--tf-color-learning-accent);
 }
 
-/* Keyboard feedback is immediate, including controls with utility transitions.
-   This does not intercept input or introduce provider/session state. */
-:where(button, a, input, select, textarea):focus-visible {
+/* Keyboard feedback is immediate, including controls with utility transitions,
+   and retains the 3px semantic focus ring with 2px offset even when utility
+   classes reset default focus outlines. This does not intercept input or
+   introduce provider/session state. */
+:where(button, a, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid var(--tf-color-focus-ring);
+  outline-offset: 2px;
   transition-duration: 0s !important;
+}
+
+/* Forced-colours / Windows High Contrast support (DESIGN.md sections 5.3, 7.1, 8.2, 10):
+   ensure keyboard focus rings and key/card boundaries remain distinguishable when custom
+   background fills and box-shadows are stripped by the operating system. */
+@media (forced-colors: active) {
+  :where(button, a, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .skip-link:focus {
+    outline: 3px solid Highlight;
+  }
 }
 
 /* Pointer-specific decoration is deliberately absent: controls do not lift,

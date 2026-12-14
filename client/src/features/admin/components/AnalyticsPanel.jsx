@@ -132,9 +132,9 @@ function WindowFilter({ value, onChange, t }) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={[
-          'h-9 py-0 px-3 font-body rtl:font-arabic text-[14px] text-ink bg-surface',
+          'min-h-11 py-0 px-3 font-body rtl:font-arabic text-[14px] text-ink bg-surface',
           'border border-border-control rounded-control',
-          '[transition:border-color_var(--motion-fast)] focus:outline-none focus:border-focus-ring',
+          '[transition:border-color_var(--motion-fast)] focus:border-focus-ring',
         ].join(' ')}
       >
         <option value="7d">{t('analytics.window7d')}</option>
@@ -244,13 +244,13 @@ function ProblemKeysTable({ problemKeys, pagination, page, onPageChange, t }) {
         tabIndex={0}
         className="max-w-full overflow-x-auto rounded-control"
       >
-        <table className="w-full border-collapse text-left">
+        <table className="w-full border-collapse text-start">
           <thead>
             <tr className="border-b-2 border-b-border-subtle text-muted text-[12px]">
               <th className="py-2 px-3">{t('analytics.colKey')}</th>
-              <th className="py-2 px-3 text-right">{t('analytics.colErrors')}</th>
-              <th className="py-2 px-3 text-right">{t('analytics.colAttempts')}</th>
-              <th className="py-2 px-3 text-right">{t('analytics.colErrorRate')}</th>
+              <th className="py-2 px-3 text-end">{t('analytics.colErrors')}</th>
+              <th className="py-2 px-3 text-end">{t('analytics.colAttempts')}</th>
+              <th className="py-2 px-3 text-end">{t('analytics.colErrorRate')}</th>
             </tr>
           </thead>
           <tbody>
@@ -260,9 +260,9 @@ function ProblemKeysTable({ problemKeys, pagination, page, onPageChange, t }) {
                 className="border-b border-b-border-subtle text-[14px]"
               >
                 <td className="py-2 px-3 font-mono font-bold">{entry.key}</td>
-                <td className="py-2 px-3 text-right">{entry.errorCount}</td>
-                <td className="py-2 px-3 text-right">{entry.attemptCount}</td>
-                <td className="py-2 px-3 text-right">
+                <td className="py-2 px-3 text-end">{entry.errorCount}</td>
+                <td className="py-2 px-3 text-end">{entry.attemptCount}</td>
+                <td className="py-2 px-3 text-end">
                   {formatRate(entry.errorRate)}
                 </td>
               </tr>
@@ -355,7 +355,7 @@ export function AnalyticsPanel() {
   if (!data) return null;
 
   return (
-    <div className={['flex flex-col gap-6', isRTL ? 'text-right' : ''].filter(Boolean).join(' ')}>
+    <div className={['flex flex-col gap-6', isRTL ? 'text-start' : ''].filter(Boolean).join(' ')}>
 
       {/* Fixture notice — only shown when endpoint is not yet deployed */}
       {data._fixture && (

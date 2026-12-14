@@ -350,14 +350,14 @@ export function ProgressView() {
             <TrendChart
               sessions={learningSessions}
               field="netWpm"
-              colorClass="text-learning-strong"
+              colorClass="text-chart-speed"
               label={t('progress.netWpm')}
               unit=" WPM"
             />
             <TrendChart
               sessions={learningSessions}
               field="rawAccuracy"
-              colorClass="text-success-text"
+              colorClass="text-chart-accuracy"
               label={t('progress.rawAccuracy')}
               unit="%"
             />
@@ -406,14 +406,14 @@ export function ProgressView() {
                 <TrendChart
                   sessions={assessmentSessions}
                   field="netWpm"
-                  colorClass="text-learning-strong"
+                  colorClass="text-chart-speed"
                   label={t('progress.netWpm')}
                   unit=" WPM"
                 />
                 <TrendChart
                   sessions={assessmentSessions}
                   field="rawAccuracy"
-                  colorClass="text-success-text"
+                  colorClass="text-chart-accuracy"
                   label={t('progress.rawAccuracy')}
                   unit="%"
                 />
@@ -423,7 +423,12 @@ export function ProgressView() {
         </div>
 
         {showTrendTable && sessions.length > 0 && (
-          <div className="overflow-x-auto rounded-card border border-border-subtle bg-surface shadow-card">
+          <div
+            role="region"
+            aria-label={t('progress.trendsTitle')}
+            tabIndex={0}
+            className="overflow-x-auto rounded-card border border-border-subtle bg-surface shadow-card"
+          >
             <table
               className={`w-full min-w-[540px] border-collapse ${
                 isRTL ? 'text-right' : 'text-left'
@@ -589,7 +594,7 @@ export function ProgressView() {
 
             {/* Selected key evidence detail */}
             <div
-              className="mt-4 rounded-card border border-border-subtle bg-subtle/30 p-4"
+              className="mt-4 rounded-card border border-border-subtle bg-selected-key-evidence p-4"
               aria-live="polite"
             >
               <div className="mb-3 flex flex-wrap items-center gap-3">
@@ -659,7 +664,12 @@ export function ProgressView() {
             </div>
 
             {showKeyTable && (
-              <div className="mt-4 overflow-x-auto rounded-card border border-border-subtle">
+              <div
+                role="region"
+                aria-label={t('progress.keyTableTitle')}
+                tabIndex={0}
+                className="mt-4 overflow-x-auto rounded-card border border-border-subtle"
+              >
                 <table
                   className={`w-full min-w-[600px] border-collapse ${
                     isRTL ? 'text-right' : 'text-left'
@@ -820,7 +830,12 @@ export function ProgressView() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div
+              role="region"
+              aria-label={t('progress.records')}
+              tabIndex={0}
+              className="overflow-x-auto"
+            >
               <table
                 className={`w-full min-w-[760px] border-collapse ${
                   isRTL ? 'text-right' : 'text-left'

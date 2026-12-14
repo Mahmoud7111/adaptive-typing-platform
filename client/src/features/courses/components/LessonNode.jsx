@@ -55,7 +55,7 @@ export function LessonNode({ lesson, onStart, disabled = false }) {
     }
     if (isInProgress) {
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-learning-accent text-learning-foreground px-2.5 py-0.5 text-xs font-bold shadow-sm animate-pulse">
+        <span className="inline-flex items-center gap-1 rounded-full bg-learning-accent text-learning-foreground px-2.5 py-0.5 text-xs font-bold shadow-sm">
           <PlayIcon size={12} aria-hidden="true" />
           <span>{t('courses.nodeInProgress')}</span>
         </span>
@@ -63,7 +63,7 @@ export function LessonNode({ lesson, onStart, disabled = false }) {
     }
     if (isPlacementExempt) {
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300 px-2.5 py-0.5 text-xs font-bold border border-purple-300 dark:border-purple-800">
+        <span className="inline-flex items-center gap-1 rounded-full bg-terrace-blue text-learning-strong px-2.5 py-0.5 text-xs font-bold border border-learning-accent/30">
           <ShieldIcon size={12} aria-hidden="true" />
           <span>{t('courses.nodePlacementExempt')}</span>
         </span>
@@ -71,7 +71,7 @@ export function LessonNode({ lesson, onStart, disabled = false }) {
     }
     if (isAvailable) {
       return (
-        <span className="inline-flex items-center rounded-full bg-action-primary/10 text-action-primary px-2.5 py-0.5 text-xs font-semibold border border-action-primary/20">
+        <span className="inline-flex items-center rounded-full bg-learning-soft text-learning-strong px-2.5 py-0.5 text-xs font-semibold border border-learning-accent/30">
           <span>{t('courses.nodeAvailable')}</span>
         </span>
       );
@@ -105,13 +105,13 @@ export function LessonNode({ lesson, onStart, disabled = false }) {
 
   return (
     <div
-      className={`group relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-card border p-4 sm:p-5 transition-all ${
+      className={`group relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-card border p-4 sm:p-5 transition-colors ${
         isNext
           ? 'border-learning-accent bg-surface ring-2 ring-learning-accent/20 shadow-md'
           : isLocked
-            ? 'border-border-subtle/60 bg-subtle/40 opacity-75'
+            ? 'border-border-subtle/60 bg-subtle/40'
             : isPlacementExempt
-              ? 'border-purple-200 dark:border-purple-900/60 bg-surface'
+              ? 'border-learning-accent/30 bg-surface'
               : 'border-border-subtle bg-surface hover:border-learning-accent/50 hover:shadow-card'
       }`}
     >
@@ -119,13 +119,13 @@ export function LessonNode({ lesson, onStart, disabled = false }) {
       <div className="flex items-start gap-4 min-w-0 flex-1">
         {/* Node Avatar Icon */}
         <div
-          className={`flex size-11 sm:size-12 shrink-0 items-center justify-center rounded-full font-bold text-sm transition-transform ${
+          className={`flex size-11 sm:size-12 shrink-0 items-center justify-center rounded-full font-bold text-sm ${
             isNext
-              ? 'bg-learning-accent text-learning-foreground shadow-node scale-105'
+              ? 'bg-learning-accent text-learning-foreground shadow-node'
               : isCompleted
                 ? 'bg-success-soft text-success-text border border-success-text/30'
                 : isPlacementExempt
-                  ? 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 border border-purple-300 dark:border-purple-800'
+                  ? 'bg-terrace-blue text-learning-strong border border-learning-accent/30'
                   : isLocked
                     ? 'bg-disabled-bg text-disabled-text'
                     : 'bg-subtle text-ink border border-border-control'
@@ -163,7 +163,8 @@ export function LessonNode({ lesson, onStart, disabled = false }) {
           </div>
 
           <h4
-            className={`font-display text-base font-bold truncate ${
+            dir="auto"
+            className={`font-display text-base font-bold break-words leading-snug ${
               isLocked ? 'text-muted' : 'text-ink'
             }`}
           >
@@ -177,7 +178,7 @@ export function LessonNode({ lesson, onStart, disabled = false }) {
                 isLocked
                   ? 'text-muted italic'
                   : isPlacementExempt
-                    ? 'text-purple-700 dark:text-purple-300'
+                    ? 'text-learning-strong'
                     : isCompleted
                       ? 'text-success-text'
                       : 'text-muted'
@@ -187,14 +188,14 @@ export function LessonNode({ lesson, onStart, disabled = false }) {
             </p>
           )}
 
-          {/* Target Keys Chips & Criteria */}
+          {/* Target Keys Chips & Criteria (LTR isolated inside Arabic shell) */}
           <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-muted">
             {lesson.keysIntroduced?.length > 0 && (
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1">
                 <span className="text-[11px] font-medium text-muted">
                   {t('courses.keysFocus')}:
                 </span>
-                <span className="flex flex-wrap gap-1">
+                <span dir="ltr" className="flex flex-wrap gap-1 [unicode-bidi:isolate]">
                   {lesson.keysIntroduced.map((key) => (
                     <kbd
                       key={key}
@@ -208,17 +209,21 @@ export function LessonNode({ lesson, onStart, disabled = false }) {
             )}
 
             {lesson.completionCriteria && (
-              <div className="flex items-center gap-2 text-[11px] text-muted">
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
                 {lesson.completionCriteria.minAccuracy && (
-                  <span>
-                    🎯 {lesson.completionCriteria.minAccuracy}%{' '}
-                    {t('courses.minAccuracy')}
+                  <span className="inline-flex items-center gap-1">
+                    <span dir="ltr" className="font-mono font-semibold text-ink [unicode-bidi:isolate]">
+                      {lesson.completionCriteria.minAccuracy}%
+                    </span>{' '}
+                    <span>{t('courses.minAccuracy')}</span>
                   </span>
                 )}
                 {lesson.completionCriteria.targetWpm && (
-                  <span>
-                    ⚡ {lesson.completionCriteria.targetWpm} WPM{' '}
-                    {t('courses.targetWpm')}
+                  <span className="inline-flex items-center gap-1">
+                    <span dir="ltr" className="font-mono font-semibold text-ink [unicode-bidi:isolate]">
+                      {lesson.completionCriteria.targetWpm} WPM
+                    </span>{' '}
+                    <span>{t('courses.targetWpm')}</span>
                   </span>
                 )}
               </div>
@@ -233,7 +238,7 @@ export function LessonNode({ lesson, onStart, disabled = false }) {
           <button
             type="button"
             disabled
-            className="w-full sm:w-auto inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-border-subtle bg-subtle px-4 py-2 text-xs font-bold text-disabled-text cursor-not-allowed"
+            className="w-full sm:w-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-border-subtle bg-subtle px-4 py-2 text-xs font-bold text-disabled-text cursor-not-allowed"
             aria-disabled="true"
           >
             <LockIcon size={14} aria-hidden="true" />
@@ -244,12 +249,12 @@ export function LessonNode({ lesson, onStart, disabled = false }) {
             type="button"
             disabled={disabled}
             onClick={handleAction}
-            className={`w-full sm:w-auto inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition-all focus:outline-none focus:ring-2 focus:ring-action-focus ${
+            className={`w-full sm:w-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition-colors ${
               isNext
-                ? 'bg-action-primary text-action-foreground shadow-primary hover:bg-action-hover active:scale-98'
+                ? 'bg-action-primary text-action-foreground shadow-primary hover:bg-action-hover'
                 : isCompleted || isPlacementExempt
                   ? 'border border-border-subtle bg-surface text-ink hover:bg-subtle'
-                  : 'bg-action-primary/90 text-action-foreground hover:bg-action-primary'
+                  : 'bg-action-primary text-action-foreground hover:bg-action-hover'
             }`}
             aria-label={`${actionText}: ${lesson.title}`}
           >

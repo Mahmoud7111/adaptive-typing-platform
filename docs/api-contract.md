@@ -414,3 +414,34 @@ For a future revision, settle required/optional/null fields, time units, permiss
 Approved public flows cover course exploration, guest typing and an attempt result with gross WPM and raw accuracy. No guest endpoint, identity mechanism, durable storage or guest-to-account import is specified by the Figma prototype. Keep existing authenticated assignment, submit, result and history contracts owner-scoped. A guest summary is separate from an official saved result. If server support is chosen for guest attempts, document inputs, abuse limits, lifetime and response authority before exposing it.
 
 For a signed-in save retry, reuse the original attempt identifier and payload. Render confirmed metrics and rewards only after the authoritative response. The Figma saving transition is illustrative, not a timeout-based success condition.
+
+## FE-35 Course Frontend Contract Freeze & Backend Handoff (SYS-57–64)
+
+The frontend course discovery (`FE-07`), resumable path (`FE-12`), admin metadata/unit authoring (`FE-22`), and lesson/validation/publication authoring (`FE-27`) flows currently run against development fixtures in `client/src/api/courses.js`, `client/src/api/adminCourses.js`, and `client/src/mocks/courses.js`. Real backend persistence (`BE-11`, `BE-12`, `BE-14`, `BE-15`) remains unimplemented until Server phase integration.
+
+### Frozen Shared Zod Schemas (`packages/shared/src/courses.js`)
+
+| Consumer / Boundary | Exported Schema / Helper | Purpose |
+| --- | --- | --- |
+| Student Catalog & Detail | `courseSummarySchema`, `courseDetailSchema`, `courseCatalogResponseSchema` | Published/archived catalog listing (`draft` excluded) |
+| Student Enrollments | `enrollmentSummarySchema`, `myEnrollmentsResponseSchema` | Owned student enrollment progress & resume target |
+| Student Course Path | `coursePathResponseSchema`, `unitPathSchema`, `lessonNodeSchema`, `lessonNodeStatusSchema` | Ordered path with `locked`/`available`/`in-progress`/`completed`/`placement-exempt` states & reason text |
+| Session Context Launch | `courseSessionContextSchema` | Owned `courseId`, `enrollmentId`, `lessonId`, and `mode` passed to session launch |
+| Admin Authoring | `adminCourseMetadataSchema`, `adminUnitAuthoringSchema`, `adminLessonAuthoringSchema`, `adminCourseDetailSchema`, `adminCourseListResponseSchema` | Draft metadata, ordered units, lessons, keys, completion criteria & revision tracking |
+| Validation & Publication | `courseValidationIssueSchema`, `courseValidationResponseSchema`, `validateCourseGraph()` | Shared DAG validator detecting cycles, unreachable nodes, empty units, and invalid fallback policies |
+
+### Expected Endpoint Inventory & Error Contracts for Backend (`BE-11` / `BE-12` / `BE-14`)
+
+- **Student Routes:** `GET /courses`, `GET /courses/:courseId`, `GET /my-courses`, `POST /courses/:courseId/enroll` (returns `409 CONFLICT` on duplicate enrollment), `GET /courses/:courseId/path`.
+- **Admin Routes (`RequireRole: admin` + CSRF):**
+  - `GET /admin/courses`, `GET /admin/courses/:courseId`, `POST /admin/courses`, `PUT /admin/courses` (returns `409 STALE_EDIT_CONFLICT` on revision mismatch, `400 IMMUTABLE_VERSION` on published/archived edits, `422 VALIDATION_FAILED` on invalid payloads)
+  - `POST /admin/courses/:courseId/successor` (creates editable `vN.0.0-draft` from immutable version)
+  - `POST /admin/courses/:courseId/validate` (returns `{ valid, issues }` identifying affected `nodeId`/`unitId`)
+  - `POST /admin/courses/:courseId/publish` (returns `409 ALREADY_PUBLISHED`, `409 STALE_EDIT_CONFLICT`, or `422 VALIDATION_FAILED`)
+  - `POST /admin/courses/:courseId/archive`
+
+### Unresolved Choices Requiring Backend Agreement (`BE-11` / `BE-12`)
+
+1. Enrollment uniqueness key for multi-version courses (one active enrollment per `(userId, courseId)` vs per `(userId, courseVersionId)`).
+2. Final course completion & certificate independence rule (`BE-11`/`BE-14`: course completion never directly triggers certificate issuance).
+3. Authoring audit trail fields (`author`, `publishedAt`, `updatedAt`) persistence in Prisma models.

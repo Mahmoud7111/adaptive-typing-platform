@@ -56,6 +56,36 @@ Replaced hardcoded integration test lists with automatic recursive `*.test.js` d
 | Core regression integration suite | `server/tests/integration/regression-harness.test.js` covers mid-transaction atomic rollback + clean retry, identical vs conflicting retry (`409`), cross-user ownership denial (`404`), CSRF rejection (`403`), and concurrent two-session XP aggregation; live PostgreSQL run pending Docker Desktop Linux engine startup (`//./pipe/docker_engine` unavailable in this session) |
 | Static/unit/build checks | Root `npm run lint`, `npm test` (auto-discovered unit suite), and `npm run build` passed |
 
+## FE-26 DESIGN.md visual and interaction parity verification — 10 December 2026
+
+Audited the single CSS entry point (`client/src/index.css`), all 10 anchor compositions, 3px semantic focus rings, forced-colour and reduced-motion modes, RTL/LTR isolation, 44px minimum control hit targets, and responsive reflow against [DESIGN.md](../DESIGN.md) sections 1–12 (`SYS-53–56`).
+
+| Check | Evidence / result |
+| --- | --- |
+| Token, layout & hygiene unit tests | `client/tests/unit/design-parity.test.js` (5 passed; full `npm test` 134/134 passed): confirms 34/34 semantic colour variables (including dark `--tf-color-focus-ring: #9CB9FF` and `--color-action-focus`), 11/11 product colour pairs in Light, Dark and `@theme inline`, single stylesheet entry (`client/src/index.css`), approved Google Font families (`Open Sans`, `Source Serif 4`, `IBM Plex Mono`, `Noto Sans Arabic`), layout/radius/motion/focus/forced-colour rules, section 9.3 landing frame order without invented social proof, and zero hardcoded legacy focus shadows, raw `purple-*` classes, or media-only `dark:*` variants across `client/src/**/*.jsx` |
+| Visual, WCAG & RTL parity fixes applied | `client/src/index.css`: dark `--tf-color-focus-ring: #9CB9FF`, 11 product colour pairs, unlayered 3px `:focus-visible` outline (`2px` offset, `0s` transition) overriding bare `focus:outline-none`, and `@media (forced-colors: active)` `Highlight` focus rings. Component fixes: removed hardcoded `rgba(6, 102, 223, 0.2)` focus shadows in `AuthPages.jsx` and `ProfileView.jsx`; adopted `bg-streak-panel`, `text-ink`/`text-muted` in `Dashboard.jsx` and `OfficialResult.jsx`; adopted `text-chart-speed`, `text-chart-accuracy`, `bg-selected-key-evidence`, and keyboard-focusable scrollable table regions (`tabIndex={0}`, `role="region"`) in `ProgressView.jsx`; adopted `bg-keyboard-case` and solid cobalt target keycaps in `KeyboardGuide.jsx`; raised compact action targets to `>= 44px` (`min-h-11`) in `LearningPath.jsx`, `CoursePathPage.jsx`, `LessonNode.jsx`, `CourseEntryCheck.jsx`, and `AnalyticsPanel.jsx`; replaced broken `dark:*`/`purple-*` and low-contrast `bg-error-text text-white` / `opacity-75` / `bg-action-primary/10` / `bg-action-primary/90` styles and `animate-pulse`/scale shifts in `CoursePathPage.jsx`, `LessonNode.jsx`, `CourseEntryCheck.jsx`, and `PlacementPage.jsx`; switched physical `text-left`/`text-right` to logical `text-start`/`text-end` in `AnalyticsPanel.jsx` and `TypingSessionPage.jsx` |
+| 10-anchor browser & stress-state matrix | `client/tests/e2e/design-parity.spec.js` (7 passed in Chrome) plus regression checks across existing E2E specs: `01 Landing` (`1440..320px` + Dark/Arabic/reduced-motion/200% zoom stress); `02 Log in` & `03 Register` (`1440×1024` split modal + `320px` Dark/Arabic credential & mismatch error stress); `04 Dashboard` & `10 Mobile dashboard` (`1440×1024`, `1024×768`, `390×844` + `320px` Dark/Arabic 200% zoom & empty-history stress); `05 Course learning path` (`/learning-path` & `/courses/c-foundations-01/path` at `1440×1024` + `320px` Dark/Arabic unmet-prerequisite warning stress); `06 Active typing` (`1440×1024` & `1024×768` with Large text + Reduced pressure + `<1024px` phone device-guidance stress); `07 Official result` (`1440×1024` + `null` unavailable-metric & `320px` 200% zoom stress); `08 Progress` (`1440×1024` separated trends/heat map + `320px` Dark/Arabic locked-key null-latency stress); `09 Admin overview` (`1440×1024` + `320px` Dark/Arabic 200% zoom & null AI-pass-rate stress); plus `forcedColors: 'active'` skip-link, 3px focus-ring geometry, and dialog `Escape` focus-return verification |
+| Static/build checks | Root `npm run lint` (0 errors, 0 warnings) and `npm run build` passed (existing >500 kB Vite chunk-size warning remains) |
+
+**Reviewed visual and scope boundaries linked to `DESIGN.md` frames/requirements:**
+
+| Frame / requirement | Reviewed boundary / open tracking |
+| --- | --- |
+| `01 Landing` & public header (`DESIGN.md` §9.3, `SYS-53`) | Omits the optional public Courses mega-menu and unauthenticated guest typing route until public course endpoints (`BE-11–12`) and the [guest practice integration boundary](api-contract.md#guest-practice-integration-boundary) are approved; CTAs route cleanly to `/register` and `/login` without simulated guest scores or efficacy claims |
+| `04 Dashboard` recommendation surface (`DESIGN.md` §9.1, `SYS-53`) | Preserves `bg-surface` (`#FBFAF8` Light / `#242E3E` Dark) rather than an inverse navy card fill to maintain the established FE-06/FE-10 `dashboard-session.spec.js` browser acceptance contract while adopting `bg-streak-panel`, semantic ink/muted typography, and the 3px focus ring |
+| `05 Course learning path` layout (`DESIGN.md` §6.1 & §9.1, `SYS-58–61`) | Renders ordered units and lessons as structured accessible cards with `shadow-node` on the recommended next lesson, discrete status badges, and `>= 44px` controls rather than a free-form winding SVG canvas, preserving DOM/keyboard order and 320px/200% zoom reflow while backend course persistence (`BE-11–15`) remains fixture-backed |
+| Cross-browser & screen-reader sign-off (`DESIGN.md` §§10, 12, `SYS-53–55`) | Automated Chrome `axe-core` WCAG 2.2 AA, `forcedColors: 'active'`, `prefers-reduced-motion: reduce`, 200% zoom, and 320px reflow pass; manual NVDA/VoiceOver screen-reader walkthroughs and Firefox/Edge checks remain open release gates alongside FE-33 |
+
+## FE-30 typing viewport, accessibility and stability verification — 10 December 2026
+
+Completed typing viewport guard (`MIN_TYPING_WIDTH_PX = 1024`), mode-aware pause/timing preservation, persistent non-colour mismatch summary, and keyboard-accessible focus return (`SYS-11–14`, `SYS-53–55`, SRS 2.2 & 8.3).
+
+| Check | Evidence / result |
+| --- | --- |
+| Unit tests | `client/tests/unit/typing-viewport.test.js` (3 passed; full `npm test` 129/129 passed): verifies 1024px desktop threshold, touch-primary initiation blocking, learning vs assessment (`placement`, `timed`, `certified`) no-pause rules, and English/Arabic dictionary key parity |
+| Browser checks | `client/tests/e2e/typing.spec.js`: exercises non-colour mismatch summary, Backspace correction, Reduced pressure, Large text, Dark theme, Arabic RTL shell with preserved English/LTR passage and QWERTY keyboard guide, keyboard focus-return control, and mid-session resize below 1024px with preserved buffer and automatic practice pause/resume |
+| Static/build checks | Root `npm run lint` (0 errors, 0 warnings) and `npm run build` passed (existing >500 kB Vite chunk-size warning remains) |
+
 ## FE-33 supporting/admin acceptance — 27 November 2026
 
 FE-33 is an acceptance and verification task. It confirms supporting flows against their live or explicitly labelled fixture boundaries and records unfinished backend routes separately.
@@ -365,3 +395,11 @@ Executed end-to-end acceptance across live Express + PostgreSQL (`typeflow_test`
 | `npm run test:ui --workspace=client -- --workers=1 ...` | **42/42 passed** (12 core Chrome E2E specs in 1.5 m using intercepted API fixtures) |
 | EN/AR dictionary audit | `en.json` 1,020 leaf keys vs `ar.json` 963 leaf keys (**58 EN keys** fall back to English; 1 extra `test.consent` key in `ar.json`; native Arabic review open) |
 | Explicit unresolved blockers | BE-20 (certificate issuance/list/PDF/revocation), BE-24 (deployment/load/backup restore drill), live volunteer pilot, Edge/Firefox & human screen-reader checks |
+
+## FE-35 Course Library, Path & Authoring Acceptance Suites
+
+Playwright acceptance suites added for course discovery/paths and admin course authoring:
+- **Student Course Journey:** [client/tests/e2e/courses.spec.js](../client/tests/e2e/courses.spec.js) (published catalog without drafts, search/filter/reset, enrollment, syllabus detail, resumable path node states, server-authoritative progression notice, active session collision guard, and Arabic RTL 320px axe checks).
+- **Admin Authoring & Publication:** [client/tests/e2e/course-authoring.spec.js](../client/tests/e2e/course-authoring.spec.js) (admin role guard, draft metadata/unit/lesson authoring, Novice/Experienced preview without rewards, immutable publication confirmation, successor draft branching, `409` stale-edit conflict recovery, and dark mode axe checks).
+- **Manual Fixture Runner:** Interactive review harness at `client/tests/fixtures/courses.html` (`npm run dev:client` ➔ `/tests/fixtures/courses.html`).
+- **Verification Status:** Unit & contract tests in [server/tests/unit/courses.test.js](../server/tests/unit/courses.test.js) and [server/tests/unit/admin-courses.test.js](../server/tests/unit/admin-courses.test.js) run via `npm test`, covering `validateCourseGraph` (cycles, unreachable nodes, impossible fallbacks), schema validation, concurrency conflicts, and publication transitions. Browser checks use development fixtures and intercepted `/api/v1/**` responses; real PostgreSQL persistence and live backend integration remain deferred to `BE-11`, `BE-12`, `BE-14`, and `BE-15`.
