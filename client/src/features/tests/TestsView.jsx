@@ -10,6 +10,7 @@
  * session-start options when the backend is ready to receive them.
  */
 import { useTranslation } from '../../i18n/useTranslation.js';
+import { TimerIcon, PlayIcon } from '../../components/ui/Icons.jsx';
 import { useTests } from './hooks/useTests.js';
 
 export function TestsView({ onStartTimed } = {}) {
@@ -34,8 +35,14 @@ export function TestsView({ onStartTimed } = {}) {
       <div className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_340px),_1fr))] gap-6">
 
         {/* ── Timed Test Card ───────────────────────────────────────────── */}
-        <div className="bg-surface border border-border-subtle rounded-card p-4 shadow-card [transition:translate_var(--motion-fast),_box-shadow_var(--motion-fast),_border-color_var(--motion-fast)] sm:p-6">
-          <div className="text-[28px] mb-3" aria-hidden="true">⏱️</div>
+        <div className="tf-card-interactive relative overflow-hidden rounded-card border border-border-subtle bg-surface p-5 shadow-card sm:p-7">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-learning-accent via-learning-accent/60 to-transparent"
+          />
+          <div className="mb-4 inline-flex size-12 items-center justify-center rounded-control border border-learning-accent/25 bg-learning-soft text-learning-strong">
+            <TimerIcon size={24} />
+          </div>
 
           <h2 className="font-display rtl:font-arabic leading-[34px] font-bold text-[20px] mb-2">
             {t('test.timedTitle')}
@@ -92,14 +99,15 @@ export function TestsView({ onStartTimed } = {}) {
             disabled={!canStartTimed}
             onClick={() => onStartTimed?.(buildTimedSessionOptions())}
             className={[
-              'inline-flex min-h-12 w-full items-center justify-center rounded-control px-6 font-bold',
+              'inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-6 font-bold transition',
               canStartTimed
-                ? 'bg-action-primary text-action-foreground shadow-primary hover:bg-action-hover active:bg-action-pressed active:shadow-none'
-                : 'bg-disabled-bg text-disabled-text',
+                ? 'bg-action-primary text-action-foreground shadow-primary hover:bg-action-hover active:translate-y-[1px] active:bg-action-pressed active:shadow-none'
+                : 'cursor-not-allowed bg-disabled-bg text-disabled-text',
             ]
               .filter(Boolean)
               .join(' ')}
           >
+            {canStartTimed && <PlayIcon size={16} />}
             <span>
               {canStartTimed ? t('test.startTimed') : t('test.unavailableAction')}
             </span>

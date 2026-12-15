@@ -69,25 +69,25 @@ export function OfficialResult({
       </div>
 
       {/* 3 Distinct Metrics Row: WPM, Raw Accuracy, Final Accuracy */}
-      <div className="mb-8 grid grid-cols-1 overflow-hidden rounded-card border border-border-subtle bg-surface sm:grid-cols-3">
+      <div className="mb-8 grid grid-cols-1 overflow-hidden rounded-card border border-border-subtle bg-surface shadow-card sm:grid-cols-3">
         {/* WPM */}
-        <div className="border-b border-border-subtle p-4 text-center sm:border-e sm:border-b-0 sm:p-5">
-          <div className="text-[14px] leading-[22px] text-muted mb-1.5 font-bold">
+        <div className="border-b border-t-4 border-b-border-subtle border-t-learning-accent p-5 text-center sm:border-e sm:border-b-0 sm:p-6">
+          <div className="mb-1.5 text-[13px] font-bold uppercase tracking-wider text-muted">
             {t('typing.wpm')}
           </div>
-          <div className="text-[32px] leading-[40px] font-bold [font-variant-numeric:tabular-nums] text-learning-strong">
+          <div className="font-mono text-[36px] leading-[44px] font-extrabold [font-variant-numeric:tabular-nums] text-learning-strong">
             {formatMetric(result.netWpm)}
           </div>
         </div>
 
         {/* Raw Accuracy */}
-        <div className="border-b border-border-subtle p-4 text-center sm:border-e sm:border-b-0 sm:p-5">
-          <div className="text-[14px] leading-[22px] text-muted mb-1.5 font-bold">
+        <div className="border-b border-t-4 border-b-border-subtle border-t-chart-accuracy p-5 text-center sm:border-e sm:border-b-0 sm:p-6">
+          <div className="mb-1.5 text-[13px] font-bold uppercase tracking-wider text-muted">
             {t('typing.rawAccuracy')}
           </div>
           <div
             className={[
-              'text-[32px] leading-[40px] font-bold [font-variant-numeric:tabular-nums]',
+              'font-mono text-[36px] leading-[44px] font-extrabold [font-variant-numeric:tabular-nums]',
               result.rawAccuracy == null ? 'text-muted' : 'text-learning-strong',
             ]
               .filter(Boolean)
@@ -98,11 +98,11 @@ export function OfficialResult({
         </div>
 
         {/* Final Accuracy */}
-        <div className="p-4 text-center sm:p-5">
-          <div className="text-[14px] leading-[22px] text-muted mb-1.5 font-bold">
+        <div className="border-t-4 border-t-success-accent p-5 text-center sm:p-6">
+          <div className="mb-1.5 text-[13px] font-bold uppercase tracking-wider text-muted">
             {t('typing.finalAccuracy')}
           </div>
-          <div className="text-[32px] leading-[40px] font-bold [font-variant-numeric:tabular-nums]">
+          <div className="font-mono text-[36px] leading-[44px] font-extrabold [font-variant-numeric:tabular-nums] text-ink">
             {formatMetric(result.finalAccuracy, '%')}
           </div>
         </div>

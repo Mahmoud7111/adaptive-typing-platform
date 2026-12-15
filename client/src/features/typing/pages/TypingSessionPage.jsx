@@ -488,22 +488,22 @@ export function TypingSessionPage({
 
           {/* Live Provisional Metrics Bar */}
           {!reducedPressure ? (
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-4 rounded-card border border-border-subtle bg-surface px-4 py-2.5 shadow-card">
               <div className="text-end">
-                <div className="text-[11px] text-muted font-bold">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-muted">
                   {t('typing.liveProvisional')}
                 </div>
-                <div className="[direction:ltr]! text-left! [unicode-bidi:isolate] font-mono! flex gap-3 text-[18px] font-extrabold">
+                <div className="[direction:ltr]! text-left! [unicode-bidi:isolate] font-mono! flex items-center gap-3 text-[18px] font-extrabold [font-variant-numeric:tabular-nums]">
                   {remainingMs !== null && (() => {
                     const totalSec = Math.ceil(remainingMs / 1000);
                     return (
-                      <span className="text-learning-strong" data-testid="timed-countdown">
+                      <span className="rounded-control bg-learning-soft px-2 py-0.5 text-learning-strong" data-testid="timed-countdown">
                         {Math.floor(totalSec / 60)}:
                         {String(totalSec % 60).padStart(2, '0')}
                       </span>
                     );
                   })()}
-                  <span>{live.formattedNetWpm} WPM</span>
+                  <span className="text-ink">{live.formattedNetWpm} WPM</span>
                   <span className="text-success-text">
                     {live.formattedRawAccuracy}
                   </span>

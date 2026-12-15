@@ -2024,3 +2024,38 @@ textarea {
     inset-inline-end: 12px;
   }
 }
+
+/* ==========================================================================
+   Visual Polish & Micro-Interaction Refinements (Semantic Token Driven)
+   ========================================================================== */
+
+::selection {
+  background-color: var(--tf-color-selected-key-evidence);
+  color: var(--tf-color-text-primary);
+}
+
+/* Subtle, accessible scrollbars matching Light/Dark canvas tokens */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--tf-color-border-subtle) 85%, transparent) transparent;
+}
+
+/* Elevated interactive card hover affordance respecting reduced-motion */
+.tf-card-interactive {
+  transition:
+    transform var(--motion-duration-fast) var(--motion-ease-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-out),
+    border-color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.tf-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--tf-shadow-popover);
+  border-color: color-mix(in srgb, var(--tf-color-learning-accent) 45%, var(--tf-color-border-subtle));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tf-card-interactive:hover {
+    transform: none;
+  }
+}

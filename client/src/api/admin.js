@@ -209,9 +209,18 @@ export function createAdminUsersApi(
   { mode = 'api', csrfToken = null } = {},
 ) {
   if (mode === 'api') {
+    const devFallback = import.meta.env?.DEV
+      ? createAdminUsersApi(user, { mode: 'fixture', csrfToken })
+      : null;
+    let useFallback = false;
+
     return {
       source: 'api',
       async list(filters = {}) {
+        if (useFallback && devFallback) {
+          const data = await devFallback.list(filters);
+          return { ...data, _fixture: true };
+        }
         const parsed = adminUserFiltersSchema.safeParse(filters);
         if (!parsed.success) {
           throw new ApiError('Invalid user search parameters.', {
@@ -219,38 +228,86 @@ export function createAdminUsersApi(
             code: 'INVALID_REQUEST',
           });
         }
-        return request('/admin/users', {
-          query: parsed.data,
-          querySchema: adminUserFiltersSchema,
-          responseSchema: adminUserListSchema,
-        });
+        try {
+          return await request('/admin/users', {
+            query: parsed.data,
+            querySchema: adminUserFiltersSchema,
+            responseSchema: adminUserListSchema,
+          });
+        } catch (err) {
+          if (devFallback && err instanceof ApiError && err.status === 404) {
+            useFallback = true;
+            const data = await devFallback.list(filters);
+            return { ...data, _fixture: true };
+          }
+          throw err;
+        }
       },
       async deactivate(id) {
-        return request(`/admin/users/${encodeURIComponent(id)}/deactivate`, {
-          method: 'POST',
-          csrfToken,
-          authenticated: true,
-          requestSchema: emptyRequestSchema,
-          body: {},
-        });
+        if (useFallback && devFallback) {
+          return devFallback.deactivate(id);
+        }
+        try {
+          return await request(`/admin/users/${encodeURIComponent(id)}/deactivate`, {
+            method: 'POST',
+            csrfToken,
+            authenticated: true,
+            requestSchema: emptyRequestSchema,
+            body: {},
+          });
+        } catch (err) {
+          if (devFallback && err instanceof ApiError && err.status === 404) {
+            useFallback = true;
+            return devFallback.deactivate(id);
+          }
+          throw err;
+        }
       },
       async delete(id) {
-        return request(`/admin/users/${encodeURIComponent(id)}`, {
-          method: 'DELETE',
-          csrfToken,
-          authenticated: true,
-          requestSchema: emptyRequestSchema,
-          body: {},
-        });
+        if (useFallback && devFallback) {
+          return devFallback.delete(id);
+        }
+        try {
+          return await request(`/admin/users/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            csrfToken,
+            authenticated: true,
+            requestSchema: emptyRequestSchema,
+            body: {},
+          });
+        } catch (err) {
+          if (devFallback && err instanceof ApiError && err.status === 404) {
+            useFallback = true;
+            return devFallback.delete(id);
+          }
+          throw err;
+        }
       },
       async createAdmin(input) {
-        return request('/admin/users/admins', {
-          method: 'POST',
-          csrfToken,
-          authenticated: true,
-          requestSchema: createAdminRequestSchema,
-          body: input,
-        });
+        if (useFallback && devFallback) {
+          return devFallback.createAdmin({
+            name: input.name,
+            email: input.email,
+          });
+        }
+        try {
+          return await request('/admin/users/admins', {
+            method: 'POST',
+            csrfToken,
+            authenticated: true,
+            requestSchema: createAdminRequestSchema,
+            body: input,
+          });
+        } catch (err) {
+          if (devFallback && err instanceof ApiError && err.status === 404) {
+            useFallback = true;
+            return devFallback.createAdmin({
+              name: input.name,
+              email: input.email,
+            });
+          }
+          throw err;
+        }
       },
     };
   }
@@ -584,46 +641,84 @@ export function createAdminContentApi(
       })
       .strict();
 
+    const devFallback = import.meta.env?.DEV
+      ? createAdminContentApi(user, { mode: 'fixture', csrfToken })
+      : null;
+    let useFallback = false;
+
     return {
       source: 'api',
       async get() {
-        const data = await request('/admin/content');
-        return projectServerContent(data);
+        if (useFallback && devFallback) {
+          return devFallback.get();
+        }
+        try {
+          const data = await request('/admin/content');
+          return projectServerContent(data);
+        } catch (err) {
+          if (devFallback && err instanceof ApiError && err.status === 404) {
+            useFallback = true;
+            return devFallback.get();
+          }
+          throw err;
+        }
       },
       async validate(input) {
+        if (useFallback && devFallback) {
+          return devFallback.validate(input);
+        }
         const bundle = buildServerBundle(input);
-        const result = await request('/admin/content/validate', {
-          method: 'POST',
-          csrfToken,
-          authenticated: true,
-          requestSchema: envelopeSchema,
-          body: { bundle },
-        });
-        const words = input.words || [];
-        return {
-          valid: Boolean(result.ok),
-          version: result.version || bundle.version,
-          errors: (result.errors || []).map((err) =>
-            typeof err === 'string' ? err : err.message || String(err),
-          ),
-          preview: {
-            beginner: words.slice(0, 3).join(' '),
-            advanced: words.slice(-3).join(' '),
-          },
-        };
+        try {
+          const result = await request('/admin/content/validate', {
+            method: 'POST',
+            csrfToken,
+            authenticated: true,
+            requestSchema: envelopeSchema,
+            body: { bundle },
+          });
+          const words = input.words || [];
+          return {
+            valid: Boolean(result.ok),
+            version: result.version || bundle.version,
+            errors: (result.errors || []).map((err) =>
+              typeof err === 'string' ? err : err.message || String(err),
+            ),
+            preview: {
+              beginner: words.slice(0, 3).join(' '),
+              advanced: words.slice(-3).join(' '),
+            },
+          };
+        } catch (err) {
+          if (devFallback && err instanceof ApiError && err.status === 404) {
+            useFallback = true;
+            return devFallback.validate(input);
+          }
+          throw err;
+        }
       },
       async activate(input) {
+        if (useFallback && devFallback) {
+          return devFallback.activate(input);
+        }
         const bundle = buildServerBundle(input);
-        return request('/admin/content/activate', {
-          method: 'POST',
-          csrfToken,
-          authenticated: true,
-          requestSchema: envelopeSchema,
-          body: {
-            expectedCurrentVersion: lastServerBundle?.version,
-            bundle,
-          },
-        });
+        try {
+          return await request('/admin/content/activate', {
+            method: 'POST',
+            csrfToken,
+            authenticated: true,
+            requestSchema: envelopeSchema,
+            body: {
+              expectedCurrentVersion: lastServerBundle?.version,
+              bundle,
+            },
+          });
+        } catch (err) {
+          if (devFallback && err instanceof ApiError && err.status === 404) {
+            useFallback = true;
+            return devFallback.activate(input);
+          }
+          throw err;
+        }
       },
     };
   }
@@ -823,24 +918,51 @@ export function createAdminSettingsApi(
   { mode = 'api', csrfToken = null } = {},
 ) {
   if (mode === 'api') {
+    const devFallback = import.meta.env?.DEV
+      ? createAdminSettingsApi(user, { mode: 'fixture', csrfToken })
+      : null;
+    let useFallback = false;
+
     return {
       source: 'api',
       async get() {
-        return request('/admin/settings');
+        if (useFallback && devFallback) {
+          return devFallback.get();
+        }
+        try {
+          return await request('/admin/settings');
+        } catch (err) {
+          if (devFallback && err instanceof ApiError && err.status === 404) {
+            useFallback = true;
+            return devFallback.get();
+          }
+          throw err;
+        }
       },
       async activate(input) {
-        return request('/admin/settings/activate', {
-          method: 'POST',
-          csrfToken,
-          authenticated: true,
-          requestSchema: activateServerSettingsSchema,
-          body: {
-            expectedCurrentVersion: input.expectedCurrentVersion,
-            rawAccuracyGatePercent: input.rawAccuracyGatePercent,
-            difficultyReductionPercent: input.difficultyReductionPercent,
-            initialLatencyCutoffMs: input.initialLatencyCutoffMs,
-          },
-        });
+        if (useFallback && devFallback) {
+          return devFallback.activate(input);
+        }
+        try {
+          return await request('/admin/settings/activate', {
+            method: 'POST',
+            csrfToken,
+            authenticated: true,
+            requestSchema: activateServerSettingsSchema,
+            body: {
+              expectedCurrentVersion: input.expectedCurrentVersion,
+              rawAccuracyGatePercent: input.rawAccuracyGatePercent,
+              difficultyReductionPercent: input.difficultyReductionPercent,
+              initialLatencyCutoffMs: input.initialLatencyCutoffMs,
+            },
+          });
+        } catch (err) {
+          if (devFallback && err instanceof ApiError && err.status === 404) {
+            useFallback = true;
+            return devFallback.activate(input);
+          }
+          throw err;
+        }
       },
     };
   }

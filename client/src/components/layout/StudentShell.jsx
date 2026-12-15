@@ -16,12 +16,14 @@ import {
   KeyboardIcon,
   TrophyIcon,
   MenuIcon,
-  KeyboardIcon as PracticeIcon,
   RotateCcwIcon,
-  ShieldIcon,
-  ArrowRightIcon,
-  AlertCircleIcon,
   XIcon,
+  LayoutGridIcon,
+  BookOpenIcon,
+  TimerIcon,
+  TrendingUpIcon,
+  MessageSquareIcon,
+  SlidersIcon,
 } from '../ui/Icons.jsx';
 
 /** Share destinations, account actions and preferences between sidebar and drawer. */
@@ -59,16 +61,16 @@ export function StudentShell({
   }, []);
 
   const navItems = [
-    { id: 'dashboard', label: t('nav.dashboard'), icon: ArrowRightIcon },
-    { id: 'courses', label: t('nav.courses'), icon: KeyboardIcon },
-    { id: 'practice', label: t('nav.practice'), icon: PracticeIcon },
+    { id: 'dashboard', label: t('nav.dashboard'), icon: LayoutGridIcon },
+    { id: 'courses', label: t('nav.courses'), icon: BookOpenIcon },
+    { id: 'practice', label: t('nav.practice'), icon: KeyboardIcon },
     { id: 'review', label: t('nav.review'), icon: RotateCcwIcon },
-    { id: 'tests', label: t('nav.tests'), icon: ShieldIcon },
-    { id: 'progress', label: t('nav.progress'), icon: ArrowRightIcon },
+    { id: 'tests', label: t('nav.tests'), icon: TimerIcon },
+    { id: 'progress', label: t('nav.progress'), icon: TrendingUpIcon },
     { id: 'achievements', label: t('nav.achievements'), icon: TrophyIcon },
-    { id: 'forum', label: t('nav.forum'), icon: AlertCircleIcon },
-    { id: 'admin', label: t('nav.admin'), icon: AlertCircleIcon },
-    { id: 'admin-courses', label: t('nav.adminCourses'), icon: KeyboardIcon },
+    { id: 'forum', label: t('nav.forum'), icon: MessageSquareIcon },
+    { id: 'admin', label: t('nav.admin'), icon: SlidersIcon },
+    { id: 'admin-courses', label: t('nav.adminCourses'), icon: BookOpenIcon },
   ];
   const visibleNavItems = role === 'admin'
     ? navItems.filter(item => item.id === 'admin' || item.id === 'admin-courses')
@@ -79,13 +81,22 @@ export function StudentShell({
       {visibleNavItems.map(item => {
         const isActive = activeTab === item.id;
         return (
-          <li key={item.id} className="mb-1">
+          <li key={item.id} className="mb-1.5">
             <button type="button" aria-current={isActive ? 'page' : undefined} onClick={() => { onNavigate(item.id); setMobileDrawerOpen(false); }} className={[
-              'flex min-h-11 w-full items-center justify-between rounded-control border-0 px-3.5 py-2.5 text-[14px] [font-family:inherit] [transition:background-color_var(--motion-fast)]',
-              isActive ? 'bg-learning-soft font-bold text-learning-strong shadow-[inset_3px_0_0_var(--tf-color-learning-accent)] rtl:shadow-[inset_-3px_0_0_var(--tf-color-learning-accent)]' : 'bg-transparent font-medium text-ink hover:bg-subtle',
+              'group flex min-h-11 w-full cursor-pointer items-center justify-between rounded-control border-0 px-3.5 py-2.5 text-[14px] [font-family:inherit] transition-colors',
+              isActive
+                ? 'bg-learning-soft font-bold text-learning-strong shadow-[inset_3px_0_0_var(--tf-color-learning-accent)] rtl:shadow-[inset_-3px_0_0_var(--tf-color-learning-accent)]'
+                : 'bg-transparent font-medium text-ink hover:bg-subtle/80',
               isRTL ? 'text-right' : 'text-left',
             ].join(' ')}>
-              <span className="flex items-center gap-2.5"><item.icon size={17} aria-hidden="true" /><span>{item.label}</span></span>
+              <span className="flex items-center gap-3">
+                <item.icon
+                  size={17}
+                  aria-hidden="true"
+                  className={isActive ? 'text-learning-accent' : 'text-muted transition-colors group-hover:text-ink'}
+                />
+                <span>{item.label}</span>
+              </span>
               {item.badge && <span className="rounded-full bg-learning-accent px-2 py-0.5 text-[11px] font-bold text-learning-foreground">{item.badge}</span>}
             </button>
           </li>
@@ -114,15 +125,15 @@ export function StudentShell({
 
         {/* User Mini Card */}
         <div
-          className="p-4 border-t border-t-border-subtle flex flex-wrap items-center justify-between gap-3"
+          className="flex flex-wrap items-center justify-between gap-3 border-t border-t-border-subtle bg-subtle/30 p-4"
         >
-          <button type="button" aria-label={`${t('nav.profile')}: ${displayName}`} className="flex min-h-11 min-w-0 items-center gap-2.5 border-0 bg-transparent text-start" onClick={() => onNavigate('profile')}>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-learning-soft text-[14px] font-bold text-learning-strong">
+          <button type="button" aria-label={`${t('nav.profile')}: ${displayName}`} className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2.5 rounded-control border-0 bg-transparent text-start transition-opacity hover:opacity-85" onClick={() => onNavigate('profile')}>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-learning-accent/30 bg-learning-soft text-[14px] font-bold text-learning-strong shadow-xs">
               {displayName.charAt(0).toUpperCase()}
             </span>
-            <span className="min-w-0"><span className="block truncate text-[14px] font-bold">{displayName}</span><span className="block text-[12px] text-muted">{role === 'admin' ? t('common.administrator') : `${t('common.level')} ${user.level ?? 1}`}</span></span>
+            <span className="min-w-0"><span className="block truncate text-[14px] font-bold text-ink">{displayName}</span><span className="block text-[12px] text-muted">{role === 'admin' ? t('common.administrator') : `${t('common.level')} ${user.level ?? 1}`}</span></span>
           </button>
-          {onLogout && <button type="button" onClick={onLogout} className="min-h-11 rounded-full border border-border-control bg-surface px-3 py-2 text-xs font-bold text-ink hover:bg-subtle">{t('nav.logout')}</button>}
+          {onLogout && <button type="button" onClick={onLogout} className="min-h-10 cursor-pointer rounded-full border border-border-control bg-surface px-3.5 py-1.5 text-xs font-bold text-ink transition-colors hover:border-ink hover:bg-subtle">{t('nav.logout')}</button>}
         </div>
       </aside>
 

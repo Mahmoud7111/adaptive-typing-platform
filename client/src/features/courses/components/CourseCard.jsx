@@ -1,5 +1,12 @@
 import { useTranslation } from '../../../i18n/useTranslation.js';
-import { ArrowRightIcon, CheckIcon, LockIcon } from '../../../components/ui/Icons.jsx';
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  KeyboardIcon,
+  LayersIcon,
+  LockIcon,
+  TimerIcon,
+} from '../../../components/ui/Icons.jsx';
 
 /**
  * Course summary card showing metadata, key focus, and enrollment status.
@@ -47,7 +54,7 @@ export function CourseCard({
     && enrollment.resumeLink.length > 0;
 
   return (
-    <article className="flex h-full min-w-0 flex-col justify-between rounded-card border border-border-subtle bg-surface p-5 sm:p-6 shadow-card transition-colors hover:border-learning-accent/40">
+    <article className="tf-card-interactive flex h-full min-w-0 flex-col justify-between rounded-card border border-border-subtle bg-surface p-5 shadow-card sm:p-6">
       <div>
         {/* Header Badges */}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -109,10 +116,19 @@ export function CourseCard({
         )}
 
         {/* Course Metrics */}
-        <div className="mb-5 flex flex-wrap items-center gap-4 text-xs font-medium text-muted">
-          <span>⏱️ {course.estimatedHours} {t('courses.hoursUnit')}</span>
-          <span>📚 {course.totalUnits} {t('courses.unitsUnit')}</span>
-          <span>⌨️ {course.totalLessons} {t('courses.lessonsUnit')}</span>
+        <div className="mb-5 flex flex-wrap items-center gap-2 text-xs font-medium text-muted">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-subtle/70 px-2.5 py-1">
+            <TimerIcon size={13} className="text-learning-strong" />
+            <span>{course.estimatedHours} {t('courses.hoursUnit')}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-subtle/70 px-2.5 py-1">
+            <LayersIcon size={13} className="text-learning-strong" />
+            <span>{course.totalUnits} {t('courses.unitsUnit')}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-subtle/70 px-2.5 py-1">
+            <KeyboardIcon size={13} className="text-learning-strong" />
+            <span>{course.totalLessons} {t('courses.lessonsUnit')}</span>
+          </span>
         </div>
 
         {/* Enrollment Progress Bar if enrolled */}

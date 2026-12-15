@@ -220,17 +220,21 @@ function PracticeSetup({ onStart }) {
         {t('practice.title')}
       </h1>
       <p className="mb-6 text-muted">{t('practice.description')}</p>
-      <div className="rounded-card border border-border-subtle bg-surface p-7 shadow-card">
-        <h2 className="mb-2 font-display text-lg font-bold">
+      <div className="tf-card-interactive relative overflow-hidden rounded-card border border-border-subtle bg-surface p-7 shadow-card">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-learning-accent via-learning-accent/60 to-transparent"
+        />
+        <h2 className="mb-2 font-display text-xl font-bold">
           {t('practice.cardTitle')}
         </h2>
-        <p className="mb-5 text-sm text-muted">
+        <p className="mb-6 text-sm leading-relaxed text-muted">
           {t('practice.cardDescription')}
         </p>
         <button
           type="button"
           onClick={onStart}
-          className="min-h-12 rounded-full bg-action-primary px-7 py-2 font-bold text-action-foreground shadow-primary hover:bg-action-hover"
+          className="min-h-12 cursor-pointer rounded-full bg-action-primary px-7 py-2 font-bold text-action-foreground shadow-primary transition hover:bg-action-hover active:translate-y-[1px]"
         >
           {t('practice.start')}
         </button>

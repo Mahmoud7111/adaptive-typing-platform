@@ -6,6 +6,9 @@ import { useTranslation } from '../../i18n/useTranslation.js';
 import {
   PlayIcon,
   FlameIcon,
+  TrophyIcon,
+  TrendingUpIcon,
+  BookOpenIcon,
 } from '../../components/ui/Icons.jsx';
 import { useDashboard } from './hooks/useDashboard.js';
 import { formatMetricNumber } from '../../lib/formatMetricNumber.js';
@@ -110,7 +113,11 @@ export function Dashboard({
           className="relative overflow-hidden rounded-card border border-border-subtle bg-surface p-5 text-ink shadow-card sm:p-8"
           aria-labelledby="recommendation-title"
         >
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-subtle px-3 py-1 text-xs font-bold text-muted">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-learning-accent via-learning-accent/60 to-transparent"
+          />
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-learning-accent/25 bg-learning-soft px-3 py-1 text-xs font-bold text-learning-strong">
             <span
               className="size-2 rounded-full bg-learning-accent"
               aria-hidden="true"
@@ -119,13 +126,13 @@ export function Dashboard({
           </div>
           <h2
             id="recommendation-title"
-            className="mb-2 font-display text-2xl font-bold"
+            className="mb-2 font-display text-2xl font-extrabold tracking-tight"
           >
             {recommendationCopy.title}
           </h2>
           {/* NOTE FOR DEVS ? BE-06/BE-07: replace English prose with reviewed
               reason codes/parameters when available; do not infer or translate policy. */}
-          <p className="mb-6 max-w-2xl text-muted" lang="en" dir="ltr">
+          <p className="mb-6 max-w-2xl leading-relaxed text-muted" lang="en" dir="ltr">
             {recommendationCopy.reason}
           </p>
           {recommendation.activity !== 'practice' && (
@@ -134,36 +141,46 @@ export function Dashboard({
             </p>
           )}
           {recommendation?.weakestKey && (
-            <div className="mb-6 flex items-center gap-2 text-sm font-bold">
-              {t('dashboard.focusKey')}{' '}
+            <div className="mb-6 flex items-center gap-2.5 text-sm font-bold">
+              <span>{t('dashboard.focusKey')}</span>
               <kbd
-                className="inline-flex size-9 items-center justify-center rounded-control border border-learning-accent bg-learning-accent font-mono text-base text-learning-foreground"
+                className="inline-flex size-10 items-center justify-center rounded-control border border-learning-accent bg-learning-accent font-mono text-base font-extrabold text-learning-foreground shadow-node"
                 dir="ltr"
               >
                 {recommendation.weakestKey.toUpperCase()}
               </kbd>
             </div>
           )}
-          <button
-            type="button"
-            onClick={onStartPractice}
-            disabled={launchPending}
-            aria-busy={launchPending}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-learning-accent px-7 font-bold text-learning-foreground shadow-node transition hover:bg-action-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
-          >
-            <PlayIcon size={18} />
-            <span>
-              {t(
-                launchPending
-                  ? 'common.loading'
-                  : hasActiveSession
-                    ? 'sessionFlow.returnToSession'
-                    : recommendation.activity !== 'practice'
-                      ? 'dashboard.practiceAlternative'
-                      : 'dashboard.startPractice',
-              )}
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={onStartPractice}
+              disabled={launchPending}
+              aria-busy={launchPending}
+              className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-learning-accent px-7 font-bold text-learning-foreground shadow-node transition hover:bg-action-hover active:translate-y-[1px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+            >
+              <PlayIcon size={18} />
+              <span>
+                {t(
+                  launchPending
+                    ? 'common.loading'
+                    : hasActiveSession
+                      ? 'sessionFlow.returnToSession'
+                      : recommendation.activity !== 'practice'
+                        ? 'dashboard.practiceAlternative'
+                        : 'dashboard.startPractice',
+                )}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('courses')}
+              className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-border-control bg-surface px-5 text-sm font-bold text-ink transition-colors hover:border-learning-accent hover:bg-learning-soft"
+            >
+              <BookOpenIcon size={16} />
+              <span>{t('nav.courses')}</span>
+            </button>
+          </div>
         </section>
 
         <section
@@ -202,22 +219,32 @@ export function Dashboard({
                   {recentSessions.map((session) => (
                     <tr
                       key={session.id}
-                      className="border-b border-border-subtle text-sm last:border-0"
+                      className="border-b border-border-subtle text-sm transition-colors hover:bg-subtle/40 last:border-0"
                     >
-                      <td className="px-5 py-3 font-semibold">
+                      <td className="px-5 py-3.5 font-semibold">
                         {t('dashboard.practiceLabel')}
                       </td>
-                      <td className="px-5 py-3 font-mono font-bold" dir="ltr">
+                      <td className="px-5 py-3.5 font-mono font-bold text-learning-strong" dir="ltr">
                         {session.netWpm == null
                           ? t('dashboard.unavailable')
                           : `${formatMetricNumber(session.netWpm)} WPM`}
                       </td>
-                      <td className="px-5 py-3 font-mono" dir="ltr">
-                        {session.rawAccuracy == null
-                          ? t('dashboard.unavailable')
-                          : `${formatMetricNumber(session.rawAccuracy)}%`}
+                      <td className="px-5 py-3.5 font-mono" dir="ltr">
+                        {session.rawAccuracy == null ? (
+                          t('dashboard.unavailable')
+                        ) : (
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                              session.rawAccuracy >= 95
+                                ? 'bg-success-soft text-success-text'
+                                : 'bg-subtle text-ink'
+                            }`}
+                          >
+                            {`${formatMetricNumber(session.rawAccuracy)}%`}
+                          </span>
+                        )}
                       </td>
-                      <td className="px-5 py-3 text-muted">
+                      <td className="px-5 py-3.5 text-muted">
                         {formatSessionDate(session.completedAt, locale)}
                       </td>
                     </tr>
@@ -230,35 +257,6 @@ export function Dashboard({
       </div>
 
       <aside className="flex min-w-0 flex-col gap-5">
-        {import.meta.env.DEV && (
-          <section
-            className="rounded-card border border-border-subtle bg-surface p-5"
-            aria-labelledby="sample-course-title"
-          >
-            {/* NOTE FOR DEVS ? FE-07/FE-12: development-only preview, not an
-                enrollment DTO. Replace only after course owners review the API.
-                No mastery percentage, lesson ID, URL or resume target is invented. */}
-            <h2 id="sample-course-title" className="mb-2 font-bold">
-              {t('dashboard.sampleCourseTitle')}
-            </h2>
-            <p role="note" className="mb-3 text-sm text-muted">
-              {t('dashboard.sampleCourseNotice')}
-            </p>
-            <p lang="en" dir="ltr" className="font-semibold">
-              Home Row Basics
-            </p>
-            <p className="mb-3 text-sm text-muted">
-              {t('dashboard.sampleLesson')}
-            </p>
-            <button
-              type="button"
-              disabled
-              className="min-h-11 rounded-full border border-border-control px-4 opacity-60"
-            >
-              {t('dashboard.courseResumeUnavailable')}
-            </button>
-          </section>
-        )}
         <section
           className="rounded-card border border-border-subtle bg-surface p-4 shadow-card sm:p-6"
           aria-labelledby="daily-goal-title"
@@ -267,12 +265,12 @@ export function Dashboard({
             <h2 id="daily-goal-title" className="font-bold">
               {t('dashboard.dailyGoal')}
             </h2>
-            <span className="text-sm tabular-nums text-muted" dir="ltr">
+            <span className="rounded-full bg-subtle px-2.5 py-0.5 text-xs font-bold tabular-nums text-muted" dir="ltr">
               {minutes.toFixed(1)} / {goal} min
             </span>
           </div>
           <div
-            className="h-2.5 overflow-hidden rounded-full bg-subtle"
+            className="h-3 overflow-hidden rounded-full bg-subtle"
             role="progressbar"
             aria-valuemin="0"
             aria-valuemax={goal || 1}
@@ -280,7 +278,7 @@ export function Dashboard({
             aria-label={t('dashboard.dailyGoal')}
           >
             <div
-              className="h-full rounded-full bg-success-accent"
+              className="h-full rounded-full bg-success-accent transition-[width] duration-300 motion-reduce:transition-none"
               style={{ width: `${goalPercent}%` }}
             />
           </div>
@@ -299,22 +297,27 @@ export function Dashboard({
           className="rounded-card border border-border-subtle bg-surface p-4 shadow-card sm:p-6"
           aria-labelledby="account-level-title"
         >
-          <h2 id="account-level-title" className="mb-4 font-bold">
-            {t('dashboard.accountProgress')}
-          </h2>
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-4 flex items-center gap-2">
+            <span className="inline-flex size-8 items-center justify-center rounded-control bg-reward-soft text-reward-text">
+              <TrophyIcon size={16} />
+            </span>
+            <h2 id="account-level-title" className="font-bold">
+              {t('dashboard.accountProgress')}
+            </h2>
+          </div>
+          <div className="mb-3 flex items-center justify-between rounded-control bg-page/70 px-3 py-2">
             <span className="text-sm text-muted">{t('dashboard.level')}</span>
             <span className="text-2xl font-extrabold text-learning-strong">
               {user.level}
             </span>
           </div>
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-4 flex items-center justify-between rounded-control bg-page/70 px-3 py-2">
             <span className="text-sm text-muted">
               {t('dashboard.experience')}
             </span>
-            <span className="font-mono font-bold">{user.xp} XP</span>
+            <span className="font-mono font-bold text-ink">{user.xp} XP</span>
           </div>
-          <div className="flex items-center gap-2 rounded-control bg-streak-panel p-3 text-sm font-bold text-streak-text">
+          <div className="flex items-center gap-2 rounded-control border border-warning-accent/20 bg-streak-panel p-3 text-sm font-bold text-streak-text">
             <FlameIcon size={18} />
             <span>{t('dashboard.dayStreak', { days: data.streak })}</span>
           </div>
@@ -323,9 +326,10 @@ export function Dashboard({
         <button
           type="button"
           onClick={() => onNavigate('progress')}
-          className="flex min-h-12 items-center justify-center rounded-full border-2 border-border-control bg-surface px-5 font-bold text-ink transition hover:border-learning-accent hover:bg-learning-soft"
+          className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-border-control bg-surface px-5 font-bold text-ink transition hover:border-learning-accent hover:bg-learning-soft"
         >
-          {t('dashboard.viewProgress')}
+          <TrendingUpIcon size={17} />
+          <span>{t('dashboard.viewProgress')}</span>
         </button>
       </aside>
     </div>

@@ -189,8 +189,8 @@ test('new account shows no history and an honest placement/practice distinction'
     page.getByRole('button', { name: 'Start adaptive practice instead' }),
   ).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Course resume is not connected' }),
-  ).toBeDisabled();
+    page.getByRole('button', { name: 'Course Library' }).first(),
+  ).toBeVisible();
   expect(api.starts).toBe(0);
 });
 

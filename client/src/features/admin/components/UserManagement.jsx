@@ -106,7 +106,7 @@ export function UserManagement() {
       aria-labelledby="admin-user-directory-title"
       className="min-w-0"
     >
-      {users.source === 'fixture' && (
+      {(users.source === 'fixture' || data?._fixture) && (
         <p role="status" className="mb-4 rounded-control bg-warning-soft p-3 text-sm text-warning-text">
           {t('common.adminFixtureNotice')}
         </p>
@@ -331,24 +331,26 @@ export function UserManagement() {
                 className="h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring focus:outline-none"
               />
             </div>
-            <div>
-              <label htmlFor="create-admin-password" className="mb-1.5 block text-sm font-bold">
-                {t('auth.password')}
-              </label>
-              <input
-                id="create-admin-password"
-                type="password"
-                required
-                minLength={8}
-                maxLength={72}
-                value={createValues.password}
-                onChange={(event) => setCreateValues((current) => ({
-                  ...current,
-                  password: event.target.value,
-                }))}
-                className="h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring focus:outline-none"
-              />
-            </div>
+            {!(users.source === 'fixture' || data?._fixture) && (
+              <div>
+                <label htmlFor="create-admin-password" className="mb-1.5 block text-sm font-bold">
+                  {t('auth.password')}
+                </label>
+                <input
+                  id="create-admin-password"
+                  type="password"
+                  required
+                  minLength={8}
+                  maxLength={72}
+                  value={createValues.password}
+                  onChange={(event) => setCreateValues((current) => ({
+                    ...current,
+                    password: event.target.value,
+                  }))}
+                  className="h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring focus:outline-none"
+                />
+              </div>
+            )}
             {(createValidationError || users.createAdmin.error) && (
               <ErrorMessage
                 error={

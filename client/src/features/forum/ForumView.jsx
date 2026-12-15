@@ -132,7 +132,7 @@ export function ForumView({ api }) {
               {list.data.items.map(item => item.status !== 'visible' ? (
                 <UnavailablePost key={item.id} status={item.status} />
               ) : (
-                <article key={item.id} className="min-w-0 rounded-card border border-border-subtle bg-surface p-5 shadow-card hover:border-border-control">
+                <article key={item.id} className="tf-card-interactive min-w-0 rounded-card border border-border-subtle bg-surface p-5 shadow-card">
                   <div className="mb-1.5 flex flex-wrap items-center gap-2">
                     <span className="rounded-full bg-subtle px-2 py-0.5 text-xs font-bold">{t(`forum.categories.${item.category}`)}</span>
                     {item.acceptedReplyId && <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-xs font-bold text-success-text"><CheckIcon size={12} />{t('forum.accepted')}</span>}
