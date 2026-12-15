@@ -16,7 +16,6 @@ import {
   KeyboardIcon,
   TrophyIcon,
   MenuIcon,
-  CheckIcon,
   KeyboardIcon as PracticeIcon,
   RotateCcwIcon,
   ShieldIcon,
@@ -62,7 +61,6 @@ export function StudentShell({
   const navItems = [
     { id: 'dashboard', label: t('nav.dashboard'), icon: ArrowRightIcon },
     { id: 'courses', label: t('nav.courses'), icon: KeyboardIcon },
-    { id: 'path', label: t('nav.learningPath'), icon: CheckIcon },
     { id: 'practice', label: t('nav.practice'), icon: PracticeIcon },
     { id: 'review', label: t('nav.review'), icon: RotateCcwIcon },
     { id: 'tests', label: t('nav.tests'), icon: ShieldIcon },

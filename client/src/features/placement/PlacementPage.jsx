@@ -324,14 +324,6 @@ export function PlacementPage({ onStartPlacement }) {
                 <ArrowRightIcon size={15} className="rtl:rotate-180" aria-hidden="true" />
               </button>
 
-              <button
-                type="button"
-                onClick={() => navigate('/learning-path')}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-control bg-surface px-5 text-sm font-bold text-ink transition hover:bg-subtle"
-              >
-                <span>{t('placement.openLearningPath') || 'Open Keyboard Path'}</span>
-              </button>
-
               {placement.status === 'skipped' && (
                 <button
                   type="button"

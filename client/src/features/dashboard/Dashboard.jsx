@@ -6,12 +6,8 @@ import { useTranslation } from '../../i18n/useTranslation.js';
 import {
   PlayIcon,
   FlameIcon,
-  ArrowRightIcon,
-  CheckIcon,
-  LockIcon,
 } from '../../components/ui/Icons.jsx';
 import { useDashboard } from './hooks/useDashboard.js';
-import { useLearningPath } from '../learning-path/useLearningPath.js';
 import { formatMetricNumber } from '../../lib/formatMetricNumber.js';
 
 /** Display current request state without replacing the dashboard's data ownership. */
@@ -56,7 +52,6 @@ export function Dashboard({
 }) {
   const { isRTL, locale, t } = useTranslation();
   const dashboardQuery = useDashboard();
-  const pathQuery = useLearningPath();
 
   if (dashboardQuery.isPending) {
     return <Loading labelKey="dashboard.loading" />;
@@ -85,8 +80,6 @@ export function Dashboard({
     goal > 0 ? Math.min(100, Math.round((minutes / goal) * 100)) : 0;
   const recentSessions = data.recentSessions;
   const recommendation = data.recommendation;
-  const pathGroups = pathQuery.data?.groups ?? [];
-  const keyStats = pathQuery.data?.keys ?? [];
   const recommendationCopy = getRecommendationCopy(recommendation, t);
 
   return (
@@ -171,107 +164,6 @@ export function Dashboard({
               )}
             </span>
           </button>
-        </section>
-
-        <section
-          className="rounded-card border border-border-subtle bg-surface p-4 shadow-card sm:p-6"
-          aria-labelledby="path-preview-title"
-        >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2
-                id="path-preview-title"
-                className="font-display text-xl font-bold"
-              >
-                {t('dashboard.learningPath')}
-              </h2>
-              <p className="text-sm text-muted">{t('dashboard.keyProgress')}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('path')}
-              className="inline-flex items-center gap-1 rounded-full px-3 py-2 font-bold text-action-link hover:bg-learning-soft"
-            >
-              {t('dashboard.viewPath')}{' '}
-              <ArrowRightIcon size={16} className={isRTL ? 'rotate-180' : ''} />
-            </button>
-          </div>
-          <RequestState
-            loading={pathQuery.isPending}
-            error={pathQuery.error}
-            onRetry={() => pathQuery.refetch()}
-            retrying={pathQuery.isFetching}
-          />
-          {!pathQuery.isPending &&
-            !pathQuery.isError &&
-            pathGroups.length === 0 && (
-              <p className="rounded-control bg-subtle p-4 text-sm text-muted">
-                {t('dashboard.noGroups')}
-              </p>
-            )}
-          {pathGroups.length > 0 && (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {pathGroups.map((group) => {
-                const keys = [...(group.keys ?? '')];
-                const states = keys.map(
-                  (key) =>
-                    keyStats.find((stat) => stat.key === key)?.status ??
-                    'unknown',
-                );
-                const mastered =
-                  states.length > 0 &&
-                  states.every((status) => status === 'mastered');
-                const active = states.some(
-                  (status) => status === 'in_progress',
-                );
-                return (
-                  <div
-                    key={group.id}
-                    className="rounded-control border border-border-subtle bg-page p-3"
-                  >
-                    <div className="mb-2 flex items-center gap-2">
-                      <span
-                        className={`grid size-7 place-items-center rounded-full ${mastered ? 'bg-success-soft text-success-text' : active ? 'bg-learning-soft text-learning-strong' : 'bg-subtle text-muted'}`}
-                        aria-hidden="true"
-                      >
-                        {mastered ? (
-                          <CheckIcon size={16} />
-                        ) : active ? (
-                          <PlayIcon size={13} />
-                        ) : states.every((status) => status === 'locked') ? (
-                          <LockIcon size={14} />
-                        ) : (
-                          '?'
-                        )}
-                      </span>
-                      <span className="truncate text-xs font-bold">
-                        {group.name}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-1" dir="ltr">
-                      {keys.map((key) => {
-                        const status =
-                          keyStats.find((stat) => stat.key === key)?.status ??
-                          'unknown';
-                        return (
-                          <span
-                            key={key}
-                            className={`rounded px-1.5 py-0.5 font-mono text-[11px] ${status === 'mastered' ? 'bg-success-soft text-success-text' : status === 'in_progress' ? 'bg-learning-soft text-learning-strong' : 'bg-subtle text-muted'}`}
-                          >
-                            {key}
-                            <span className="sr-only">
-                              {' '}
-                              {t(`dashboard.keyState_${status}`)}
-                            </span>
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
         </section>
 
         <section

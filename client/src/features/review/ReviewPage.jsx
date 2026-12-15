@@ -127,7 +127,7 @@ export function ReviewPage({ onStartReview }) {
 
         <button
           type="button"
-          onClick={() => navigate('/learning-path')}
+          onClick={() => navigate('/courses')}
           className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-4 text-xs font-bold text-ink hover:bg-subtle"
         >
           <span>{t('review.viewKeyboardMap') || 'Inspect Keyboard Map'}</span>

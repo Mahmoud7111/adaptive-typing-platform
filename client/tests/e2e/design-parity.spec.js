@@ -380,17 +380,6 @@ test('FE-26 [05 Course learning path] reference 1440px hit-targets/tokens and 32
   await mockParityApi(page, { role: 'student', theme: 'light', locale: 'en' });
   await page.setViewportSize({ width: 1440, height: 1024 });
 
-  // Global key-group path (/learning-path) hit-target >= 44px check.
-  await page.goto('/learning-path');
-  const placementPill = page.getByRole('button', {
-    name: /Diagnostic Placement/i,
-  });
-  await expect(placementPill).toBeVisible();
-  const pillBox = await placementPill.boundingBox();
-  expect(pillBox.height).toBeGreaterThanOrEqual(44);
-  await expectNoHorizontalOverflow(page);
-  await expectWcagClean(page);
-
   // Course unit/lesson path (/courses/c-foundations-01/path) at 1440px reference width.
   await page.goto('/courses/c-foundations-01/path');
   await expect(

@@ -29,7 +29,6 @@ import { VerifyEmailPage } from '../features/auth/pages/VerifyEmailPage.jsx';
 import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage.jsx';
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage.jsx';
 import { Dashboard } from '../features/dashboard/Dashboard.jsx';
-import { LearningPath } from '../features/learning-path/LearningPath.jsx';
 import { TypingSessionPage } from '../features/typing/pages/TypingSessionPage.jsx';
 import { TestsView } from '../features/tests/TestsView.jsx';
 import { ProgressView } from '../features/progress/ProgressView.jsx';
@@ -56,7 +55,7 @@ import { SessionRecovery } from '../features/typing/components/SessionRecovery.j
 const VIEW_PATHS = {
   landing: '/',
   dashboard: '/dashboard',
-  path: '/learning-path',
+  path: '/courses',
   placement: '/placement',
   practice: '/practice',
   review: '/review',
@@ -309,12 +308,7 @@ function AuthenticatedLayout({
           />
         )}
         <Shell
-          activeTab={
-            location.pathname === '/learning-path' ||
-            location.pathname === '/path'
-              ? 'path'
-              : location.pathname.slice(1)
-          }
+          activeTab={location.pathname.slice(1)}
           onNavigate={onNavigate}
           onLogout={onLogout}
           user={user}
@@ -598,20 +592,11 @@ function AppRoutes() {
               />
               <Route
                 path="/learning-path"
-                element={
-                  <LearningPath
-                    onStartExercise={() =>
-                      launchTyping({
-                        mode: 'Adaptive Practice',
-                        serverPractice: true,
-                      })
-                    }
-                  />
-                }
+                element={<Navigate to="/courses" replace />}
               />
               <Route
                 path="/path"
-                element={<Navigate to="/learning-path" replace />}
+                element={<Navigate to="/courses" replace />}
               />
               <Route
                 path="/practice"
