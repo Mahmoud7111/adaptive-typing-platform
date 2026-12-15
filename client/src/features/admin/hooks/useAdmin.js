@@ -79,7 +79,7 @@ export function useAdminUsers(filters = {}) {
       user,
       {
         csrfToken,
-        mode: import.meta.env?.DEV ? 'fixture' : 'unavailable',
+        mode: 'api',
       },
     ),
     [user, csrfToken],
@@ -141,7 +141,7 @@ export function useAdminContent() {
       user,
       {
         csrfToken,
-        mode: import.meta.env?.DEV ? 'fixture' : 'unavailable',
+        mode: 'api',
       },
     ),
     [user, csrfToken],
@@ -191,7 +191,7 @@ export function useAdminSettings() {
       user,
       {
         csrfToken,
-        mode: import.meta.env?.DEV ? 'fixture' : 'unavailable',
+        mode: 'api',
       },
     ),
     [user, csrfToken],

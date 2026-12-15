@@ -29,6 +29,7 @@ export function TypingSessionPage({
   sessionId = 'session-101',
   mode = 'Adaptive Practice',
   assignedText = 'asdf jkl; asdf jkl; fdsa ;lkj asdf jkl; reed feed seek keel free',
+  durationMs = null,
   isFixture = true,
   controller,
   onRetrySession,
@@ -87,10 +88,13 @@ export function TypingSessionPage({
   const timerIntervalRef = useRef(null);
   const [elapsedMs, setElapsedMs] = useState(0);
 
+  const timedAutoSubmittedRef = useRef(false);
+
   // Initialise recorder once per session
   useEffect(() => {
     recorderRef.current = new KeystrokeRecorder();
     autoPausedRef.current = false;
+    timedAutoSubmittedRef.current = false;
     return () => {
       if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
     };
@@ -253,6 +257,45 @@ export function TypingSessionPage({
   // Next expected key for keyboard guide
   const nextChar =
     buffer.length < assignedText.length ? assignedText[buffer.length] : '';
+
+  const remainingMs =
+    mode === 'timed' && durationMs > 0
+      ? Math.max(0, durationMs - elapsedMs)
+      : null;
+
+  const handleCompleteRef = useRef(null);
+  useEffect(() => {
+    handleCompleteRef.current = handleComplete;
+  });
+
+  // Auto-submit a timed test once its server-captured duration expires.
+  useEffect(() => {
+    if (
+      mode !== 'timed' ||
+      !(durationMs > 0) ||
+      buffer.length === 0 ||
+      isCompleted ||
+      isSubmitting ||
+      inputLocked ||
+      timedAutoSubmittedRef.current
+    ) {
+      return;
+    }
+    if (elapsedMs >= durationMs) {
+      timedAutoSubmittedRef.current = true;
+      void handleCompleteRef.current?.(buffer, totalInserts, correctInserts);
+    }
+  }, [
+    mode,
+    durationMs,
+    elapsedMs,
+    buffer,
+    totalInserts,
+    correctInserts,
+    isCompleted,
+    isSubmitting,
+    inputLocked,
+  ]);
 
   // Live Provisional Metrics (Net WPM with error penalty + 1s ramp guard)
   const live = useMemo(() => {
@@ -451,6 +494,15 @@ export function TypingSessionPage({
                   {t('typing.liveProvisional')}
                 </div>
                 <div className="[direction:ltr]! text-left! [unicode-bidi:isolate] font-mono! flex gap-3 text-[18px] font-extrabold">
+                  {remainingMs !== null && (() => {
+                    const totalSec = Math.ceil(remainingMs / 1000);
+                    return (
+                      <span className="text-learning-strong" data-testid="timed-countdown">
+                        {Math.floor(totalSec / 60)}:
+                        {String(totalSec % 60).padStart(2, '0')}
+                      </span>
+                    );
+                  })()}
                   <span>{live.formattedNetWpm} WPM</span>
                   <span className="text-success-text">
                     {live.formattedRawAccuracy}

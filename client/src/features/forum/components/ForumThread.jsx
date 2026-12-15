@@ -60,7 +60,7 @@ export function ForumThread({ thread, forum, onReport, onAccepted, onReply }) {
         <h2 ref={headingRef} tabIndex={-1} dir="auto" className="mb-3 font-display text-xl font-bold wrap-anywhere">{thread.title}</h2>
         <PostText post={thread} />
         {thread.permissions?.canReport === true && (
-          <button type="button" disabled={pending} onClick={() => onReport(thread.id)} className="mt-4 min-h-11 rounded-full border border-border-control px-4 py-2 font-bold">{t('forum.reportPost')}</button>
+          <button type="button" disabled={pending} onClick={() => onReport(thread.openingPostId ?? thread.id)} className="mt-4 min-h-11 rounded-full border border-border-control px-4 py-2 font-bold">{t('forum.reportPost')}</button>
         )}
       </article>
 

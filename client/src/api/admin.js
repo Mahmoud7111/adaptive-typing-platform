@@ -3,6 +3,7 @@
 // The analytics endpoint (GET /admin/analytics) is not yet implemented server-side
 // (pending BE-22). When the server returns 404 this module falls back to a
 // validated fixture so the UI can be built and tested without the real endpoint.
+import { z } from 'zod';
 import {
   analyticsFiltersSchema,
   analyticsResponseSchema,
@@ -11,12 +12,23 @@ import {
   adminUserListSchema,
   adminUserSchema,
   createAdminSchema,
+  createAdminRequestSchema,
   adminContentSchema,
   contentValidationSchema,
   learningSettingsSchema,
   activateLearningSettingsSchema,
+  emptyRequestSchema,
 } from '@typeflow/shared';
 import { request, ApiError } from './client.js';
+
+const activateServerSettingsSchema = z
+  .object({
+    expectedCurrentVersion: z.string().trim().min(1).max(100),
+    rawAccuracyGatePercent: z.number().int().min(80).max(99),
+    difficultyReductionPercent: z.number().int().min(70).max(94),
+    initialLatencyCutoffMs: z.number().int().min(500).max(5000),
+  })
+  .strict();
 
 // ---------------------------------------------------------------------------
 // Admin access probe
@@ -108,9 +120,11 @@ export async function fetchAnalytics(filters = {}, { signal } = {}) {
   let isFixture = false;
 
   try {
-    // client.js intentionally rejects query strings until backend filter contracts
-    // are agreed (BE-22). Call the base draft path without query params for now.
-    raw = await request('/admin/analytics', { signal });
+    raw = await request('/admin/analytics', {
+      query: parsedFilters.data,
+      querySchema: analyticsFiltersSchema,
+      signal,
+    });
   } catch (err) {
     // Fall back to fixture when the endpoint is not yet deployed (404).
     // Any other error (401, 500, network) is re-thrown so the UI shows it.
@@ -192,8 +206,55 @@ const INITIAL_ADMIN_USERS = [
  */
 export function createAdminUsersApi(
   user,
-  { mode = import.meta.env?.DEV ? 'fixture' : 'unavailable', csrfToken = null } = {},
+  { mode = 'api', csrfToken = null } = {},
 ) {
+  if (mode === 'api') {
+    return {
+      source: 'api',
+      async list(filters = {}) {
+        const parsed = adminUserFiltersSchema.safeParse(filters);
+        if (!parsed.success) {
+          throw new ApiError('Invalid user search parameters.', {
+            status: 400,
+            code: 'INVALID_REQUEST',
+          });
+        }
+        return request('/admin/users', {
+          query: parsed.data,
+          querySchema: adminUserFiltersSchema,
+          responseSchema: adminUserListSchema,
+        });
+      },
+      async deactivate(id) {
+        return request(`/admin/users/${encodeURIComponent(id)}/deactivate`, {
+          method: 'POST',
+          csrfToken,
+          authenticated: true,
+          requestSchema: emptyRequestSchema,
+          body: {},
+        });
+      },
+      async delete(id) {
+        return request(`/admin/users/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          csrfToken,
+          authenticated: true,
+          requestSchema: emptyRequestSchema,
+          body: {},
+        });
+      },
+      async createAdmin(input) {
+        return request('/admin/users/admins', {
+          method: 'POST',
+          csrfToken,
+          authenticated: true,
+          requestSchema: createAdminRequestSchema,
+          body: input,
+        });
+      },
+    };
+  }
+
   if (mode !== 'fixture') {
     const unavailable = async () => {
       throw new ApiError('User management is not connected to an API yet.', {
@@ -451,8 +512,122 @@ const INITIAL_ADMIN_CONTENT = {
  */
 export function createAdminContentApi(
   user,
-  { mode = import.meta.env?.DEV ? 'fixture' : 'unavailable', csrfToken = null } = {},
+  { mode = 'api', csrfToken = null } = {},
 ) {
+  if (mode === 'api') {
+    let lastServerBundle = null;
+
+    function projectServerContent(data) {
+      lastServerBundle = data;
+      return {
+        version: data.version || 'v1.0.0',
+        wordLists: (data.wordLists || []).map((list) => ({
+          id: list.id,
+          language: 'en',
+          words: Array.isArray(list.words) ? list.words : [],
+          source: list.source || 'curated',
+        })),
+        blockedWords: {
+          words: Array.isArray(data.blockedWords) ? data.blockedWords : [],
+        },
+        themes: (data.themes || []).map((theme) => ({
+          id: theme.id,
+          label: theme.name || theme.label || theme.id,
+          wordListIds: Array.isArray(theme.wordListIds) ? theme.wordListIds : [],
+        })),
+        keyGroups: (data.keyGroups || []).map((group) => ({
+          id: String(group.id),
+          label: group.name || group.label || `Group ${group.id}`,
+          keys: Array.isArray(group.keys) ? group.keys : [],
+          prerequisiteGroupIds:
+            group.prerequisiteId != null ? [String(group.prerequisiteId)] : [],
+        })),
+      };
+    }
+
+    function buildServerBundle(input) {
+      const base = lastServerBundle ?? {};
+      const nextVersion =
+        input.version && input.version !== base.version
+          ? input.version
+          : `${base.version || 'v1.0.0'}-next`;
+      return {
+        version: nextVersion,
+        schemaVersion: base.schemaVersion || 1,
+        keyGroups: Array.isArray(base.keyGroups) ? base.keyGroups : [],
+        themes: Array.isArray(base.themes)
+          ? base.themes.map((theme, idx) =>
+              idx === 0 && input.themeLabel
+                ? { ...theme, name: input.themeLabel }
+                : theme,
+            )
+          : [],
+        wordLists: Array.isArray(base.wordLists)
+          ? base.wordLists.map((list, idx) =>
+              idx === 0 && Array.isArray(input.words)
+                ? { ...list, words: input.words }
+                : list,
+            )
+          : [],
+        blockedWords: Array.isArray(input.blockedWords)
+          ? input.blockedWords
+          : Array.isArray(base.blockedWords)
+            ? base.blockedWords
+            : [],
+      };
+    }
+
+    const envelopeSchema = z
+      .object({
+        expectedCurrentVersion: z.string().optional(),
+        bundle: z.record(z.string(), z.unknown()),
+      })
+      .strict();
+
+    return {
+      source: 'api',
+      async get() {
+        const data = await request('/admin/content');
+        return projectServerContent(data);
+      },
+      async validate(input) {
+        const bundle = buildServerBundle(input);
+        const result = await request('/admin/content/validate', {
+          method: 'POST',
+          csrfToken,
+          authenticated: true,
+          requestSchema: envelopeSchema,
+          body: { bundle },
+        });
+        const words = input.words || [];
+        return {
+          valid: Boolean(result.ok),
+          version: result.version || bundle.version,
+          errors: (result.errors || []).map((err) =>
+            typeof err === 'string' ? err : err.message || String(err),
+          ),
+          preview: {
+            beginner: words.slice(0, 3).join(' '),
+            advanced: words.slice(-3).join(' '),
+          },
+        };
+      },
+      async activate(input) {
+        const bundle = buildServerBundle(input);
+        return request('/admin/content/activate', {
+          method: 'POST',
+          csrfToken,
+          authenticated: true,
+          requestSchema: envelopeSchema,
+          body: {
+            expectedCurrentVersion: lastServerBundle?.version,
+            bundle,
+          },
+        });
+      },
+    };
+  }
+
   if (mode !== 'fixture') {
     const unavailable = async () => {
       throw new ApiError('Content management is not connected to an API yet.', {
@@ -645,8 +820,31 @@ let fixtureLearningSettings = {
  */
 export function createAdminSettingsApi(
   user,
-  { mode = import.meta.env?.DEV ? 'fixture' : 'unavailable', csrfToken = null } = {},
+  { mode = 'api', csrfToken = null } = {},
 ) {
+  if (mode === 'api') {
+    return {
+      source: 'api',
+      async get() {
+        return request('/admin/settings');
+      },
+      async activate(input) {
+        return request('/admin/settings/activate', {
+          method: 'POST',
+          csrfToken,
+          authenticated: true,
+          requestSchema: activateServerSettingsSchema,
+          body: {
+            expectedCurrentVersion: input.expectedCurrentVersion,
+            rawAccuracyGatePercent: input.rawAccuracyGatePercent,
+            difficultyReductionPercent: input.difficultyReductionPercent,
+            initialLatencyCutoffMs: input.initialLatencyCutoffMs,
+          },
+        });
+      },
+    };
+  }
+
   if (mode !== 'fixture') {
     const unavailable = async () => {
       throw new ApiError('Learning settings are not connected to an API yet.', {

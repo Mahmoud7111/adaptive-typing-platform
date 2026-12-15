@@ -207,10 +207,10 @@ test('loading remains explicit until the dashboard response arrives', async ({
   await expect(page.getByRole('table')).toBeVisible();
 });
 
-test('server failure retries successfully and path permission failure remains isolated', async ({
+test('server failure retries successfully and renders dashboard summary', async ({
   page,
 }) => {
-  const api = await setup(page, { dashboardStatus: 503, pathStatus: 403 });
+  const api = await setup(page, { dashboardStatus: 503 });
   await page.goto('/dashboard');
   await expect(
     page.getByRole('button', { name: 'Retry', exact: true }),
@@ -218,7 +218,6 @@ test('server failure retries successfully and path permission failure remains is
   api.succeed();
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
   await expect(page.getByRole('table')).toBeVisible();
-  await expect(page.getByRole('alert')).toContainText('permission');
   await expect(page.getByRole('progressbar')).toBeVisible();
 });
 

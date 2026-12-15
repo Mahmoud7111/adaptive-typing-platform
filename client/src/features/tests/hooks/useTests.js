@@ -48,11 +48,10 @@ export function useTests() {
   }
 
   /**
-   * Whether a timed session can be started.
-   * Currently blocked because the backend timed-mode contract (BE-04) is not
-   * yet implemented. When BE-04 ships, remove this gate.
+   * Timed sessions are backed by POST /api/v1/sessions with mode 'timed'
+   * and an SRS-approved durationSeconds (60, 180, or 300).
    */
-  const canStartTimed = false;
+  const canStartTimed = true;
 
   /**
    * Build the session-start options for the chosen timed duration.
@@ -69,6 +68,7 @@ export function useTests() {
   function buildTimedSessionOptions() {
     return {
       mode: 'timed',
+      durationSeconds: selectedDuration * 60,
       durationMs: selectedDuration * 60 * 1000,
     };
   }

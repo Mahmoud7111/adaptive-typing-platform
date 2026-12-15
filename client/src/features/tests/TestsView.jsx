@@ -12,13 +12,14 @@
 import { useTranslation } from '../../i18n/useTranslation.js';
 import { useTests } from './hooks/useTests.js';
 
-export function TestsView() {
+export function TestsView({ onStartTimed } = {}) {
   const { t } = useTranslation();
   const {
     timedDurations,
     selectedDuration,
     selectDuration,
     canStartTimed,
+    buildTimedSessionOptions,
   } = useTests();
 
   return (
@@ -89,6 +90,7 @@ export function TestsView() {
           <button
             type="button"
             disabled={!canStartTimed}
+            onClick={() => onStartTimed?.(buildTimedSessionOptions())}
             className={[
               'inline-flex min-h-12 w-full items-center justify-center rounded-control px-6 font-bold',
               canStartTimed

@@ -256,9 +256,6 @@ function AuthenticatedLayout({
   const fixtureRoutes = [
     '/placement',
     '/review',
-    '/tests',
-    '/achievements',
-    '/admin',
   ];
   const usesFixtureData = fixtureRoutes.includes(location.pathname);
   const showDeviceGuidance = isTypingRoute && viewportWidth < 1024;
@@ -347,6 +344,7 @@ function AuthenticatedLayout({
             sessionId={activeSessionConfig.sessionId}
             mode={activeSessionConfig.mode}
             assignedText={activeSessionConfig.assignedText}
+            durationMs={activeSessionConfig.durationMs ?? null}
             isFixture={activeSessionConfig.source !== 'server'}
             isActive={isTypingRoute && !showDeviceGuidance}
             controller={session.controller}
@@ -405,6 +403,7 @@ function AppRoutes() {
           sessionId: assignment?.sessionId ?? session.result.sessionId,
           mode: assignment?.mode ?? 'Adaptive Practice',
           assignedText: assignment?.text ?? '',
+          durationMs: assignment?.rules?.durationMs ?? null,
           source: 'server',
           courseId:
             session.result?.courseEffect?.courseId ??
@@ -456,6 +455,16 @@ function AppRoutes() {
         await session.controller.startCourse({
           enrollmentId: config.enrollmentId,
           lessonId: config.lessonId,
+        })
+      ) {
+        navigate('/typing');
+      }
+      return;
+    }
+    if (config?.mode === 'timed' && config?.durationSeconds) {
+      if (
+        await session.controller.startTimed({
+          durationSeconds: config.durationSeconds,
         })
       ) {
         navigate('/typing');
@@ -629,7 +638,9 @@ function AppRoutes() {
               />
               <Route
                 path="/tests"
-                element={<TestsView />}
+                element={
+                  <TestsView onStartTimed={(options) => launchTyping(options)} />
+                }
               />
               <Route path="/progress" element={<ProgressView />} />
               <Route path="/achievements" element={<AchievementsView />} />

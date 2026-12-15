@@ -169,14 +169,12 @@ test('FE-30 resize below 1024px preserves buffer/assignment, pauses practice, an
   await page.getByRole('menuitemradio', { name: 'العربية', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 
-  // Keyboard-accessible focus return notice appears when typing input is blurred.
+  // Typing input can be blurred and refocused directly without an intrusive unfocused banner.
   const arInput = page.getByRole('textbox', {
     name: 'حقل إدخال تمرين الكتابة',
   });
   await arInput.evaluate((element) => element.blur());
-  const returnButton = page.getByRole('button', { name: 'العودة إلى الكتابة' });
-  await expect(returnButton).toBeVisible();
-  await returnButton.click();
+  await arInput.focus();
   await expect(arInput).toBeFocused();
 
   // Exercise passage and QWERTY keyboard guide remain English/LTR inside Arabic shell.

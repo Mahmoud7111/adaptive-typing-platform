@@ -205,6 +205,7 @@ export async function request(
     headers,
     requestSchema,
     responseSchema,
+    querySchema,
     query,
     authenticated = false,
     available = true,
@@ -238,13 +239,13 @@ export async function request(
 
   let queryString = '';
   if (query !== undefined) {
-    const querySchema = contract?.[3];
-    if (!querySchema) throw failure('INVALID_REQUEST');
-    const parsedQuery = querySchema.safeParse(query);
+    const resolvedQuerySchema = querySchema ?? contract?.[3];
+    if (!resolvedQuerySchema) throw failure('INVALID_REQUEST');
+    const parsedQuery = resolvedQuerySchema.safeParse(query);
     if (!parsedQuery.success) throw failure('INVALID_REQUEST');
     const parameters = new URLSearchParams();
     for (const [key, value] of Object.entries(parsedQuery.data)) {
-      if (value !== undefined && value !== '') parameters.set(key, value);
+      if (value !== undefined && value !== '') parameters.set(key, String(value));
     }
     const encoded = parameters.toString();
     if (encoded) queryString = `?${encoded}`;

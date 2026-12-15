@@ -33,7 +33,11 @@ export function UserManagement() {
   const [page, setPage] = useState(1);
   const [confirmAction, setConfirmAction] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const [createValues, setCreateValues] = useState({ name: '', email: '' });
+  const [createValues, setCreateValues] = useState({
+    name: '',
+    email: '',
+    password: '',
+  });
   const [createValidationError, setCreateValidationError] = useState('');
   const users = useAdminUsers({
     search,
@@ -77,6 +81,7 @@ export function UserManagement() {
       await users.createAdmin.mutateAsync({
         name: createValues.name.trim(),
         email: createValues.email.trim(),
+        password: createValues.password,
       });
       users.createAdmin.reset();
       setCreateOpen(false);
@@ -323,6 +328,24 @@ export function UserManagement() {
                   email: event.target.value,
                 }))}
                 maxLength={254}
+                className="h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring focus:outline-none"
+              />
+            </div>
+            <div>
+              <label htmlFor="create-admin-password" className="mb-1.5 block text-sm font-bold">
+                {t('auth.password')}
+              </label>
+              <input
+                id="create-admin-password"
+                type="password"
+                required
+                minLength={8}
+                maxLength={72}
+                value={createValues.password}
+                onChange={(event) => setCreateValues((current) => ({
+                  ...current,
+                  password: event.target.value,
+                }))}
                 className="h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring focus:outline-none"
               />
             </div>

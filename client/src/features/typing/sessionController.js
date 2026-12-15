@@ -10,6 +10,7 @@ const initialState = () => ({
   assignment: null,
   result: null,
   courseContext: null,
+  timedContext: null,
   status: 'idle',
   error: null,
   canRetry: false,
@@ -158,7 +159,11 @@ export function createSessionController({
   }
 
   /** Start one server assignment via an explicit API caller, reusing in-progress attempts. */
-  async function startAssignment(requestAssignment, courseContext = null) {
+  async function startAssignment(
+    requestAssignment,
+    courseContext = null,
+    timedContext = null,
+  ) {
     if (!active || busy) {
       return false;
     }
@@ -177,7 +182,7 @@ export function createSessionController({
     }
     const ticket = ++epoch;
     busy = true;
-    publish({ status: 'starting', error: null, courseContext });
+    publish({ status: 'starting', error: null, courseContext, timedContext });
     try {
       const assignment = await requestAssignment();
       if (!active || ticket !== epoch) {
@@ -187,6 +192,7 @@ export function createSessionController({
       publish({
         assignment,
         courseContext,
+        timedContext,
         status: 'ready',
         lostProgress: false,
       });
@@ -263,6 +269,15 @@ export function createSessionController({
       return startAssignment(
         () => api.startCourseSession(csrfToken, { enrollmentId, lessonId }),
         { enrollmentId, lessonId },
+        null,
+      );
+    },
+    /** Start one server-assigned timed test attempt with an approved duration in seconds. */
+    async startTimed({ durationSeconds }) {
+      return startAssignment(
+        () => api.startTimedSession(csrfToken, durationSeconds),
+        null,
+        { durationSeconds },
       );
     },
     /** Freeze the first wire payload. Rendering/pause/retry cannot change it afterward. */
@@ -354,11 +369,19 @@ export function createSessionController({
         state.result?.courseEffect?.lessonId ??
         state.courseContext?.lessonId ??
         state.assignment?.rules?.lessonId;
+      const timedDurationSeconds =
+        state.timedContext?.durationSeconds ??
+        (state.assignment?.mode === 'timed' && state.assignment?.rules?.durationMs
+          ? Math.round(state.assignment.rules.durationMs / 1000)
+          : null);
       if (!(await controller.abandon())) {
         return false;
       }
       if (enrollmentId && lessonId) {
         return controller.startCourse({ enrollmentId, lessonId });
+      }
+      if (timedDurationSeconds) {
+        return controller.startTimed({ durationSeconds: timedDurationSeconds });
       }
       return controller.startPractice();
     },
