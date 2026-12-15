@@ -103,48 +103,57 @@ export function LessonNode({ lesson, onStart, disabled = false }) {
     onStart(lesson);
   };
 
-  return (
-    <div
-      className={`group relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-card border p-4 sm:p-5 transition-colors ${
-        isNext
-          ? 'border-learning-accent bg-surface ring-2 ring-learning-accent/20 shadow-md'
-          : isLocked
-            ? 'border-border-subtle/60 bg-subtle/40'
-            : isPlacementExempt
-              ? 'border-learning-accent/30 bg-surface'
-              : 'border-border-subtle bg-surface hover:border-learning-accent/50 hover:shadow-card'
-      }`}
-    >
-      {/* Left / Main node details */}
-      <div className="flex items-start gap-4 min-w-0 flex-1">
-        {/* Node Avatar Icon */}
-        <div
-          className={`flex size-11 sm:size-12 shrink-0 items-center justify-center rounded-full font-bold text-sm ${
-            isNext
-              ? 'bg-learning-accent text-learning-foreground shadow-node'
-              : isCompleted
-                ? 'bg-success-soft text-success-text border border-success-text/30'
-                : isPlacementExempt
-                  ? 'bg-terrace-blue text-learning-strong border border-learning-accent/30'
-                  : isLocked
-                    ? 'bg-disabled-bg text-disabled-text'
-                    : 'bg-subtle text-ink border border-border-control'
-          }`}
-          aria-hidden="true"
-        >
-          {isCompleted ? (
-            <CheckIcon size={20} />
-          ) : isPlacementExempt ? (
-            <ShieldIcon size={18} />
-          ) : isLocked ? (
-            <LockIcon size={18} />
-          ) : isInProgress ? (
-            <PlayIcon size={20} />
-          ) : (
-            <span>{lesson.lessonIndex}</span>
-          )}
-        </div>
+  const isActiveNode = isNext || isInProgress;
 
+  return (
+    <div className="relative flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5">
+      {/* Sculpted Keycap Node matching LearningPath */}
+      <button
+        type="button"
+        disabled={isLocked || disabled}
+        onClick={handleAction}
+        aria-label={`${lesson.title}: ${actionText}`}
+        className={[
+          'relative z-10 flex h-[72px] w-[82px] shrink-0 items-center justify-center rounded-[7px] border-2 border-b-4 font-bold transition-colors',
+          isActiveNode
+            ? 'border-learning-lip bg-learning-accent text-learning-foreground shadow-node'
+            : isCompleted
+              ? 'border-success-accent bg-success-soft text-success-text'
+              : isPlacementExempt
+                ? 'border-learning-accent bg-terrace-blue text-learning-strong'
+                : isLocked
+                  ? 'border-border-control bg-disabled-bg text-disabled-text'
+                  : 'border-border-control bg-surface text-ink hover:border-learning-accent',
+          isLocked || disabled ? 'cursor-not-allowed' : 'cursor-pointer',
+        ].join(' ')}
+      >
+        {isCompleted ? (
+          <CheckIcon size={24} />
+        ) : isPlacementExempt ? (
+          <ShieldIcon size={22} />
+        ) : isLocked ? (
+          <LockIcon size={20} />
+        ) : isActiveNode ? (
+          <PlayIcon size={26} />
+        ) : (
+          <span className="font-mono text-base font-bold">
+            {lesson.lessonIndex}
+          </span>
+        )}
+      </button>
+
+      {/* Lesson Info & Action Card */}
+      <div
+        className={`flex min-w-0 flex-1 w-full flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-card border p-4 transition-colors ${
+          isNext
+            ? 'border-learning-accent bg-surface ring-1 ring-learning-accent/20 shadow-card'
+            : isLocked
+              ? 'border-border-subtle/60 bg-subtle/40'
+              : isPlacementExempt
+                ? 'border-learning-accent/30 bg-surface'
+                : 'border-border-subtle bg-surface hover:border-learning-accent/50'
+        }`}
+      >
         {/* Content body */}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 mb-1">
@@ -164,8 +173,12 @@ export function LessonNode({ lesson, onStart, disabled = false }) {
 
           <h4
             dir="auto"
-            className={`font-display text-base font-bold break-words leading-snug ${
-              isLocked ? 'text-muted' : 'text-ink'
+            className={`font-display text-[15px] font-bold break-words leading-snug ${
+              isNext
+                ? 'text-learning-strong'
+                : isLocked
+                  ? 'text-muted'
+                  : 'text-ink'
             }`}
           >
             {lesson.title}
@@ -230,43 +243,43 @@ export function LessonNode({ lesson, onStart, disabled = false }) {
             )}
           </div>
         </div>
-      </div>
 
-      {/* Right / Action Button */}
-      <div className="w-full sm:w-auto shrink-0 pt-2 sm:pt-0 self-end sm:self-center">
-        {isLocked ? (
-          <button
-            type="button"
-            disabled
-            className="w-full sm:w-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-border-subtle bg-subtle px-4 py-2 text-xs font-bold text-disabled-text cursor-not-allowed"
-            aria-disabled="true"
-          >
-            <LockIcon size={14} aria-hidden="true" />
-            <span>{t('courses.nodeLocked')}</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={handleAction}
-            className={`w-full sm:w-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition-colors ${
-              isNext
-                ? 'bg-action-primary text-action-foreground shadow-primary hover:bg-action-hover'
-                : isCompleted || isPlacementExempt
-                  ? 'border border-border-subtle bg-surface text-ink hover:bg-subtle'
-                  : 'bg-action-primary text-action-foreground hover:bg-action-hover'
-            }`}
-            aria-label={`${actionText}: ${lesson.title}`}
-          >
-            {isCompleted || isPlacementExempt ? (
-              <RotateCcwIcon size={14} aria-hidden="true" />
-            ) : (
-              <PlayIcon size={14} aria-hidden="true" />
-            )}
-            <span>{actionText}</span>
-            <ArrowRightIcon size={14} aria-hidden="true" className="rtl:rotate-180" />
-          </button>
-        )}
+        {/* Right / Action Button */}
+        <div className="w-full sm:w-auto shrink-0 pt-2 sm:pt-0 self-end sm:self-center">
+          {isLocked ? (
+            <button
+              type="button"
+              disabled
+              className="w-full sm:w-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-border-subtle bg-subtle px-4 py-2 text-xs font-bold text-disabled-text cursor-not-allowed"
+              aria-disabled="true"
+            >
+              <LockIcon size={14} aria-hidden="true" />
+              <span>{t('courses.nodeLocked')}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={handleAction}
+              className={`w-full sm:w-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition-colors ${
+                isNext
+                  ? 'bg-action-primary text-action-foreground shadow-primary hover:bg-action-hover'
+                  : isCompleted || isPlacementExempt
+                    ? 'border border-border-subtle bg-surface text-ink hover:bg-subtle'
+                    : 'bg-action-primary text-action-foreground hover:bg-action-hover'
+              }`}
+              aria-label={`${actionText}: ${lesson.title}`}
+            >
+              {isCompleted || isPlacementExempt ? (
+                <RotateCcwIcon size={14} aria-hidden="true" />
+              ) : (
+                <PlayIcon size={14} aria-hidden="true" />
+              )}
+              <span>{actionText}</span>
+              <ArrowRightIcon size={14} aria-hidden="true" className="rtl:rotate-180" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

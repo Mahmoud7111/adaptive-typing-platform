@@ -23,7 +23,7 @@ export function CoursePath({ units = [], onStartLesson, disabled = false }) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-8">
       {units.map((unit) => {
         const isUnitCompleted = unit.status === 'completed';
         const isUnitInProgress = unit.status === 'in-progress';
@@ -33,32 +33,26 @@ export function CoursePath({ units = [], onStartLesson, disabled = false }) {
           <section
             key={unit.id}
             aria-labelledby={`unit-heading-${unit.id}`}
-            className={`rounded-card border transition-all ${
+            className={`rounded-card border p-6 sm:p-7 shadow-card [transition:translate_var(--motion-fast),_box-shadow_var(--motion-fast),_border-color_var(--motion-fast)] ${
               isUnitLocked
-                ? 'border-border-subtle/50 bg-page/50'
+                ? 'border-border-subtle/60 bg-page/60'
                 : isUnitInProgress
-                  ? 'border-learning-accent/40 bg-surface shadow-card ring-1 ring-learning-accent/10'
-                  : 'border-border-subtle bg-surface shadow-xs'
+                  ? 'border-learning-accent/40 bg-surface'
+                  : 'border-border-subtle bg-surface'
             }`}
           >
-            {/* Unit Header Banner */}
-            <div
-              className={`flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b p-5 sm:p-6 ${
-                isUnitInProgress
-                  ? 'border-learning-accent/20 bg-learning-soft/20'
-                  : 'border-border-subtle/60 bg-subtle/30'
-              }`}
-            >
-              <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+            {/* Unit Header matching LearningPath card rhythm */}
+            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex items-start gap-3.5 min-w-0">
                 <span
-                  className={`flex size-8 shrink-0 items-center justify-center rounded-full font-bold text-xs ${
+                  className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full font-bold text-xs ${
                     isUnitCompleted
                       ? 'bg-success-soft text-success-text border border-success-text/30'
                       : isUnitInProgress
                         ? 'bg-learning-accent text-learning-foreground shadow-xs'
                         : isUnitLocked
                           ? 'bg-disabled-bg text-disabled-text'
-                          : 'bg-surface text-ink border border-border-control'
+                          : 'bg-subtle text-ink border border-border-control'
                   }`}
                   aria-hidden="true"
                 >
@@ -70,32 +64,32 @@ export function CoursePath({ units = [], onStartLesson, disabled = false }) {
                     unit.unitIndex
                   )}
                 </span>
-                <div>
-                  <div className="flex items-center gap-2">
+                <div className="min-w-0">
+                  <div className="mb-1 flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-semibold text-muted uppercase tracking-wider">
                       {t('courses.unitsLabel')} {unit.unitIndex}
                     </span>
                     {isUnitCompleted && (
-                      <span className="rounded-full bg-success-soft px-2 py-0.2 text-[10px] font-bold text-success-text border border-success-text/30">
+                      <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-[11px] font-bold text-success-text border border-success-text/30">
                         {t('courses.statusCompleted')}
                       </span>
                     )}
                     {isUnitInProgress && (
-                      <span className="rounded-full bg-learning-accent text-learning-foreground px-2 py-0.2 text-[10px] font-bold">
+                      <span className="rounded-full bg-learning-accent text-learning-foreground px-2.5 py-0.5 text-[11px] font-bold">
                         {t('courses.inProgress')}
                       </span>
                     )}
                   </div>
                   <h3
                     id={`unit-heading-${unit.id}`}
-                    className={`font-display text-lg font-bold ${
+                    className={`font-display rtl:font-arabic text-[20px] leading-[30px] font-bold ${
                       isUnitLocked ? 'text-muted' : 'text-ink'
                     }`}
                   >
                     {unit.title}
                   </h3>
                   {unit.description && (
-                    <p className="mt-0.5 text-xs text-muted">
+                    <p className="mt-1 text-[14px] text-muted">
                       {unit.description}
                     </p>
                   )}
@@ -103,26 +97,22 @@ export function CoursePath({ units = [], onStartLesson, disabled = false }) {
               </div>
 
               {/* Progress Count */}
-              <div className="flex items-center gap-2 text-xs font-medium text-muted shrink-0 self-end sm:self-center">
-                <span>
-                  {unit.completedLessonsCount} / {unit.lessonCount || unit.lessons?.length || 0}{' '}
-                  {t('courses.lessonsCompletedLabel')}
-                </span>
+              <div className="shrink-0 text-xs font-semibold text-muted sm:pt-1">
+                {unit.completedLessonsCount} / {unit.lessonCount || unit.lessons?.length || 0}{' '}
+                {t('courses.lessonsCompletedLabel')}
               </div>
             </div>
 
-            {/* Unit Lessons Flow */}
-            <div className="p-5 sm:p-6">
-              <div className="space-y-3.5">
-                {(unit.lessons ?? []).map((lesson) => (
-                  <LessonNode
-                    key={lesson.id}
-                    lesson={lesson}
-                    onStart={(targetLesson) => onStartLesson(targetLesson, unit)}
-                    disabled={disabled || isUnitLocked}
-                  />
-                ))}
-              </div>
+            {/* Vertical Dashed Node Sequence matching LearningPath */}
+            <div className="relative flex flex-col gap-5 sm:before:absolute sm:before:inset-y-9 sm:before:start-[40px] sm:before:border-s-2 sm:before:border-dashed sm:before:border-border-control">
+              {(unit.lessons ?? []).map((lesson) => (
+                <LessonNode
+                  key={lesson.id}
+                  lesson={lesson}
+                  onStart={(targetLesson) => onStartLesson(targetLesson, unit)}
+                  disabled={disabled || isUnitLocked}
+                />
+              ))}
             </div>
           </section>
         );
