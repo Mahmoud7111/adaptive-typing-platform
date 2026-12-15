@@ -143,16 +143,129 @@ const PALM_PATH =
 
 /**
  * Highlight the conventional finger for the next physical QWERTY key.
- * The keyboard remains the input guide, so this illustration does not alter
- * the attempt, focus, timing, or accepted key events.
+ * When `overlay` is true, renders translucent hands directly on top of the
+ * on-screen keyboard so fingertips align with the home-row keys while keeping
+ * keycaps readable underneath. Never handles input or alters timing.
  */
-export function HandGuide({ nextChar = '', label }) {
+export function HandGuide({ nextChar = '', label, overlay = false }) {
   const baseKey =
     BASE_KEY_BY_SHIFTED_CHARACTER[nextChar] ?? nextChar.toLowerCase();
   const activeFinger = FINGER_BY_KEY[baseKey] ?? null;
   const fingerCaption = activeFinger ? FINGER_LABELS[activeFinger] : null;
   const keyCaption =
     nextChar === ' ' ? 'Space' : nextChar ? nextChar : null;
+
+  if (overlay) {
+    return (
+      <div
+        role="img"
+        aria-label={label}
+        className="pointer-events-none absolute inset-x-0 -bottom-4 z-10 flex flex-col items-center select-none"
+      >
+        <svg
+          viewBox="0 0 540 176"
+          className="block h-auto w-[84%] max-w-[620px]"
+          aria-hidden="true"
+        >
+          {[0, 1].map((hand) => {
+            const handSide = hand === 0 ? 'left' : 'right';
+            return (
+              <g
+                key={handSide}
+                transform={
+                  hand === 0
+                    ? 'translate(26 6)'
+                    : 'translate(514 6) scale(-1 1)'
+                }
+              >
+                {/* Organic translucent palm & wrist resting over bottom rows */}
+                <path
+                  d={PALM_PATH}
+                  fill="var(--tf-color-learning-soft)"
+                  fillOpacity="0.48"
+                  stroke="var(--tf-color-border-control)"
+                  strokeOpacity="0.58"
+                  strokeWidth="1.75"
+                  strokeLinejoin="round"
+                />
+
+                {/* Five anatomical fingers resting over home-row keys */}
+                {FINGERS.map((finger) => {
+                  const isActive =
+                    activeFinger === `${handSide}-${finger.id}` ||
+                    (activeFinger === 'thumb' && finger.id === 'thumb');
+
+                  return (
+                    <g key={finger.id}>
+                      {isActive && (
+                        <circle
+                          cx={finger.tipX}
+                          cy={finger.tipY}
+                          r="13"
+                          fill="var(--tf-color-illustration-tangerine)"
+                          opacity="0.26"
+                        />
+                      )}
+                      <path
+                        d={finger.d}
+                        fill={
+                          isActive
+                            ? 'var(--tf-color-illustration-tangerine)'
+                            : 'var(--tf-color-learning-soft)'
+                        }
+                        fillOpacity={isActive ? '0.84' : '0.48'}
+                        stroke={
+                          isActive
+                            ? 'var(--tf-color-illustration-tangerine)'
+                            : 'var(--tf-color-border-control)'
+                        }
+                        strokeOpacity={isActive ? '0.95' : '0.58'}
+                        strokeWidth={isActive ? '2' : '1.6'}
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d={finger.jointD}
+                        fill="none"
+                        stroke={
+                          isActive
+                            ? 'var(--tf-color-action-foreground)'
+                            : 'var(--tf-color-border-subtle)'
+                        }
+                        strokeWidth="1.25"
+                        strokeLinecap="round"
+                        opacity={isActive ? '0.5' : '0.55'}
+                      />
+                      <path
+                        d={finger.nailD}
+                        fill="none"
+                        stroke={
+                          isActive
+                            ? 'var(--tf-color-action-foreground)'
+                            : 'var(--tf-color-border-control)'
+                        }
+                        strokeWidth={isActive ? '2' : '1.25'}
+                        strokeLinecap="round"
+                        opacity={isActive ? '0.95' : '0.4'}
+                      />
+                    </g>
+                  );
+                })}
+
+                <path
+                  d="M 85 120 Q 110 112 134 122"
+                  fill="none"
+                  stroke="var(--tf-color-border-subtle)"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  opacity="0.55"
+                />
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    );
+  }
 
   return (
     <div

@@ -94,7 +94,11 @@ const BASE_KEY_BY_SHIFTED_CHARACTER = {
   '?': '/',
 };
 
-export function KeyboardGuide({ nextChar = '', masteredKeys = new Set() }) {
+export function KeyboardGuide({
+  nextChar = '',
+  masteredKeys = new Set(),
+  overlay = null,
+}) {
   const { t } = useTranslation();
   // Determine if next character requires Shift
   const isShiftNeeded = useMemo(() => {
@@ -139,7 +143,8 @@ export function KeyboardGuide({ nextChar = '', masteredKeys = new Set() }) {
         <span className="text-[12px]">{t('typing.keyboardGuide')}</span>
       </div>
 
-      {KEYBOARD_ROWS.map((row, rowIdx) => (
+      <div className="relative pb-2">
+        {KEYBOARD_ROWS.map((row, rowIdx) => (
         <div key={rowIdx} className="flex justify-center gap-1.5 mb-1.5">
           {row.map((item) => {
             const isTarget = item.isSpace
@@ -181,6 +186,8 @@ export function KeyboardGuide({ nextChar = '', masteredKeys = new Set() }) {
           })}
         </div>
       ))}
+        {overlay}
+      </div>
     </div>
   );
 }

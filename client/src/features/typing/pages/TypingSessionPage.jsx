@@ -81,13 +81,11 @@ export function TypingSessionPage({
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [showRestartConfirm, setShowRestartConfirm] = useState(false);
 
-  // Monotonic recorder ref and capture input ref for explicit keyboard focus return.
+  // Monotonic recorder ref
   const recorderRef = useRef(null);
-  const typingInputRef = useRef(null);
   const autoPausedRef = useRef(false);
   const timerIntervalRef = useRef(null);
   const [elapsedMs, setElapsedMs] = useState(0);
-  const [isInputFocused, setIsInputFocused] = useState(true);
 
   // Initialise recorder once per session
   useEffect(() => {
@@ -502,8 +500,6 @@ export function TypingSessionPage({
           isActive={isActive && !isCompleted && !isSubmitting && !inputLocked}
           isPaused={isPaused}
           inputLabel={t('typing.inputLabel')}
-          inputRef={typingInputRef}
-          onFocusChange={setIsInputFocused}
         />
 
         {!isFixture &&
@@ -555,42 +551,19 @@ export function TypingSessionPage({
           </div>
         </div>
 
-        {/* Keyboard-accessible focus return notice placed below Controls Bar so blurring the input
-            to click Pause/Restart never shifts the button targets under the pointer. */}
-        {!isInputFocused &&
-          !isPaused &&
-          !isCompleted &&
-          !isSubmitting &&
-          !inputLocked &&
-          !showGuidance && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-control border border-border-control bg-subtle px-4 py-2.5 text-[13px] text-ink"
-          >
-            <span>
-              {isAssessmentMode
-                ? t('typing.focusLostAssessment')
-                : t('typing.focusLostPractice')}
-            </span>
-            <button
-              type="button"
-              onClick={() => typingInputRef.current?.focus()}
-              className="min-h-11 rounded-full bg-action-primary px-4 py-1.5 text-[13px] font-bold text-action-foreground hover:bg-action-hover"
-            >
-              {t('typing.returnToTyping')}
-            </button>
-          </div>
-        )}
-
-        {/* Physical QWERTY Keyboard Guide */}
-        {showHandGuide && (
-          <HandGuide
-            nextChar={nextChar}
-            label={t('typing.handGuideDescription')}
-          />
-        )}
-        <KeyboardGuide nextChar={nextChar} />
+        {/* Physical QWERTY Keyboard Guide with overlaid Hand Guide */}
+        <KeyboardGuide
+          nextChar={nextChar}
+          overlay={
+            showHandGuide ? (
+              <HandGuide
+                nextChar={nextChar}
+                label={t('typing.handGuideDescription')}
+                overlay
+              />
+            ) : null
+          }
+        />
 
         {/* Pause Overlay */}
         {isPaused && (

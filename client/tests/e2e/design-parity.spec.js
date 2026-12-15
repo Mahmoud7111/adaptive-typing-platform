@@ -402,10 +402,7 @@ test('FE-26 [05 Course learning path] reference 1440px hit-targets/tokens and 32
   // Stress state: Dark + Arabic RTL + prerequisite warning scenario at 320px.
   await mockParityApi(page, { role: 'student', theme: 'dark', locale: 'ar' });
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.goto('/courses/c-foundations-01/path');
-  await page
-    .getByRole('button', { name: /متطلبات غير مستوفاة|Unmet Prerequisites/i })
-    .click();
+  await page.goto('/courses/c-speed-02/path');
   await expect(page.getByRole('alert')).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await expectWcagClean(page);
