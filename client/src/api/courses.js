@@ -46,10 +46,13 @@ export function resetCourseFixtureState() {
  * @param {string} [filters.search] Keyword filter
  * @param {string} [filters.level] 'all' | 'beginner' | 'intermediate' | 'advanced'
  * @param {string} [filters.topic] 'all' | 'foundations' | 'speed' | 'numbers_symbols' | 'code_prose'
+ * @param {string} [filters.tag] Optional tag filter
  * @param {string} [filters.status] 'all' | 'published' | 'archived' (default: published)
+ * @param {object} [options={}]
+ * @param {AbortSignal} [options.signal] Optional abort signal from TanStack Query
  * @returns {Promise<{ courses: Array<object>, isFixture: boolean }>}
  */
-export async function fetchCourses(filters = {}) {
+export async function fetchCourses(filters = {}, { signal } = {}) {
   if (activeReviewScenario === 'empty_catalog') {
     return { courses: [], isFixture: true };
   }
@@ -61,7 +64,7 @@ export async function fetchCourses(filters = {}) {
     if (filters.topic && filters.topic !== 'all') query.topic = filters.topic;
     if (filters.tag?.trim()) query.tag = filters.tag.trim();
     if (filters.status) query.status = filters.status;
-    const data = await request('/courses', { query });
+    const data = await request('/courses', { query, signal });
     return { courses: data.courses, isFixture: false };
   } catch (err) {
     if (err?.code !== 'NETWORK_ERROR') {
@@ -82,13 +85,22 @@ export async function fetchCourses(filters = {}) {
       result = result.filter((c) => c.topic === filters.topic);
     }
 
+    if (filters.tag && filters.tag.trim()) {
+      const normalizedTag = filters.tag.trim().toLowerCase();
+      result = result.filter((c) =>
+        (c.tags || []).some((tag) => String(tag).toLowerCase() === normalizedTag),
+      );
+    }
+
     if (filters.search && filters.search.trim()) {
       const q = filters.search.trim().toLowerCase();
       result = result.filter(
         (c) =>
           c.title.toLowerCase().includes(q) ||
           c.description.toLowerCase().includes(q) ||
-          c.keyFocus.toLowerCase().includes(q),
+          c.keyFocus.toLowerCase().includes(q) ||
+          c.slug.toLowerCase().includes(q) ||
+          (c.tags || []).some((tag) => String(tag).toLowerCase().includes(q)),
       );
     }
 
@@ -100,11 +112,13 @@ export async function fetchCourses(filters = {}) {
  * Fetch a single course by ID or slug with full units/lessons path preview.
  *
  * @param {string} courseId
+ * @param {object} [options={}]
+ * @param {AbortSignal} [options.signal] Optional abort signal from TanStack Query
  * @returns {Promise<{ course: object, isFixture: boolean }>}
  */
-export async function fetchCourseById(courseId) {
+export async function fetchCourseById(courseId, { signal } = {}) {
   try {
-    const data = await request(`/courses/${encodeURIComponent(courseId)}`);
+    const data = await request(`/courses/${encodeURIComponent(courseId)}`, { signal });
     return { course: data, isFixture: false };
   } catch (err) {
     if (err?.code !== 'NETWORK_ERROR') {
@@ -127,15 +141,17 @@ export async function fetchCourseById(courseId) {
 /**
  * Fetch current student's enrolled courses.
  *
+ * @param {object} [options={}]
+ * @param {AbortSignal} [options.signal] Optional abort signal from TanStack Query
  * @returns {Promise<{ enrollments: Array<object>, isFixture: boolean }>}
  */
-export async function fetchMyEnrollments() {
+export async function fetchMyEnrollments({ signal } = {}) {
   if (activeReviewScenario === 'empty_enrollments') {
     return { enrollments: [], isFixture: true };
   }
 
   try {
-    const data = await request('/users/me/enrollments');
+    const data = await request('/users/me/enrollments', { signal });
     return { enrollments: data.enrollments, isFixture: false };
   } catch (err) {
     if (err?.code !== 'NETWORK_ERROR') {
@@ -185,7 +201,7 @@ export async function enrollCourse(courseId, { csrfToken } = {}) {
       throw err;
     }
 
-    const course = mockCourses.find((c) => c.id === courseId);
+    const course = mockCourses.find((c) => c.id === courseId || c.slug === courseId);
     if (!course || course.status === 'draft') {
       throw new ApiError('Course not found.', {
         status: 404,
@@ -248,7 +264,7 @@ export async function enrollCourse(courseId, { csrfToken } = {}) {
  * @param {string} courseId Course identifier, slug, or owned enrollment ID
  * @returns {Promise<{ path: object, isFixture: boolean }>}
  */
-export async function fetchCoursePath(courseId) {
+export async function fetchCoursePath(courseId, { signal } = {}) {
   if (activeCoursePathScenario === 'path_error') {
     throw new ApiError('Failed to load course learning path from server.', {
       status: 500,
@@ -269,7 +285,7 @@ export async function fetchCoursePath(courseId) {
   }
 
   try {
-    const enrollmentsData = await request('/users/me/enrollments');
+    const enrollmentsData = await request('/users/me/enrollments', { signal });
     const enrollment = (enrollmentsData.enrollments ?? []).find(
       (item) =>
         item.courseId === courseId ||
@@ -286,6 +302,7 @@ export async function fetchCoursePath(courseId) {
 
     const data = await request(
       `/enrollments/${encodeURIComponent(enrollment.id)}/path`,
+      { signal },
     );
     return { path: data.path, isFixture: false };
   } catch (err) {

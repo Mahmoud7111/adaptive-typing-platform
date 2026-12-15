@@ -53,7 +53,7 @@ export const courseCatalogQuerySchema = z.object({
   level: z.union([courseLevelSchema, z.literal('all')]).optional(),
   topic: z.union([courseTopicSchema, z.literal('all')]).optional(),
   tag: z.string().trim().max(50).optional(),
-  status: z.enum(['all', 'published', 'archived']).default('all'),
+  status: z.enum(['all', 'published', 'archived']).default('published'),
 });
 
 export const courseDetailResponseSchema = courseDetailSchema;

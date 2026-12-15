@@ -169,7 +169,13 @@ export function createCourseService({ database, now = () => new Date() }) {
     async catalog(filters) {
       const rows = await repository.listPublished(filters);
       const courses = rows
-        .map(course => course.versions[0] ? summaryOf(course, course.versions[0]) : null)
+        .map((course) => {
+          // Prefer an active published snapshot over an older archived version when status='all'.
+          const version =
+            course.versions.find((item) => item.status === 'published') ??
+            course.versions[0];
+          return version ? summaryOf(course, version) : null;
+        })
         .filter(Boolean);
       return courseCatalogResponseSchema.parse({ courses });
     },

@@ -28,7 +28,7 @@ export function useCoursePath(courseId) {
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey,
-    queryFn: () => fetchCoursePath(courseId, { ownerId }),
+    queryFn: ({ signal }) => fetchCoursePath(courseId, { signal }),
     enabled: Boolean(courseId),
     staleTime: 60 * 1000,
   });

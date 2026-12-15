@@ -9,42 +9,69 @@
  */
 export function createCourseRepository(database) {
   return {
-    /** List only published or explicitly requested archived snapshots. */
-    async listPublished({ search, level, topic, tag, status = 'all' }) {
-      const versionWhere = {
-        status: status === 'archived' ? 'archived' : 'published',
+    /**
+     * List public course snapshots according to the requested status filter.
+     * Draft versions are never returned:
+     * - `published` (default): only published versions
+     * - `archived`: only archived versions
+     * - `all`: published and archived versions (service prefers published if both exist)
+     */
+    async listPublished({ search, level, topic, tag, status = 'published' } = {}) {
+      const normalizedSearch = typeof search === 'string' ? search.trim() : '';
+      const normalizedTag = typeof tag === 'string' ? tag.trim().toLowerCase() : '';
+
+      // Base version filter excludes drafts and applies level, topic, and tag constraints.
+      const baseVersionWhere = {
+        status:
+          status === 'all'
+            ? { in: ['published', 'archived'] }
+            : status === 'archived'
+              ? 'archived'
+              : 'published',
       };
-      if (level && level !== 'all') versionWhere.level = level;
-      if (topic && topic !== 'all') versionWhere.topic = topic;
-      if (tag) versionWhere.tags = { array_contains: [tag] };
-      if (search) {
-        versionWhere.OR = [
-          { title: { contains: search, mode: 'insensitive' } },
-          { description: { contains: search, mode: 'insensitive' } },
-          { keyFocus: { contains: search, mode: 'insensitive' } },
-          { tags: { array_contains: [search.toLowerCase()] } },
-        ];
+      if (level && level !== 'all') {
+        baseVersionWhere.level = level;
       }
-      const where = { versions: { some: versionWhere } };
-      if (search) {
-        where.AND = [
-          { versions: { some: versionWhere } },
-          {
+      if (topic && topic !== 'all') {
+        baseVersionWhere.topic = topic;
+      }
+      if (normalizedTag) {
+        baseVersionWhere.tags = { array_contains: [normalizedTag] };
+      }
+
+      // When searching, match either the course slug (with a version matching base filters)
+      // or a version's title, description, keyFocus, or tags. Keeping baseVersionWhere
+      // separate ensures slug-only matches still include their visible version snapshot.
+      const where = normalizedSearch
+        ? {
             OR: [
-              { slug: { contains: search, mode: 'insensitive' } },
-              { versions: { some: versionWhere } },
+              {
+                slug: { contains: normalizedSearch, mode: 'insensitive' },
+                versions: { some: baseVersionWhere },
+              },
+              {
+                versions: {
+                  some: {
+                    ...baseVersionWhere,
+                    OR: [
+                      { title: { contains: normalizedSearch, mode: 'insensitive' } },
+                      { description: { contains: normalizedSearch, mode: 'insensitive' } },
+                      { keyFocus: { contains: normalizedSearch, mode: 'insensitive' } },
+                      { tags: { array_contains: [normalizedSearch.toLowerCase()] } },
+                    ],
+                  },
+                },
+              },
             ],
-          },
-        ];
-        delete where.versions;
-      }
+          }
+        : { versions: { some: baseVersionWhere } };
+
       return database.course.findMany({
         where,
         include: {
           versions: {
-            where: versionWhere,
+            where: baseVersionWhere,
             orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
-            take: 1,
           },
         },
         orderBy: { slug: 'asc' },

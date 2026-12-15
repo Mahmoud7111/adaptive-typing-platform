@@ -28,24 +28,29 @@ export function MyCoursesPage() {
     refetch: refetchEnrollments,
   } = useMyCourses();
 
-  const { data: catalogData } = useCourses();
-
   const enrollments = myCoursesData?.enrollments || [];
+  const needsCatalogFallback = enrollments.some((enr) => !enr.course);
+  const { data: catalogData } = useCourses(
+    { status: 'all' },
+    { enabled: needsCatalogFallback },
+  );
   const courses = catalogData?.courses || [];
 
+  const isEnrollmentCompleted = (enr) =>
+    enr.status === 'completed' || enr.progressPercent >= 100;
 
   // Filter enrollments based on tab
   const filteredEnrollments = enrollments.filter((enr) => {
-    if (filterTab === 'completed') return enr.progressPercent >= 100;
-    if (filterTab === 'in_progress') return enr.progressPercent < 100;
+    if (filterTab === 'completed') return isEnrollmentCompleted(enr);
+    if (filterTab === 'in_progress') return !isEnrollmentCompleted(enr);
     return true;
   });
 
   const inProgressCount = enrollments.filter(
-    (e) => e.progressPercent < 100,
+    (e) => !isEnrollmentCompleted(e),
   ).length;
   const completedCount = enrollments.filter(
-    (e) => e.progressPercent >= 100,
+    (e) => isEnrollmentCompleted(e),
   ).length;
 
   return (
@@ -159,7 +164,7 @@ export function MyCoursesPage() {
               description: '',
               level: 'beginner',
             };
-            const isFinished = enr.progressPercent >= 100;
+            const isFinished = isEnrollmentCompleted(enr);
             const canResume = typeof enr.resumeLink === 'string'
               && enr.resumeLink.length > 0;
 

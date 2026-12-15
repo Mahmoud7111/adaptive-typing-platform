@@ -167,17 +167,17 @@ export function CourseLibraryPage() {
               icon={KeyboardIcon}
               title={t('courses.emptyCatalogTitle')}
               description={t('courses.emptyCatalogDescription')}
-              actionLabel={t('courses.resetFilters')}
-              onAction={handleResetFilters}
+              actionLabel={t('common.retry')}
+              onAction={refetchCatalog}
             />
           )}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {courses.map((course) => {
-            const enrollment = enrollments.find(
-              (e) => e.courseId === course.id,
-            );
+            const enrollment =
+              enrollments.find((e) => e.courseVersionId === course.versionId) ??
+              enrollments.find((e) => e.courseId === course.id);
             return (
               <CourseCard
                 key={course.id}

@@ -4,6 +4,7 @@ import {
   courseSummarySchema,
   courseDetailSchema,
   courseCatalogResponseSchema,
+  courseCatalogQuerySchema,
   enrollmentSummarySchema,
   myEnrollmentsResponseSchema,
   coursePathResponseSchema,
@@ -32,6 +33,8 @@ import {
 import { queryKeys } from '../../../client/src/lib/queryKeys.js';
 import en from '../../../client/src/i18n/dictionaries/en.json' with { type: 'json' };
 import ar from '../../../client/src/i18n/dictionaries/ar.json' with { type: 'json' };
+import { createCourseRepository } from '../../src/modules/courses/repository.js';
+import { createCourseService } from '../../src/modules/courses/service.js';
 
 
 test('course DTO schemas validate mock catalog and details', () => {
@@ -253,5 +256,89 @@ test('course session context validates owned enrollment and lesson boundaries', 
 
   // Missing enrollment or lesson must fail
   assert.equal(courseSessionContextSchema.safeParse({ courseId: 'c-foundations-01' }).success, false);
+});
+
+test('courseCatalogQuerySchema defaults status to published while allowing all and archived', () => {
+  assert.equal(courseCatalogQuerySchema.parse({}).status, 'published');
+  assert.equal(courseCatalogQuerySchema.parse({ status: 'all' }).status, 'all');
+  assert.equal(courseCatalogQuerySchema.parse({ status: 'archived' }).status, 'archived');
+  assert.equal(courseCatalogQuerySchema.safeParse({ status: 'draft' }).success, false);
+});
+
+test('course repository listPublished supports status=all, slug search, and case-insensitive tag filtering', async () => {
+  const capturedCalls = [];
+  const mockDatabase = {
+    course: {
+      async findMany(args) {
+        capturedCalls.push(args);
+        return [];
+      },
+    },
+  };
+  const repo = createCourseRepository(mockDatabase);
+
+  // 1. status='all' queries both published and archived (never draft) and normalizes tag case.
+  await repo.listPublished({ status: 'all', tag: 'Foundations' });
+  assert.deepEqual(capturedCalls[0].include.versions.where.status, { in: ['published', 'archived'] });
+  assert.deepEqual(capturedCalls[0].include.versions.where.tags, { array_contains: ['foundations'] });
+
+  // 2. Slug search keeps include.versions.where free of the text OR clause so slug-only matches return versions.
+  await repo.listPublished({ search: 'typing-basics', status: 'all', level: 'beginner' });
+  const searchQuery = capturedCalls[1];
+  assert.equal(Array.isArray(searchQuery.where.OR), true);
+  assert.deepEqual(searchQuery.where.OR[0].slug, { contains: 'typing-basics', mode: 'insensitive' });
+  assert.equal(searchQuery.include.versions.where.OR, undefined);
+  assert.equal(searchQuery.include.versions.where.level, 'beginner');
+});
+
+test('course service catalog prefers published version over archived when status=all returns both', async () => {
+  const mockDatabase = {
+    course: {
+      async findMany() {
+        return [
+          {
+            id: '11111111-1111-4111-8111-111111111111',
+            slug: 'dual-version-course',
+            versions: [
+              {
+                id: '22222222-2222-4222-8222-222222222221',
+                title: 'Archived Snapshot',
+                description: 'Old version',
+                level: 'beginner',
+                topic: 'foundations',
+                status: 'archived',
+                estimatedHours: 2,
+                keyFocus: 'asdf',
+                tags: ['foundations'],
+                prerequisites: [],
+                objectives: ['Learn basics'],
+                units: [],
+              },
+              {
+                id: '22222222-2222-4222-8222-222222222222',
+                title: 'Published Snapshot',
+                description: 'Current version',
+                level: 'beginner',
+                topic: 'foundations',
+                status: 'published',
+                estimatedHours: 3,
+                keyFocus: 'asdf jkl',
+                tags: ['foundations'],
+                prerequisites: [],
+                objectives: ['Learn basics'],
+                units: [],
+              },
+            ],
+          },
+        ];
+      },
+    },
+  };
+  const service = createCourseService({ database: mockDatabase });
+  const result = await service.catalog({ status: 'all' });
+
+  assert.equal(result.courses.length, 1);
+  assert.equal(result.courses[0].status, 'published');
+  assert.equal(result.courses[0].title, 'Published Snapshot');
 });
 

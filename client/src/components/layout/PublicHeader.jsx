@@ -1,4 +1,4 @@
-﻿// Public navigation uses the same destinations on desktop and in the mobile dialog.
+// Public navigation uses the same destinations on desktop and in the mobile dialog.
 import {
   useEffect,
   useId,
