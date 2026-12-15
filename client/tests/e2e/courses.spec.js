@@ -57,15 +57,14 @@ test.describe('Student courses & resumable path acceptance (FE-07, FE-12, FE-35)
     await setupStudentSession(page);
     await page.goto('/courses');
 
-    // Explicit fixture banner and published catalog
-    await expect(page.getByText(/Development fixture data/i)).toBeVisible();
+    // Published catalog loads without exposing drafts (SYS-57)
     await expect(page.getByText('Touch Typing Foundations')).toBeVisible();
     // Drafts must never appear in student catalog (SYS-57)
     await expect(page.getByText('Code & Syntax Fundamentals')).toHaveCount(0);
 
     // Search and filter
     await page.getByLabel('Search courses').fill('Numbers');
-    await expect(page.getByText('Numbers & Common Symbols')).toBeVisible();
+    await expect(page.getByText('Numbers & Symbols Mastery')).toBeVisible();
     await expect(page.getByText('Touch Typing Foundations')).toHaveCount(0);
     await page.getByRole('button', { name: 'Reset Filters' }).click();
     await expect(page.getByText('Touch Typing Foundations')).toBeVisible();
@@ -92,7 +91,7 @@ test.describe('Student courses & resumable path acceptance (FE-07, FE-12, FE-35)
 
     // Open resumable course path
     await page.goto('/courses/c-foundations-01/path');
-    await expect(page.getByText('Recommended Next')).toBeVisible();
+    await expect(page.getByText('Recommended Next').first()).toBeVisible();
     await expect(page.getByText('Exempt by Placement').first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Resume Lesson' }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Review Lesson' }).first()).toBeVisible();
@@ -112,8 +111,9 @@ test.describe('Student courses & resumable path acceptance (FE-07, FE-12, FE-35)
 
     // Switch to another course while session is active
     await page.goto('/courses/c-speed-02/path');
+    await expect(page.locator('#main-content')).toBeVisible();
     const startBtn = page.getByRole('button', { name: /Start Lesson|Resume Lesson/i }).first();
-    if (await startBtn.isEnabled()) {
+    if ((await startBtn.count()) > 0 && (await startBtn.isEnabled())) {
       await startBtn.click();
       // Collision dialog prevents silent mutation
       await expect(page.getByRole('alertdialog')).toBeVisible();

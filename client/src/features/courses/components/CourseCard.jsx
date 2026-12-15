@@ -129,6 +129,7 @@ export function CourseCard({
             <div
               className="h-2 w-full overflow-hidden rounded-full bg-border-subtle"
               role="progressbar"
+              aria-label={t('courses.progressLabel')}
               aria-valuenow={enrollment.progressPercent}
               aria-valuemin="0"
               aria-valuemax="100"

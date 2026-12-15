@@ -7,30 +7,60 @@ export function computeLiveMetrics({
   totalInserts,
   correctInserts,
   bufferLength,
+  buffer = '',
+  assignedText = '',
   activeDurationMs,
 }) {
   // If no printable inserts yet or no elapsed time, return provisional defaults
   if (!totalInserts || activeDurationMs <= 0) {
     return {
       grossWpm: 0,
+      netWpm: 0,
       rawAccuracy: 100,
       formattedGrossWpm: '0',
+      formattedNetWpm: '0',
       formattedRawAccuracy: '100%',
     };
   }
 
   const activeMinutes = activeDurationMs / 60000;
 
-  // Gross WPM = (Buffer Length / 5) / Active Minutes
-  const grossWpm = activeMinutes > 0 ? (bufferLength / 5) / activeMinutes : 0;
-
   // Raw Accuracy = 100 * (Correct Inserts / Total Inserts)
   const rawAccuracy = totalInserts > 0 ? (100 * correctInserts) / totalInserts : 100;
 
+  // Avoid extreme first-second spikes before at least 1 second of active typing.
+  if (activeDurationMs < 1000) {
+    return {
+      grossWpm: 0,
+      netWpm: 0,
+      rawAccuracy: Math.round(rawAccuracy * 10) / 10,
+      formattedGrossWpm: '0',
+      formattedNetWpm: '0',
+      formattedRawAccuracy: `${Math.round(rawAccuracy)}%`,
+    };
+  }
+
+  // Gross WPM = (Buffer Length / 5) / Active Minutes
+  const grossWpm = activeMinutes > 0 ? (bufferLength / 5) / activeMinutes : 0;
+
+  // Net WPM deducts remaining incorrect characters in the current buffer.
+  let remainingErrors = 0;
+  if (typeof buffer === 'string' && typeof assignedText === 'string' && assignedText.length > 0) {
+    const compareLen = Math.min(buffer.length, assignedText.length);
+    for (let i = 0; i < compareLen; i += 1) {
+      if (buffer[i] !== assignedText[i]) {
+        remainingErrors += 1;
+      }
+    }
+  }
+  const netWpm = Math.max(0, grossWpm - remainingErrors / activeMinutes);
+
   return {
     grossWpm: Math.round(grossWpm),
+    netWpm: Math.round(netWpm),
     rawAccuracy: Math.round(rawAccuracy * 10) / 10,
     formattedGrossWpm: String(Math.round(grossWpm)),
+    formattedNetWpm: String(Math.round(netWpm)),
     formattedRawAccuracy: `${Math.round(rawAccuracy)}%`,
   };
 }

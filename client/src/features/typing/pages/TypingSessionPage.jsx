@@ -256,37 +256,90 @@ export function TypingSessionPage({
   const nextChar =
     buffer.length < assignedText.length ? assignedText[buffer.length] : '';
 
-  // Live Provisional Metrics
+  // Live Provisional Metrics (Net WPM with error penalty + 1s ramp guard)
   const live = useMemo(() => {
     return computeLiveMetrics({
       totalInserts,
       correctInserts,
       bufferLength: buffer.length,
+      buffer,
+      assignedText,
       activeDurationMs: elapsedMs,
     });
-  }, [totalInserts, correctInserts, buffer.length, elapsedMs]);
+  }, [totalInserts, correctInserts, buffer, assignedText, elapsedMs]);
 
-  // Render Official Result on completion
+  // If the server rejects a completed attempt (e.g. too short or above max WPM),
+  // transition cleanly to the result screen with provisional metrics and Try again
+  // instead of leaving the typing surface locked at 100%.
+  const rejectedCompletedResult = useMemo(() => {
+    if (
+      isFixture ||
+      submission.error?.code !== 'INVALID_SUBMISSION' ||
+      buffer.length < assignedText.length
+    ) {
+      return null;
+    }
+    const provisional = computeOfficialResults({
+      totalInserts,
+      correctInserts,
+      buffer,
+      assignedText,
+      activeDurationMs: elapsedMs,
+    });
+    return {
+      ...provisional,
+      sample: true,
+      passed: false,
+      courseEffect: submission.courseContext
+        ? {
+            enrollmentId: submission.courseContext.enrollmentId,
+            lessonId: submission.courseContext.lessonId,
+            lessonCompleted: false,
+            courseCompleted: false,
+            nextLessonId: null,
+          }
+        : null,
+    };
+  }, [
+    isFixture,
+    submission.error,
+    submission.courseContext,
+    buffer,
+    assignedText,
+    totalInserts,
+    correctInserts,
+    elapsedMs,
+  ]);
+
+  // Render Official Result on completion (or provisional Try-again result if rejected)
   const isPlacement =
     typeof mode === 'string' && mode.toLowerCase().includes('placement');
-  if (isCompleted && officialResult) {
+  const displayResult =
+    isCompleted && officialResult ? officialResult : rejectedCompletedResult;
+  if (displayResult) {
     return (
       <>
-        {!isFixture && submission.error && (
-          <ErrorMessage error={submission.error} />
-        )}
+        {!isFixture &&
+          submission.error &&
+          submission.error.code !== 'INVALID_SUBMISSION' && (
+            <ErrorMessage error={submission.error} />
+          )}
         <OfficialResult
-          result={officialResult}
+          result={displayResult}
           assignedText={assignedText}
           typedText={buffer}
-          isOfficial={!officialResult.sample}
-          showRewards={!isPlacement}
-          xpEarned={officialResult.xpEarned}
-          streakDays={officialResult.streakDays}
+          isOfficial={!displayResult.sample}
+          showRewards={!isPlacement && !displayResult.sample}
+          xpEarned={displayResult.xpEarned}
+          streakDays={displayResult.streakDays}
           onContinue={onExit}
           onNextLesson={onNextLesson}
           onViewProgress={onViewProgress}
-          reason={isFixture ? undefined : t('sessionFlow.savedResultReason')}
+          reason={
+            isFixture || displayResult.sample
+              ? undefined
+              : t('sessionFlow.savedResultReason')
+          }
           busy={['starting', 'submitting'].includes(submission.status)}
           onRetry={isFixture ? handleRestart : onRetrySession}
         />
@@ -400,7 +453,7 @@ export function TypingSessionPage({
                   {t('typing.liveProvisional')}
                 </div>
                 <div className="[direction:ltr]! text-left! [unicode-bidi:isolate] font-mono! flex gap-3 text-[18px] font-extrabold">
-                  <span>{live.formattedGrossWpm} WPM</span>
+                  <span>{live.formattedNetWpm} WPM</span>
                   <span className="text-success-text">
                     {live.formattedRawAccuracy}
                   </span>
@@ -504,7 +557,12 @@ export function TypingSessionPage({
 
         {/* Keyboard-accessible focus return notice placed below Controls Bar so blurring the input
             to click Pause/Restart never shifts the button targets under the pointer. */}
-        {!isInputFocused && !isPaused && !isCompleted && !isSubmitting && !showGuidance && (
+        {!isInputFocused &&
+          !isPaused &&
+          !isCompleted &&
+          !isSubmitting &&
+          !inputLocked &&
+          !showGuidance && (
           <div
             role="status"
             aria-live="polite"
