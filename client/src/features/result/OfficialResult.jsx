@@ -68,30 +68,20 @@ export function OfficialResult({
         </p>
       </div>
 
-      {/* 4 Distinct Metrics Row */}
-      <div className="mb-8 grid grid-cols-2 overflow-hidden rounded-card border border-border-subtle bg-surface sm:grid-cols-4">
-        {/* Net WPM */}
-        <div className="border-e border-b border-border-subtle p-4 text-center sm:border-b-0 sm:p-5">
+      {/* 3 Distinct Metrics Row: WPM, Raw Accuracy, Final Accuracy */}
+      <div className="mb-8 grid grid-cols-1 overflow-hidden rounded-card border border-border-subtle bg-surface sm:grid-cols-3">
+        {/* WPM */}
+        <div className="border-b border-border-subtle p-4 text-center sm:border-e sm:border-b-0 sm:p-5">
           <div className="text-[14px] leading-[22px] text-muted mb-1.5 font-bold">
-            {t('typing.netWpm')}
+            {t('typing.wpm')}
           </div>
           <div className="text-[32px] leading-[40px] font-bold [font-variant-numeric:tabular-nums] text-learning-strong">
             {formatMetric(result.netWpm)}
           </div>
         </div>
 
-        {/* Gross WPM */}
-        <div className="border-b border-border-subtle p-4 text-center sm:border-e sm:border-b-0 sm:p-5">
-          <div className="text-[14px] leading-[22px] text-muted mb-1.5 font-bold">
-            {t('typing.grossWpm')}
-          </div>
-          <div className="text-[32px] leading-[40px] font-bold [font-variant-numeric:tabular-nums]">
-            {formatMetric(result.grossWpm)}
-          </div>
-        </div>
-
         {/* Raw Accuracy */}
-        <div className="border-e border-border-subtle p-4 text-center sm:p-5">
+        <div className="border-b border-border-subtle p-4 text-center sm:border-e sm:border-b-0 sm:p-5">
           <div className="text-[14px] leading-[22px] text-muted mb-1.5 font-bold">
             {t('typing.rawAccuracy')}
           </div>

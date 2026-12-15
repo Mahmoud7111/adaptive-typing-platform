@@ -485,6 +485,20 @@ test('evaluateCourseSessionEffect enforces raw accuracy and speed gates without 
   assert.equal(lowWpm.effect.lessonCompleted, false);
   assert.deepEqual(lowWpm.enrollmentUpdate.completedLessonIds, []);
 
+  // Passes lesson 1 when finalAccuracy meets threshold even if rawAccuracy was slightly lower.
+  const passByFinalAccuracy = evaluateCourseSessionEffect({
+    enrollment,
+    version,
+    lessonId: 'ca-l1',
+    courseContext: { minAccuracy: 95, targetWpm: 25 },
+    metrics: { rawAccuracy: 93.8, finalAccuracy: 100, netWpm: 29.4 },
+    accuracyGate: 90,
+    instant,
+  });
+  assert.equal(passByFinalAccuracy.effect.lessonCompleted, true);
+  assert.equal(passByFinalAccuracy.effect.newlyCompleted, true);
+  assert.equal(passByFinalAccuracy.effect.nextLessonId, 'ca-l2');
+
   // Passes lesson 1 -> newlyCompleted: true, 50% progress, nextLessonId: ca-l2.
   const passFirst = evaluateCourseSessionEffect({
     enrollment,

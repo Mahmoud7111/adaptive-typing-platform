@@ -24,16 +24,17 @@ const isUuid = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f
  * Pure evaluator computing course-lesson progression effects from official server-replayed metrics
  * and captured assignment thresholds (BE-14, SYS-59, SYS-64).
  *
- * Raw accuracy gates progression; failing either raw accuracy or target WPM never marks a lesson
- * completed. Course completion updates enrollment status.
+ * Uses finalAccuracy (falling back to rawAccuracy when finalAccuracy is omitted in fixtures)
+ * alongside target WPM; failing either accuracy or target WPM never marks a lesson completed.
+ * Course completion updates enrollment status.
  *
  * @param {object} params
  * @param {object} params.enrollment Owned CourseEnrollment row re-read under per-student lock.
  * @param {object} params.version Captured CourseVersion snapshot.
  * @param {string} params.lessonId Target lesson ID captured on the session assignment.
  * @param {object} [params.courseContext] Captured lesson thresholds ({ minAccuracy, targetWpm }).
- * @param {object} params.metrics Official replayed metrics ({ rawAccuracy, netWpm }).
- * @param {number} params.accuracyGate Captured settings raw accuracy gate fallback.
+ * @param {object} params.metrics Official replayed metrics ({ finalAccuracy, rawAccuracy, netWpm }).
+ * @param {number} params.accuracyGate Captured settings accuracy gate fallback.
  * @param {Date} params.instant Server submission timestamp.
  * @returns {{ effect: object, enrollmentUpdate: object }}
  */
@@ -61,8 +62,12 @@ export function evaluateCourseSessionEffect({
       ? courseContext.targetWpm
       : 0;
 
+  const measuredAccuracy =
+    typeof metrics?.finalAccuracy === 'number'
+      ? metrics.finalAccuracy
+      : metrics?.rawAccuracy;
   const meetsAccuracy =
-    typeof metrics?.rawAccuracy === 'number' && metrics.rawAccuracy >= requiredAccuracy;
+    typeof measuredAccuracy === 'number' && measuredAccuracy >= requiredAccuracy;
   const meetsSpeed =
     requiredWpm <= 0 || (typeof metrics?.netWpm === 'number' && metrics.netWpm >= requiredWpm);
   const lessonCompleted = Boolean(gatePassed) && meetsAccuracy && meetsSpeed;
