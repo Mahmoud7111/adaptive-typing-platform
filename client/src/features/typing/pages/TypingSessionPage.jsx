@@ -70,6 +70,8 @@ export function TypingSessionPage({
           durationMs: submission.result.metrics.activeDurationMs,
           xpEarned: submission.result.xpEarned,
           streakDays: submission.result.streak,
+          passed: submission.result.passed,
+          courseEffect: submission.result.courseEffect ?? null,
         }
       : null;
   const inputLocked = !isFixture && submission.inputLocked;

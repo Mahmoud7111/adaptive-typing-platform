@@ -274,7 +274,11 @@ function AuthenticatedLayout({
     onClearSession();
     onNavigate(destination);
   };
-  const exitSession = () => leaveSessionFor('dashboard');
+  const exitSession = () => {
+    const courseId =
+      session.result?.courseEffect?.courseId ?? activeSessionConfig?.courseId;
+    return leaveSessionFor(courseId ? `/courses/${courseId}/path` : 'dashboard');
+  };
   const recovering = session.status === 'recovering';
   const needsRecovery =
     session.lostProgress ||
@@ -406,7 +410,10 @@ function AppRoutes() {
           mode: assignment?.mode ?? 'Adaptive Practice',
           assignedText: assignment?.text ?? '',
           source: 'server',
-          courseId: assignment?.courseId ?? fixtureSession?.courseId,
+          courseId:
+            session.result?.courseEffect?.courseId ??
+            assignment?.courseId ??
+            fixtureSession?.courseId,
           lessonId:
             assignment?.rules?.lessonId ??
             assignment?.lessonId ??
@@ -428,7 +435,7 @@ function AppRoutes() {
   }, []);
 
   const onNavigate = (view) => {
-    const path = routeForView(view);
+    const path = typeof view === 'string' && view.startsWith('/') ? view : routeForView(view);
     navigate(path);
   };
 

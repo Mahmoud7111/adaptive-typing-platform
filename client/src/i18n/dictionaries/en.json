@@ -906,6 +906,8 @@
     "completed": "Completed",
     "allCoursesTab": "All Courses",
     "lessonsCompletedLabel": "lessons completed",
+    "lessonPassedTitle": "Lesson completed — next lesson unlocked.",
+    "lessonNotPassedTitle": "Lesson not yet passed — meet the required accuracy and speed to unlock the next lesson.",
     "nextUp": "Next Lesson",
     "reviewCourseAction": "Review Course",
     "detailsAction": "Details",

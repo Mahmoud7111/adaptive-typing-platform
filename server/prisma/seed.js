@@ -6,6 +6,7 @@ import { assertLocalDatabase } from '../../scripts/database-target.js';
 import { seedStarter } from '../src/modules/settings/starter.js';
 import { getValidatedContent } from '../src/modules/generation/content.js';
 import { importReviewedCourses } from '../src/modules/courses/importer.js';
+import { validateCourseDraft } from '../src/modules/courses/validator.js';
 
 // Public, synthetic development credentials; never provision these accounts in production.
 export const developmentAdmin = Object.freeze({
@@ -47,260 +48,357 @@ export async function seedDevelopmentAdmin(database, config) {
 }
 
 /**
+ * Canonical starter development courses seeded alongside the reviewed JSON courses
+ * in `server/prisma/content/courses/`. Every lesson declares explicit keys, allowed
+ * modes, difficulty, sequential prerequisites, and attainable completion criteria so
+ * course progression and deterministic fallback text generation always succeed.
+ */
+export const STARTER_DEVELOPMENT_COURSES = [
+  {
+    slug: 'typing-basics',
+    versionLabel: 'v1.0',
+    title: 'Typing Basics: Home Row & Rhythm',
+    description: 'Build reliable muscle memory on the home row before expanding to upper and lower rows.',
+    level: 'beginner',
+    topic: 'foundations',
+    estimatedHours: 3,
+    keyFocus: 'Home row anchors and core letter reach',
+    tags: ['typing-basics', 'home-row', 'drills'],
+    prerequisites: ['English QWERTY keyboard'],
+    objectives: ['Type home-row and core letter keys accurately without looking at the keyboard'],
+    units: [
+      {
+        id: 'tb-unit-1',
+        unitIndex: 0,
+        title: 'Home Row Anchors',
+        description: 'Master index and middle finger placement',
+        lessonCount: 2,
+        lessons: [
+          {
+            id: 'tb-lesson-1',
+            lessonIndex: 0,
+            title: 'Index Finger Anchors (F and J)',
+            type: 'lesson',
+            keysIntroduced: ['f', 'j', 'd', 'k'],
+            allowedModes: ['lesson', 'practice'],
+            difficulty: 'beginner',
+            prerequisites: [],
+            completionCriteria: { minAccuracy: 90, targetWpm: 15 },
+          },
+          {
+            id: 'tb-lesson-2',
+            lessonIndex: 1,
+            title: 'Full Home Row Flow',
+            type: 'practice',
+            keysIntroduced: ['a', 's', 'l', ';'],
+            allowedModes: ['lesson', 'practice'],
+            difficulty: 'beginner',
+            prerequisites: ['tb-lesson-1'],
+            completionCriteria: { minAccuracy: 92, targetWpm: 18 },
+          },
+        ],
+      },
+      {
+        id: 'tb-unit-2',
+        unitIndex: 1,
+        title: 'Top & Bottom Row Reach',
+        description: 'Expand smoothly from home row to common vowels and consonants',
+        lessonCount: 2,
+        lessons: [
+          {
+            id: 'tb-lesson-3',
+            lessonIndex: 0,
+            title: 'Top Row Vowels (E, I, O, U)',
+            type: 'lesson',
+            keysIntroduced: ['e', 'i', 'o', 'u', 'r', 't'],
+            allowedModes: ['lesson', 'practice'],
+            difficulty: 'beginner',
+            prerequisites: ['tb-lesson-2'],
+            completionCriteria: { minAccuracy: 92, targetWpm: 20 },
+          },
+          {
+            id: 'tb-lesson-4',
+            lessonIndex: 1,
+            title: 'Foundations Checkpoint',
+            type: 'checkpoint',
+            keysIntroduced: ['n', 'g', 'h'],
+            allowedModes: ['practice'],
+            difficulty: 'beginner',
+            prerequisites: ['tb-lesson-3'],
+            completionCriteria: { minAccuracy: 94, targetWpm: 22 },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'speed-builders',
+    versionLabel: 'v1.0',
+    title: 'Speed Builders: Cadence & Digraphs',
+    description: 'Reduce hesitation on frequent English letter pairs and sustain higher WPM with clean accuracy.',
+    level: 'intermediate',
+    topic: 'speed',
+    estimatedHours: 4,
+    keyFocus: 'High-frequency bigrams and steady cadence',
+    tags: ['speed', 'rhythm', 'accuracy'],
+    prerequisites: ['Typing Basics or full alphabet familiarity'],
+    objectives: ['Sustain smooth keystroke intervals across common English words'],
+    units: [
+      {
+        id: 'sb-unit-1',
+        unitIndex: 0,
+        title: 'Common Digraphs',
+        description: 'Smooth transitions on frequent letter pairs',
+        lessonCount: 2,
+        lessons: [
+          {
+            id: 'sb-lesson-1',
+            lessonIndex: 0,
+            title: 'Alternating Hand Rhythm',
+            type: 'practice',
+            keysIntroduced: ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'e', 'i', 'o', 'r', 't', 'n'],
+            allowedModes: ['practice'],
+            difficulty: 'intermediate',
+            prerequisites: [],
+            completionCriteria: { minAccuracy: 93, targetWpm: 28 },
+          },
+          {
+            id: 'sb-lesson-2',
+            lessonIndex: 1,
+            title: 'High-Frequency Word Bursts',
+            type: 'practice',
+            keysIntroduced: ['c', 'm', 'p', 'u', 'w', 'y'],
+            allowedModes: ['practice'],
+            difficulty: 'intermediate',
+            prerequisites: ['sb-lesson-1'],
+            completionCriteria: { minAccuracy: 94, targetWpm: 32 },
+          },
+        ],
+      },
+      {
+        id: 'sb-unit-2',
+        unitIndex: 1,
+        title: 'Sustained Pace',
+        description: 'Hold accuracy under longer passages',
+        lessonCount: 2,
+        lessons: [
+          {
+            id: 'sb-lesson-3',
+            lessonIndex: 0,
+            title: 'Endurance Drill',
+            type: 'review',
+            keysIntroduced: ['b', 'v', 'x', 'z'],
+            allowedModes: ['practice', 'review'],
+            difficulty: 'intermediate',
+            prerequisites: ['sb-lesson-2'],
+            completionCriteria: { minAccuracy: 94, targetWpm: 36 },
+          },
+          {
+            id: 'sb-lesson-4',
+            lessonIndex: 1,
+            title: 'Speed Checkpoint',
+            type: 'checkpoint',
+            keysIntroduced: ['q'],
+            allowedModes: ['practice'],
+            difficulty: 'intermediate',
+            prerequisites: ['sb-lesson-3'],
+            completionCriteria: { minAccuracy: 95, targetWpm: 40 },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'numbers-and-symbols',
+    versionLabel: 'v1.0',
+    title: 'Numbers & Everyday Punctuation',
+    description: 'Practice digits, commas, periods, and everyday punctuation without breaking typing flow.',
+    level: 'intermediate',
+    topic: 'numbers_symbols',
+    estimatedHours: 3.5,
+    keyFocus: 'Punctuation and number-row accuracy',
+    tags: ['numbers', 'symbols', 'punctuation'],
+    prerequisites: ['Core letter accuracy >= 92%'],
+    objectives: ['Type everyday punctuation and numeric sequences confidently'],
+    units: [
+      {
+        id: 'ns-unit-1',
+        unitIndex: 0,
+        title: 'Everyday Punctuation',
+        description: 'Periods, commas, apostrophes, and semicolons',
+        lessonCount: 2,
+        lessons: [
+          {
+            id: 'ns-lesson-1',
+            lessonIndex: 0,
+            title: 'Commas, Periods, and Semicolons',
+            type: 'lesson',
+            keysIntroduced: ['a', 's', 'd', 'f', 'j', 'k', 'l', 'e', 'i', 'o', 'r', 't', 'n', '.', ',', ';'],
+            allowedModes: ['lesson', 'practice'],
+            difficulty: 'intermediate',
+            prerequisites: [],
+            completionCriteria: { minAccuracy: 92, targetWpm: 22 },
+          },
+          {
+            id: 'ns-lesson-2',
+            lessonIndex: 1,
+            title: 'Sentence Punctuation Flow',
+            type: 'practice',
+            keysIntroduced: ['c', 'g', 'h', 'm', 'p', 'u', 'w', 'y', "'", '-'],
+            allowedModes: ['practice'],
+            difficulty: 'intermediate',
+            prerequisites: ['ns-lesson-1'],
+            completionCriteria: { minAccuracy: 93, targetWpm: 25 },
+          },
+        ],
+      },
+      {
+        id: 'ns-unit-2',
+        unitIndex: 1,
+        title: 'Number Row Essentials',
+        description: 'Accurate top-row digit reach',
+        lessonCount: 1,
+        lessons: [
+          {
+            id: 'ns-lesson-3',
+            lessonIndex: 0,
+            title: 'Dates & Quantities Checkpoint',
+            type: 'checkpoint',
+            keysIntroduced: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
+            allowedModes: ['practice'],
+            difficulty: 'intermediate',
+            prerequisites: ['ns-lesson-2'],
+            completionCriteria: { minAccuracy: 94, targetWpm: 28 },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'writing-stories',
+    versionLabel: 'v1.0',
+    title: 'Writing Stories: Natural Prose & Flow',
+    description: 'Practice typing cohesive short stories and narrative paragraphs at steady speed.',
+    level: 'advanced',
+    topic: 'code_prose',
+    estimatedHours: 5,
+    keyFocus: 'Multi-sentence narrative flow and rhythm',
+    tags: ['stories', 'creative-writing', 'prose'],
+    prerequisites: ['Typing Basics or equivalent letter mastery'],
+    objectives: ['Maintain >=95% accuracy across natural multi-sentence story passages'],
+    units: [
+      {
+        id: 'ws-unit-1',
+        unitIndex: 0,
+        title: 'Short Narrative Scenes',
+        description: 'Everyday scenes and short story openings',
+        lessonCount: 2,
+        lessons: [
+          {
+            id: 'ws-lesson-1',
+            lessonIndex: 0,
+            title: 'Setting the Scene',
+            type: 'practice',
+            keysIntroduced: ['a', 'd', 'e', 'f', 'g', 'h', 'i', 'k', 'l', 'm', 'n', 'o', 'r', 's', 't', 'u', 'w', '.', ','],
+            allowedModes: ['practice'],
+            difficulty: 'advanced',
+            prerequisites: [],
+            completionCriteria: { minAccuracy: 94, targetWpm: 34 },
+          },
+          {
+            id: 'ws-lesson-2',
+            lessonIndex: 1,
+            title: 'Character & Dialogue Flow',
+            type: 'practice',
+            keysIntroduced: ['b', 'c', 'j', 'p', 'v', 'y', "'", '?'],
+            allowedModes: ['practice'],
+            difficulty: 'advanced',
+            prerequisites: ['ws-lesson-1'],
+            completionCriteria: { minAccuracy: 94, targetWpm: 38 },
+          },
+        ],
+      },
+      {
+        id: 'ws-unit-2',
+        unitIndex: 1,
+        title: 'Extended Storytelling',
+        description: 'Longer natural passages with varied vocabulary',
+        lessonCount: 2,
+        lessons: [
+          {
+            id: 'ws-lesson-3',
+            lessonIndex: 0,
+            title: 'Action & Pacing',
+            type: 'review',
+            keysIntroduced: ['q', 'x', 'z', ';', '!'],
+            allowedModes: ['practice', 'review'],
+            difficulty: 'advanced',
+            prerequisites: ['ws-lesson-2'],
+            completionCriteria: { minAccuracy: 95, targetWpm: 42 },
+          },
+          {
+            id: 'ws-lesson-4',
+            lessonIndex: 1,
+            title: 'Storyteller Checkpoint',
+            type: 'checkpoint',
+            keysIntroduced: ['-'],
+            allowedModes: ['practice'],
+            difficulty: 'advanced',
+            prerequisites: ['ws-lesson-3'],
+            completionCriteria: { minAccuracy: 95, targetWpm: 45 },
+          },
+        ],
+      },
+    ],
+  },
+];
+
+/**
+ * Detect legacy v1.0 starter course snapshots seeded before explicit prerequisites,
+ * allowedModes, and completionCriteria were added. Preserves already-valid or
+ * admin-edited snapshots while allowing `npm run db:seed` to repair old local DBs.
+ */
+function needsStarterCurriculumRepair(existingVersion) {
+  if (!existingVersion || existingVersion.status !== 'published') {
+    return false;
+  }
+  const units = Array.isArray(existingVersion.units) ? existingVersion.units : [];
+  if (units.length === 0) {
+    return true;
+  }
+  return units.some((unit) => {
+    const lessons = Array.isArray(unit?.lessons) ? unit.lessons : [];
+    return lessons.some((lesson) => !lesson?.completionCriteria || !Array.isArray(lesson?.allowedModes));
+  });
+}
+
+/**
  * Seed starter published courses for local development only so catalog, tags,
  * levels, and course-linked adaptive generation can be tested without touching test DBs.
+ * Every starter course is validated with `validateCourseDraft` before writing.
  */
 export async function seedDevelopmentCourses(database, config) {
   if (config.NODE_ENV !== 'development') {
     throw new Error('Default Course seeding requires development mode');
   }
 
-  const starterCourses = [
-    {
-      slug: 'typing-basics',
-      versionLabel: 'v1.0',
-      title: 'Typing Basics: Home Row & Rhythm',
-      description: 'Build reliable muscle memory on the home row before expanding to upper and lower rows.',
-      level: 'beginner',
-      topic: 'foundations',
-      estimatedHours: 3,
-      keyFocus: 'Home row anchors and core letter reach',
-      tags: ['typing-basics', 'home-row', 'drills'],
-      prerequisites: ['English QWERTY keyboard'],
-      objectives: ['Type home-row and core letter keys accurately without looking at the keyboard'],
-      units: [
-        {
-          id: 'tb-unit-1',
-          unitIndex: 0,
-          title: 'Home Row Anchors',
-          description: 'Master index and middle finger placement',
-          lessonCount: 2,
-          lessons: [
-            {
-              id: 'tb-lesson-1',
-              lessonIndex: 0,
-              title: 'Index Finger Anchors (F and J)',
-              type: 'lesson',
-              keysIntroduced: ['f', 'j', 'd', 'k'],
-            },
-            {
-              id: 'tb-lesson-2',
-              lessonIndex: 1,
-              title: 'Full Home Row Flow',
-              type: 'practice',
-              keysIntroduced: ['a', 's', 'd', 'f', 'j', 'k', 'l', ';'],
-            },
-          ],
-        },
-        {
-          id: 'tb-unit-2',
-          unitIndex: 1,
-          title: 'Top & Bottom Row Reach',
-          description: 'Expand smoothly from home row to common vowels and consonants',
-          lessonCount: 2,
-          lessons: [
-            {
-              id: 'tb-lesson-3',
-              lessonIndex: 0,
-              title: 'Top Row Vowels (E, I, O, U)',
-              type: 'lesson',
-              keysIntroduced: ['e', 'i', 'o', 'u', 'r', 't'],
-            },
-            {
-              id: 'tb-lesson-4',
-              lessonIndex: 1,
-              title: 'Foundations Checkpoint',
-              type: 'checkpoint',
-              keysIntroduced: [],
-            },
-          ],
-        },
-      ],
-    },
-    {
-      slug: 'speed-builders',
-      versionLabel: 'v1.0',
-      title: 'Speed Builders: Cadence & Digraphs',
-      description: 'Reduce hesitation on frequent English letter pairs and sustain higher WPM with clean accuracy.',
-      level: 'intermediate',
-      topic: 'speed',
-      estimatedHours: 4,
-      keyFocus: 'High-frequency bigrams and steady cadence',
-      tags: ['speed', 'rhythm', 'accuracy'],
-      prerequisites: ['Typing Basics or full alphabet familiarity'],
-      objectives: ['Sustain smooth keystroke intervals across common English words'],
-      units: [
-        {
-          id: 'sb-unit-1',
-          unitIndex: 0,
-          title: 'Common Digraphs',
-          description: 'Smooth transitions on frequent letter pairs',
-          lessonCount: 2,
-          lessons: [
-            {
-              id: 'sb-lesson-1',
-              lessonIndex: 0,
-              title: 'Alternating Hand Rhythm',
-              type: 'practice',
-              keysIntroduced: [],
-            },
-            {
-              id: 'sb-lesson-2',
-              lessonIndex: 1,
-              title: 'High-Frequency Word Bursts',
-              type: 'practice',
-              keysIntroduced: [],
-            },
-          ],
-        },
-        {
-          id: 'sb-unit-2',
-          unitIndex: 1,
-          title: 'Sustained Pace',
-          description: 'Hold accuracy under longer passages',
-          lessonCount: 2,
-          lessons: [
-            {
-              id: 'sb-lesson-3',
-              lessonIndex: 0,
-              title: 'Endurance Drill',
-              type: 'review',
-              keysIntroduced: [],
-            },
-            {
-              id: 'sb-lesson-4',
-              lessonIndex: 1,
-              title: 'Speed Checkpoint',
-              type: 'checkpoint',
-              keysIntroduced: [],
-            },
-          ],
-        },
-      ],
-    },
-    {
-      slug: 'numbers-and-symbols',
-      versionLabel: 'v1.0',
-      title: 'Numbers & Everyday Punctuation',
-      description: 'Practice digits, commas, periods, and everyday punctuation without breaking typing flow.',
-      level: 'intermediate',
-      topic: 'numbers_symbols',
-      estimatedHours: 3.5,
-      keyFocus: 'Punctuation and number-row accuracy',
-      tags: ['numbers', 'symbols', 'punctuation'],
-      prerequisites: ['Core letter accuracy >= 92%'],
-      objectives: ['Type everyday punctuation and numeric sequences confidently'],
-      units: [
-        {
-          id: 'ns-unit-1',
-          unitIndex: 0,
-          title: 'Everyday Punctuation',
-          description: 'Periods, commas, apostrophes, and semicolons',
-          lessonCount: 2,
-          lessons: [
-            {
-              id: 'ns-lesson-1',
-              lessonIndex: 0,
-              title: 'Commas, Periods, and Semicolons',
-              type: 'lesson',
-              keysIntroduced: ['.', ',', ';'],
-            },
-            {
-              id: 'ns-lesson-2',
-              lessonIndex: 1,
-              title: 'Sentence Punctuation Flow',
-              type: 'practice',
-              keysIntroduced: [],
-            },
-          ],
-        },
-        {
-          id: 'ns-unit-2',
-          unitIndex: 1,
-          title: 'Number Row Essentials',
-          description: 'Accurate top-row digit reach',
-          lessonCount: 1,
-          lessons: [
-            {
-              id: 'ns-lesson-3',
-              lessonIndex: 0,
-              title: 'Dates & Quantities Checkpoint',
-              type: 'checkpoint',
-              keysIntroduced: [],
-            },
-          ],
-        },
-      ],
-    },
-    {
-      slug: 'writing-stories',
-      versionLabel: 'v1.0',
-      title: 'Writing Stories: Natural Prose & Flow',
-      description: 'Practice typing cohesive short stories and narrative paragraphs at steady speed.',
-      level: 'advanced',
-      topic: 'code_prose',
-      estimatedHours: 5,
-      keyFocus: 'Multi-sentence narrative flow and rhythm',
-      tags: ['stories', 'creative-writing', 'prose'],
-      prerequisites: ['Typing Basics or equivalent letter mastery'],
-      objectives: ['Maintain >=95% accuracy across natural multi-sentence story passages'],
-      units: [
-        {
-          id: 'ws-unit-1',
-          unitIndex: 0,
-          title: 'Short Narrative Scenes',
-          description: 'Everyday scenes and short story openings',
-          lessonCount: 2,
-          lessons: [
-            {
-              id: 'ws-lesson-1',
-              lessonIndex: 0,
-              title: 'Setting the Scene',
-              type: 'practice',
-              keysIntroduced: [],
-            },
-            {
-              id: 'ws-lesson-2',
-              lessonIndex: 1,
-              title: 'Character & Dialogue Flow',
-              type: 'practice',
-              keysIntroduced: [],
-            },
-          ],
-        },
-        {
-          id: 'ws-unit-2',
-          unitIndex: 1,
-          title: 'Extended Storytelling',
-          description: 'Longer natural passages with varied vocabulary',
-          lessonCount: 2,
-          lessons: [
-            {
-              id: 'ws-lesson-3',
-              lessonIndex: 0,
-              title: 'Action & Pacing',
-              type: 'review',
-              keysIntroduced: [],
-            },
-            {
-              id: 'ws-lesson-4',
-              lessonIndex: 1,
-              title: 'Storyteller Checkpoint',
-              type: 'checkpoint',
-              keysIntroduced: [],
-            },
-          ],
-        },
-      ],
-    },
-  ];
-
   const content = await getValidatedContent();
   const reviewedResult = await importReviewedCourses(database, { content });
 
   let createdCount = reviewedResult.createdCount;
   let skippedCount = reviewedResult.skippedCount;
-  for (const item of starterCourses) {
+  let updatedCount = 0;
+
+  for (const item of STARTER_DEVELOPMENT_COURSES) {
+    const validation = validateCourseDraft(item, content);
+    if (!validation.valid) {
+      const messages = validation.issues
+        .filter((issue) => issue.severity === 'error')
+        .map((issue) => `${issue.code}: ${issue.message}`)
+        .join('; ');
+      throw new Error(`Starter course "${item.slug}" failed validation: ${messages}`);
+    }
+
     const course = await database.course.upsert({
       where: { slug: item.slug },
       update: {},
@@ -316,9 +414,19 @@ export async function seedDevelopmentCourses(database, config) {
       },
     });
 
-    // Preserve published snapshots and authored edits; seeds add missing starter versions only.
     if (existingVersion) {
-      skippedCount += 1;
+      // Repair legacy incomplete v1.0 starter snapshots while preserving valid/edited versions.
+      if (needsStarterCurriculumRepair(existingVersion)) {
+        await database.courseVersion.update({
+          where: { id: existingVersion.id },
+          data: {
+            units: item.units,
+          },
+        });
+        updatedCount += 1;
+      } else {
+        skippedCount += 1;
+      }
       continue;
     }
 
@@ -343,7 +451,7 @@ export async function seedDevelopmentCourses(database, config) {
     createdCount += 1;
   }
 
-  return { createdCount, skippedCount, updatedCount: 0 };
+  return { createdCount, skippedCount, updatedCount };
 }
 
 /**
@@ -629,8 +737,10 @@ async function main() {
         : `Kept existing account unchanged: ${developmentAdmin.email}`);
 
       await seedDevelopmentCatalogData(database, config);
-      const { createdCount, skippedCount } = await seedDevelopmentCourses(database, config);
-      console.log(`Starter development courses ready (${createdCount} created, ${skippedCount} preserved unchanged).`);
+      const { createdCount, skippedCount, updatedCount } = await seedDevelopmentCourses(database, config);
+      console.log(
+        `Starter development courses ready (${createdCount} created, ${updatedCount} repaired, ${skippedCount} preserved unchanged).`,
+      );
 
       const studentResult = await seedDevelopmentStudentAndActivity(database, config);
       console.log(studentResult.created

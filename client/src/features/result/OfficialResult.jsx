@@ -108,6 +108,30 @@ export function OfficialResult({
         </div>
       </div>
 
+      {/* Course Lesson Progression Feedback */}
+      {result.courseEffect && (
+        <div
+          role="status"
+          className={`mb-7 rounded-card border p-4 text-[14px] leading-[22px] ${
+            result.courseEffect.lessonCompleted
+              ? 'border-success-accent/40 bg-success-soft text-success-text'
+              : 'border-warning-accent/40 bg-warning-soft text-warning-text'
+          }`}
+        >
+          <p className="font-bold">
+            {result.courseEffect.courseCompleted
+              ? t('courses.statusCompleted')
+              : result.courseEffect.lessonCompleted
+                ? t('courses.lessonPassedTitle') || 'Lesson completed — next lesson unlocked.'
+                : t('courses.lessonNotPassedTitle') || 'Lesson not yet passed — meet the required accuracy and speed to unlock the next lesson.'}
+          </p>
+          <p className="mt-1 text-[13px] opacity-90">
+            {result.courseEffect.completedLessonsCount} / {result.courseEffect.totalLessonsCount}{' '}
+            {t('courses.lessonsCompletedLabel')} ({result.courseEffect.progressPercent}%)
+          </p>
+        </div>
+      )}
+
       {/* Explanatory Context Note for Metrics */}
       <div className="border border-border-subtle rounded-card shadow-card [transition:translate_var(--motion-fast),_box-shadow_var(--motion-fast),_border-color_var(--motion-fast)] bg-subtle mb-7 py-4 px-5 text-[13px] leading-[20px] text-muted">
         <p>

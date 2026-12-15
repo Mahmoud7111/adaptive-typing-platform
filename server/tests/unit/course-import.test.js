@@ -24,7 +24,13 @@ import {
 } from '../../src/modules/courses/service.js';
 import {
   evaluateAuditableExemption,
+  resolveLessonAlphabet,
 } from '../../src/modules/courses/progress.js';
+import { validateCourseDraft } from '../../src/modules/courses/validator.js';
+import {
+  STARTER_DEVELOPMENT_COURSES,
+  seedDevelopmentCourses,
+} from '../../prisma/seed.js';
 
 function createImportStubDb() {
   const coursesBySlug = new Map();
@@ -259,4 +265,172 @@ test('BE-15 reviewed courses demonstrate shared skill transfer with separate pro
   });
   assert.equal(novicePath.nextAction.lessonId, 'ftt-l1');
   assert.equal(novicePath.placementExemptionsCount, 0);
+});
+
+test('Development starter courses pass BE-12 validation, alphabet resolution, and sequential unlock rules', async () => {
+  const { bundle, errors: bundleErrors } = await loadContentBundle();
+  assert.deepEqual(bundleErrors, []);
+  assert.ok(STARTER_DEVELOPMENT_COURSES.length >= 4);
+
+  for (const starter of STARTER_DEVELOPMENT_COURSES) {
+    const validation = validateCourseDraft(starter, bundle);
+    assert.equal(
+      validation.valid,
+      true,
+      `Starter course "${starter.slug}" failed validation: ${JSON.stringify(validation.issues)}`,
+    );
+    assert.deepEqual(
+      validation.issues,
+      [],
+      `Starter course "${starter.slug}" reported warnings/issues: ${JSON.stringify(validation.issues)}`,
+    );
+
+    const flatLessons = starter.units.flatMap((unit) => unit.lessons);
+    assert.ok(flatLessons.length >= 3, `Expected at least 3 lessons in ${starter.slug}`);
+
+    for (let index = 0; index < flatLessons.length; index += 1) {
+      const lesson = flatLessons[index];
+      const alphabet = resolveLessonAlphabet(lesson, starter);
+      const nonSpace = alphabet.filter((ch) => ch !== ' ');
+      assert.ok(
+        nonSpace.length >= 4,
+        `Expected >= 4 non-space keys for ${starter.slug}/${lesson.id}, got ${JSON.stringify(alphabet)}`,
+      );
+      assert.ok(lesson.completionCriteria, `Expected completionCriteria on ${starter.slug}/${lesson.id}`);
+      assert.ok(Array.isArray(lesson.allowedModes) && lesson.allowedModes.length > 0);
+      if (index === 0) {
+        assert.deepEqual(lesson.prerequisites, []);
+      } else {
+        assert.deepEqual(lesson.prerequisites, [flatLessons[index - 1].id]);
+      }
+    }
+
+    // Verify lesson 1 starts unlocked and lesson 2 unlocks immediately after lesson 1 completes.
+    const version = {
+      id: randomUUID(),
+      courseId: randomUUID(),
+      versionLabel: starter.versionLabel,
+      title: starter.title,
+      description: starter.description,
+      level: starter.level,
+      topic: starter.topic,
+      status: 'published',
+      units: starter.units,
+    };
+    const initialPath = buildEnrollmentPath({
+      course: { id: version.courseId, slug: starter.slug },
+      version,
+      enrollment: {
+        id: randomUUID(),
+        courseId: version.courseId,
+        courseVersionId: version.id,
+        status: 'active',
+        completedLessonIds: [],
+        completedAt: null,
+      },
+    });
+    assert.equal(initialPath.nextAction.lessonId, flatLessons[0].id);
+
+    const afterFirstPath = buildEnrollmentPath({
+      course: { id: version.courseId, slug: starter.slug },
+      version,
+      enrollment: {
+        id: randomUUID(),
+        courseId: version.courseId,
+        courseVersionId: version.id,
+        status: 'active',
+        completedLessonIds: [flatLessons[0].id],
+        completedAt: null,
+      },
+    });
+    assert.equal(afterFirstPath.nextAction.lessonId, flatLessons[1].id);
+  }
+});
+
+test('seedDevelopmentCourses repairs legacy incomplete v1.0 starter snapshots and stays idempotent afterwards', async () => {
+  const coursesBySlug = new Map();
+  const versionsByKey = new Map();
+  const versionsById = new Map();
+  let updateCalls = 0;
+
+  const stubDb = {
+    course: {
+      upsert: async ({ where, create }) => {
+        if (!coursesBySlug.has(where.slug)) {
+          coursesBySlug.set(where.slug, {
+            id: randomUUID(),
+            slug: create.slug,
+            createdAt: new Date('2026-12-01T00:00:00.000Z'),
+          });
+        }
+        return structuredClone(coursesBySlug.get(where.slug));
+      },
+    },
+    courseVersion: {
+      findUnique: async ({ where }) => {
+        const key = `${where.courseId_versionLabel.courseId}:${where.courseId_versionLabel.versionLabel}`;
+        const found = versionsByKey.get(key);
+        return found ? structuredClone(found) : null;
+      },
+      create: async ({ data }) => {
+        const key = `${data.courseId}:${data.versionLabel}`;
+        const created = { id: randomUUID(), revision: 1, ...structuredClone(data) };
+        versionsByKey.set(key, created);
+        versionsById.set(created.id, created);
+        return structuredClone(created);
+      },
+      update: async ({ where, data }) => {
+        updateCalls += 1;
+        const current = versionsById.get(where.id);
+        const updated = { ...current, ...structuredClone(data) };
+        versionsById.set(where.id, updated);
+        versionsByKey.set(`${updated.courseId}:${updated.versionLabel}`, updated);
+        return structuredClone(updated);
+      },
+    },
+  };
+
+  // Pre-seed a legacy broken typing-basics v1.0 version lacking completionCriteria/allowedModes.
+  const legacyCourse = await stubDb.course.upsert({
+    where: { slug: 'typing-basics' },
+    update: {},
+    create: { slug: 'typing-basics' },
+  });
+  await stubDb.courseVersion.create({
+    data: {
+      courseId: legacyCourse.id,
+      versionLabel: 'v1.0',
+      title: 'Typing Basics: Home Row & Rhythm',
+      description: 'Legacy',
+      level: 'beginner',
+      topic: 'foundations',
+      status: 'published',
+      estimatedHours: 3,
+      keyFocus: 'Home row',
+      tags: ['typing-basics'],
+      prerequisites: ['English QWERTY keyboard'],
+      objectives: ['Home row'],
+      units: [
+        {
+          id: 'tb-unit-1',
+          unitIndex: 0,
+          title: 'Home Row Anchors',
+          lessonCount: 1,
+          lessons: [{ id: 'tb-lesson-1', lessonIndex: 0, title: 'Legacy', type: 'lesson', keysIntroduced: [] }],
+        },
+      ],
+      publishedAt: new Date(),
+    },
+  });
+
+  const firstRun = await seedDevelopmentCourses(stubDb, { NODE_ENV: 'development' });
+  assert.equal(firstRun.updatedCount, 1);
+  assert.equal(updateCalls, 1);
+  assert.ok(firstRun.createdCount >= 5);
+
+  // Second run must be completely idempotent (0 created, 0 updated).
+  const secondRun = await seedDevelopmentCourses(stubDb, { NODE_ENV: 'development' });
+  assert.equal(secondRun.createdCount, 0);
+  assert.equal(secondRun.updatedCount, 0);
+  assert.equal(updateCalls, 1);
 });

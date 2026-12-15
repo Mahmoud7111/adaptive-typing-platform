@@ -53,12 +53,18 @@ export function useTypingSession() {
             queryKeys.progress,
             queryKeys.gamification,
             queryKeys.sessions,
+            queryKeys.myCourses,
           ]) {
             // A refresh failure cannot erase an officially committed result.
             void queryClient
               .invalidateQueries({ queryKey: factory(ownerId) })
               .catch(() => {});
           }
+          // Invalidate every owned course path so unlocked lessons and completion
+          // percentages refresh immediately when returning to the course view.
+          void queryClient
+            .invalidateQueries({ queryKey: ['owner', ownerId, 'course-path'] })
+            .catch(() => {});
         },
       }),
     [ownerId, csrfToken, queryClient, recordSessionRewards],

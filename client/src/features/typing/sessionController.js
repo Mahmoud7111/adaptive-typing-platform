@@ -105,6 +105,9 @@ export function createSessionController({
       seenRewards.add(reward.id);
     }
     frozenPayload = null;
+    // Once a result is officially committed on the server, clear the reload pointer
+    // so starting the next lesson never recovers this already-finished attempt.
+    forget();
     publish({
       result,
       status: 'completed',
@@ -153,13 +156,20 @@ export function createSessionController({
     return true;
   }
 
-  /** Start one server assignment via an explicit API caller, reusing active attempts. */
+  /** Start one server assignment via an explicit API caller, reusing in-progress attempts. */
   async function startAssignment(requestAssignment) {
     if (!active || busy) {
       return false;
     }
-    if (state.assignment || state.result) {
+    const isTerminal =
+      Boolean(state.result) ||
+      ['completed', 'abandoned', 'expired'].includes(state.status);
+    if (state.assignment && !isTerminal) {
       return true;
+    }
+    if (isTerminal) {
+      forget();
+      publish(initialState());
     }
     if (readPointer(storage, ownerId)) {
       return controller.recover();
@@ -326,7 +336,17 @@ export function createSessionController({
     },
     /** Request a new assignment only after explicit replacement succeeds. */
     async restart() {
-      return (await controller.abandon()) ? controller.startPractice() : false;
+      // Preserve course-lesson context across restarts so retrying a lesson
+      // still updates that enrollment's progress upon completion.
+      const enrollmentId = state.assignment?.rules?.enrollmentId;
+      const lessonId = state.assignment?.rules?.lessonId;
+      if (!(await controller.abandon())) {
+        return false;
+      }
+      if (enrollmentId && lessonId) {
+        return controller.startCourse({ enrollmentId, lessonId });
+      }
+      return controller.startPractice();
     },
     /** Clear on logout/dismissal; invalidate every outstanding operation. */
     clear() {

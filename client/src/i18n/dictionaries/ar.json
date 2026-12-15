@@ -894,6 +894,8 @@
     "completed": "مكتملة",
     "allCoursesTab": "جميع الدورات",
     "lessonsCompletedLabel": "دروس مكتملة",
+    "lessonPassedTitle": "اكتمل الدرس — تم فتح الدرس التالي.",
+    "lessonNotPassedTitle": "لم يجتز الدرس بعد — حقق الدقة والسرعة المطلوبتين لفتح الدرس التالي.",
     "nextUp": "الدرس التالي",
     "reviewCourseAction": "مراجعة الدورة",
     "detailsAction": "التفاصيل",
