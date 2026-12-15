@@ -95,7 +95,6 @@ export function RewardNotifications() {
           return (
             <li
               key={event.id}
-              role="status"
               className={[
                 'pointer-events-auto flex items-center justify-between gap-3 rounded-card border border-reward-accent/40 bg-surface px-3.5 py-2.5 text-sm text-ink shadow-card',
                 reducedMotion
@@ -103,7 +102,10 @@ export function RewardNotifications() {
                   : 'transition-opacity duration-200 motion-reduce:transition-none',
               ].join(' ')}
             >
-              <div className="flex min-w-0 items-center gap-2.5 font-semibold">
+              <div
+                role="status"
+                className="flex min-w-0 items-center gap-2.5 font-semibold"
+              >
                 <span
                   className={[
                     'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full',

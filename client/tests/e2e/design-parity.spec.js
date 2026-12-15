@@ -173,6 +173,13 @@ async function mockParityApi(
       const win = url.searchParams.get('window') || '7d';
       return route.fulfill({ json: buildAnalyticsFixture(win) });
     }
+    if (
+      path.startsWith('/courses') ||
+      path === '/users/me/enrollments' ||
+      path.startsWith('/enrollments/')
+    ) {
+      return route.abort('connectionrefused');
+    }
     return route.fulfill({
       status: 404,
       json: { error: { code: 'NOT_FOUND' } },
@@ -458,7 +465,7 @@ test('FE-26 [06 Active typing & 07 Official result] reference 1440px/1024px toke
   await input.press('b');
 
   await expect(
-    page.getByText('Official performance metrics saved by the server.'),
+    page.getByText('These performance metrics were scored and saved by the server.'),
   ).toBeVisible();
   // Null rawAccuracy must render unavailable copy rather than 0%.
   await expect(

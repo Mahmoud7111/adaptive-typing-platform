@@ -50,7 +50,7 @@ export const enrollCourseRequestSchema = z.object({
 });
 
 /** Placement diagnostic outcome and provenance schemas (SYS-16, SYS-60) */
-export const placementStatusSchema = z.enum(['not_started', 'completed', 'skipped']);
+export const placementDecisionStatusSchema = z.enum(['not_started', 'completed', 'skipped']);
 export const placementStartingLevelSchema = z.enum(['beginner', 'intermediate', 'advanced']);
 
 export const placementExemptionRecordSchema = z.object({
@@ -61,7 +61,7 @@ export const placementExemptionRecordSchema = z.object({
 });
 
 export const placementDecisionSchema = z.object({
-  status: placementStatusSchema,
+  status: placementDecisionStatusSchema,
   decision: z.enum(['beginner_placed', 'exemptions_granted', 'skipped']),
   startingLevel: placementStartingLevelSchema,
   eligibleGroupIds: z.array(z.number().int()).default([]),

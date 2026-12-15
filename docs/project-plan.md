@@ -89,7 +89,6 @@ These areas have reserved paths or supporting concepts; comment-only files suppl
 
 - Student course catalog/detail/enrollment APIs and client hooks are now connected; course session progress and resumable lesson paths still need BE-11/13/14 completion.
 - Admin course authoring, preview, validation, publication, versioning and archival.
-- Admin course authoring, preview, validation, publication, versioning and archival.
 - Dev 4 review of the implemented course/enrollment contract and version uniqueness choice; lesson-progress schemas remain draft.
 - Placement, targeted entry checks, complete adaptive difficulty, pair statistics and spaced reviews.
 - LLM integration and compatible generation cache; validated fallback and reviewed starter content are implemented by BE-05.

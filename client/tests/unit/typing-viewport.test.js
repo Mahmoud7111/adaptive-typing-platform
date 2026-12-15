@@ -90,3 +90,18 @@ test('FE-30 English and Arabic typing dictionaries retain matching keys', () => 
     assert.ok(ar.typing[key].length > 0);
   }
 });
+
+test('SYS-54 English and Arabic UI dictionaries have complete leaf-key parity', () => {
+  const flattenKeys = (obj, prefix = '') =>
+    Object.entries(obj).flatMap(([key, value]) => {
+      const fullKey = prefix ? `${prefix}.${key}` : key;
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        return flattenKeys(value, fullKey);
+      }
+      return [fullKey];
+    });
+
+  const enKeys = flattenKeys(en).sort();
+  const arKeys = flattenKeys(ar).sort();
+  assert.deepEqual(arKeys, enKeys);
+});

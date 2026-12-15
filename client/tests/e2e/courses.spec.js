@@ -37,6 +37,14 @@ async function setupStudentSession(page, locale = 'en', theme = 'light') {
       });
     }
 
+    if (
+      path.startsWith('/courses') ||
+      path === '/users/me/enrollments' ||
+      path.startsWith('/enrollments/')
+    ) {
+      return route.abort('connectionrefused');
+    }
+
     return route.fulfill({
       status: 404,
       json: { error: { code: 'NOT_FOUND' } },

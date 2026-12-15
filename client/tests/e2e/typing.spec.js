@@ -52,7 +52,7 @@ test('practice renders input feedback and submits ordered events for an official
   await input.press('b');
 
   await expect(
-    page.getByText('Official performance metrics saved by the server.'),
+    page.getByText('These performance metrics were scored and saved by the server.'),
   ).toBeVisible();
   expect(flow.startBodies).toEqual([{ mode: 'practice' }]);
   expect(flow.submitBodies).toHaveLength(1);
@@ -124,7 +124,7 @@ test('practice pause and desktop resizing preserve focus and accepted events', a
   await input.press('b');
 
   await expect(
-    page.getByText('Official performance metrics saved by the server.'),
+    page.getByText('These performance metrics were scored and saved by the server.'),
   ).toBeVisible();
   const events = flow.submitBodies[0].events;
   expect(events.map((event) => event.type)).toEqual([
