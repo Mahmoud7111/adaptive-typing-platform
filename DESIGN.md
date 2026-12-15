@@ -9,13 +9,13 @@ The [SRS](docs/srs.md) owns behaviour. Use [architecture](docs/architecture.md) 
 - TypeFlow teaches English touch typing on a physical desktop QWERTY keyboard. Typing targets viewports at least 1024 CSS pixels wide; other pages adapt to narrow screens.
 - The interface supports English and Arabic. Translate website controls and system explanations, never assigned passages, keyboard letters, authored content or the curriculum. An Arabic interface does not enable Arabic typing lessons.
 - Every screen uses the Light/Dark token modes below. Desktop and mobile page variants share the same features and preferences; phone typing entry points show desktop guidance.
-- Student and Admin are the only account roles. Visitors can also browse public courses, try desktop guest practice, view their guest result, and access account and public certificate-verification pages.
+- Student and Admin are the only account roles. Visitors can also browse public courses, try desktop guest practice, view their guest result, and access account pages.
 - The core journey is assigned text → typing → server-scored official result → updated evidence → explained next activity.
 - Structured lessons, adaptive practice, spaced review, placement and tests share one typing experience with mode-specific controls.
 - Raw accuracy drives progression. Distinguish it from final accuracy and distinguish provisional metrics from official results.
 - Numerical scoring, mastery, adaptation and review rules stay in SRS sections 8–9. Do not invent thresholds or repeat them as a second configuration source.
-- Curriculum groups, target defaults/range, reward formulas/goal units, and certified-test policy remain TBD. Bind values to approved configuration later; label examples in Figma **Sample data / policy pending**.
-- Preserve required forum, certificates, preferences and administration. No teacher/class, Google sign-in, leaderboard, multiplayer, payment, lives/hearts or virtual-currency features belong in this brief.
+- Curriculum groups, target defaults/range, and reward formulas/goal units remain TBD. Bind values to approved configuration later; label examples in Figma **Sample data / policy pending**.
+- Preserve required forum, preferences and administration. No teacher/class, Google sign-in, leaderboard, multiplayer, payment, lives/hearts or virtual-currency features belong in this brief.
 
 ### 1.1 How to implement a screen
 
@@ -137,14 +137,14 @@ For Arabic interface text, align to logical start (right), use [Noto Sans Arabic
 | Selector | Globe + visible **Language / اللغة** label; choices **English** and **العربية** in their own names, with current choice marked. No country flags. |
 | Location | Public/student/admin header, mobile navigation and Profile → Appearance & language; available before login. |
 | Default/save | English (`en`) initially; explicit choice Arabic (`ar`). Guest local choice persists; signed-in account choice persists across devices and takes precedence at login. Locale is independent of timezone and theme. |
-| Translated UI | Navigation, forms, buttons, help, validation/status messages, chart labels, device guidance, system-authored learning explanations and certificate disclaimer. Stable translation keys/codes keep meanings equivalent. |
-| Content boundary | Assigned passages, authored lesson/content text, word lists, focus letters/pairs, keyboard legends and user/forum posts stay in their original language. No automatic translation or new content-language selector. Certificates/PDF content is not automatically translated; surround it with equivalent localized explanation. |
+| Translated UI | Navigation, forms, buttons, help, validation/status messages, chart labels, device guidance and system-authored learning explanations. Stable translation keys/codes keep meanings equivalent. |
+| Content boundary | Assigned passages, authored lesson/content text, word lists, focus letters/pairs, keyboard legends and user/forum posts stay in their original language. No automatic translation or new content-language selector. |
 | RTL shell | Arabic uses RTL reading order, right-aligned labels and navigation at inline-start (right). English is LTR. Mirror directional navigation arrows; do not mirror wordmarks, universal icons, charts' data chronology or physical keyboard geometry. |
 | English island | Passage/input, caret progression and QWERTY guide remain `lang="en"`, `dir="ltr"`, left aligned in either shell. Isolate key/pair chips, emails, codes and metric units to prevent bidirectional reordering. |
-| Data formatting | Localize ordinary UI dates consistently with the saved timezone; do not reassign streak days. Keep exercise/test metrics, durations and verification codes using Western digits and explicit units for consistency. Labels can be Arabic. |
+| Data formatting | Localize ordinary UI dates consistently with the saved timezone; do not reassign streak days. Keep exercise/test metrics and durations using Western digits and explicit units for consistency. Labels can be Arabic. |
 | Failure/loading | Keep current language/content visible while loading a dictionary. Missing messages fall back to English; show an English fallback annotation in prototype review and require complete translations before release. |
 
-Use HTML `lang`/`dir` semantics and logical layout properties in the eventual implementation, following [W3C direction guidance](https://www.w3.org/International/questions/qa-html-dir). Dynamic system explanations should use agreed reason codes/parameters and reviewed dictionaries, never an LLM translation of session text. Editing display locale must not alter generation language/specifications, persisted events, raw accuracy, mastery or certificates. A language update preserves the current assignment and input; focus loss follows the active mode rather than creating a special pause.
+Use HTML `lang`/`dir` semantics and logical layout properties in the eventual implementation, following [W3C direction guidance](https://www.w3.org/International/questions/qa-html-dir). Dynamic system explanations should use agreed reason codes/parameters and reviewed dictionaries, never an LLM translation of session text. Editing display locale must not alter generation language/specifications, persisted events, raw accuracy or mastery. A language update preserves the current assignment and input; focus loss follows the active mode rather than creating a special pause.
 
 Suggested control labels for the prototype (Arabic wording still needs native-language review): **Appearance / المظهر**, **Light / فاتح**, **Dark / داكن**, **System / النظام**, **Language / اللغة**. Add helper copy: “Changes the website interface. Typing exercises stay in English.” / “يغيّر لغة واجهة الموقع فقط. تبقى تمارين الكتابة باللغة الإنجليزية.”
 
@@ -199,14 +199,14 @@ Use open sections for page structure; a card groups one task or related evidence
 
 | Shell | Composition | Responsive behaviour |
 | --- | --- | --- |
-| Public | Wordmark, Log in/Get started, centred content, footer with verification link | Stack sections; keep account actions accessible |
+| Public | Wordmark, Log in/Get started, centred content, footer | Stack sections; keep account actions accessible |
 | Student | Inline-start navigation (left in English/right in Arabic), header, primary content, optional goal/review rail | At 1280px and above use content + rail. At 1024–1279px move rail below. Below 1024px use drawer + one column for non-typing pages. |
 | Study | Exit/mode/preferences top bar, progress, passage, keyboard guide | Centred 960px maximum; no dashboard rail. Below 1024px show desktop/physical-keyboard guidance and return action, not mobile typing. |
 | Admin | Role-labeled navigation, header, tables/editors | Drawer navigation, wrapped filters, labeled contained table scrolling where necessary |
 
-Student navigation: **Dashboard, Courses, Learning path, Practice, Review, Tests, Progress, Achievements, Certificates, Forum**. Courses groups the library and My courses; a selected course opens its own path. The general learning/keyboard view remains distinct from course completion. Profile/settings and logout are in the account menu. Review may show a real due count. Progress contains history; achievements contains XP/level, goals, streak and badges.
+Student navigation: **Dashboard, Courses, Learning path, Practice, Review, Tests, Progress, Achievements, Forum**. Courses groups the library and My courses; a selected course opens its own path. The general learning/keyboard view remains distinct from course completion. Profile/settings and logout are in the account menu. Review may show a real due count. Progress contains history; achievements contains XP/level, goals, streak and badges.
 
-Admin navigation: **Overview, Users, Courses, Content, Learning settings, Moderation, Certificates, Audit**. Courses contains draft authoring, version preview, validation, publication and archival. Content includes Word lists, Blocked words, Themes and Key groups. Admin tools use their own shell; a role label does not grant access to private student records.
+Admin navigation: **Overview, Users, Courses, Content, Learning settings, Moderation, Audit**. Courses contains draft authoring, version preview, validation, publication and archival. Content includes Word lists, Blocked words, Themes and Key groups. Admin tools use their own shell; a role label does not grant access to private student records.
 
 Narrow-screen menus have a labeled keyboard-accessible trigger. Charts resize and offer data alternatives; metric cards stack. Device guidance must not discard an already-active attempt: resizing/focus changes preserve the current mode's timing semantics.
 
@@ -224,7 +224,7 @@ Narrow-screen menus have a labeled keyboard-accessible trigger. Charts resize an
 - Header: compact TypeFlow wordmark, labeled menu trigger and account action. The drawer contains the full navigation, Appearance and Language choices, account/settings and logout. Mark the current page; opening/closing handles focus. RTL drawer opens from the right; LTR from the left. Avoid a crowded bottom bar with nine destinations.
 - Landing stacks copy/illustration/CTA; account fields and main actions fill available width. Dashboard places the practice journal immediately after the recommendation, followed by daily goal/review and streak. A practice CTA opens device guidance; account, progress and forum remain usable.
 - Path becomes a compact vertical list of group/activity cards with lock/review explanations. Keep physical key order unchanged if a map is shown; offer a readable key-state list when the full map would be too small.
-- Result/history metrics stack into two columns when readable, one at 320px or with large text. Forum preserves reply/report/accepted-answer actions, wrapping user text and long titles. Certificates stack status/details/actions with a readable unproctored label.
+- Result/history metrics stack into two columns when readable, one at 320px or with large text. Forum preserves reply/report/accepted-answer actions, wrapping user text and long titles.
 - Progress charts fit their container with fewer axis labels and a full data-table alternative. History/admin tables may become labeled record cards; genuinely two-dimensional data can scroll inside a labeled region, not the whole page. Required moderation/user/content/settings actions stay available.
 - Dialogs become near-full-width sheets or full-height panels with internal scrolling, visible close/cancel, safe-area padding and reachable actions above the software keyboard. Do not use hover-only controls.
 - Typing/placement/test launch shows “Continue on a desktop with a physical English QWERTY keyboard.” with Back to dashboard. Do not create a scored touch-keyboard session or crop a desktop stage into a phone frame. Screen width alone does not waive the desktop/physical-keyboard scope.
@@ -234,7 +234,7 @@ Narrow-screen menus have a labeled keyboard-accessible trigger. Charts resize an
 
 | Inventory | Desktop | Mobile phone |
 | --- | --- | --- |
-| Public/account, dashboard/path, progress/achievements, certificates, forum, profile and all admin pages | Full feature layout in Light/Dark and English/Arabic | Adapted functional layout in Light/Dark and English/Arabic |
+| Public/account, dashboard/path, progress/achievements, forum, profile and all admin pages | Full feature layout in Light/Dark and English/Arabic | Adapted functional layout in Light/Dark and English/Arabic |
 | Practice/review/placement/test setup | Full setup with device/mode rules | Summary and desktop guidance; no scored attempt launch |
 | Active typing and mode controls | Full stage at supported desktop sizes | Device guidance; an existing attempt retains mode timing/state on resize |
 | Saved results, errors and empty states | Full readable states | Reflowed readable states; no horizontal page overflow |
@@ -258,7 +258,7 @@ Use shared components and mode/locale/viewport properties for this matrix. Table
 
 Normal dashboard/admin surfaces use flat borders; use open sections and dividers for history and reporting rather than wrapping everything in a card. Raised lips are reserved for main learning actions/path nodes. Standard action height is 48px; compact controls retain at least a 44 × 44 CSS-pixel hit area, even when the visual is smaller. Keep adjacent touch targets at least 8px apart where practical. These are TypeFlow usability targets, not a claim about the minimum size of every accessibility standard. Focus ring 3px with 2px separation; no clipping by cards or sticky headers.
 
-The listed card/popover shadow colours describe Light mode. In Dark mode use minimal black shadow plus the semantic border/surface layers; retain the node lip's mode binding. Certificate PDFs keep their independent print-friendly styling; changing website appearance does not regenerate or invert them.
+The listed card/popover shadow colours describe Light mode. In Dark mode use minimal black shadow plus the semantic border/surface layers; retain the node lip's mode binding.
 
 ### 5.4 Motion
 
@@ -341,7 +341,7 @@ Node size is a visual value, not a learning parameter. Do not show percentage ma
 
 1. Dashboard shows one recommendation with focus keys/pairs and **Why this practice?**
 2. Start an assigned exercise with visible progress and supportive instructions, without reward distractions.
-3. Submit into scoring/saving; provisional performance cannot award XP/mastery/certificates.
+3. Submit into scoring/saving; provisional performance cannot award XP or mastery.
 4. Official result shows performance, applicable returned rewards and next recommendation.
 5. Updated path reflects saved evidence and due review. Completing an exercise may still require more practice.
 
@@ -358,7 +358,7 @@ Reason example: “You have less evidence for these keys. Practise them before m
 | Badges | Earned/unearned cards with names/criteria | Approved criteria; no duplicate award on recovery |
 | Mastery milestone | Keyboard/check illustration and newly available group | Returned mastery/unlock changes only |
 
-Reward persistence and accurate practice. A failed review can return a key to in-progress while later groups stay unlocked. Tests save history and qualifying rewards but do not alter curriculum/mastery. Placement has no XP/certificate celebration. No lives, currency, leaderboards or competition countdowns.
+Reward persistence and accurate practice. A failed review can return a key to in-progress while later groups stay unlocked. Tests save history and qualifying rewards but do not alter curriculum/mastery. Placement has no XP celebration. No lives, currency, leaderboards or competition countdowns.
 
 ### 6.4 Courses, entry and progress
 
@@ -372,7 +372,7 @@ Course paths reuse the learning components and the single typing experience. See
 | Later course entry | Explain compatible prior evidence; offer a targeted check when needed | Placement exemption is distinct from learned/mastered/completed work |
 | Course path | Units/lessons with locked, available, in-progress, completed or placement-exempt labels | Keep course lesson status separate from key mastery and due-review indicators |
 | Resume | Returned enrollment/lesson identity and the actual next action | With no agreed API, show a labelled review fixture; never guess a resume URL |
-| Completion | Confirmed course status and the next suitable learning action | Placement alone cannot complete a course; no automatic performance certificate |
+| Completion | Confirmed course status and the next suitable learning action | Placement alone cannot complete a course |
 | Admin authoring | Draft → preview → validation → publish; successor versions and archive effects | Preview data is labelled; preserve enrolled versions and explain validation errors before publication |
 
 Use a compact, readable vertical path by default; connectors represent actual prerequisites. Decorative zigzags must not obscure lesson order or tab order. Unknown progress says “Not available”; zero completed lessons is shown only when the server confirms it.
@@ -409,9 +409,8 @@ Use the existing Figma components as the starting point for shared implementatio
 | `Rewards/Goal` / `Rewards/Level` / `Rewards/Badge` | Policy-bound values and earned/unearned states |
 | `Data/Table` | Caption, filters/sort, pagination proposal, actions, empty/loading/error |
 | `Forum/Post` / `Forum/Thread` | Author/date, pin/accepted labels, reply/report, moderation placeholders |
-| `Certificate/Status` | Valid/revoked/unavailable icon/label; unproctored label |
 
-Save acknowledgements may use toasts; important errors/results need persistent inline content. Never rely solely on a toast for certificate status, typing rejection or deletion outcome.
+Save acknowledgements may use toasts; important errors/results need persistent inline content. Never rely solely on a toast for typing rejection or deletion outcome.
 
 ### 7.1 Component composition and state precedence
 
@@ -475,9 +474,9 @@ Next keyboard key: solid cobalt face, light legend and a named target in the liv
 | Recovered saved result | Existing official result; no repeated reward animation |
 | Rejected/conflicting/expired | Useful reason/recovery; ordinary typing mistakes are not rejection |
 | No validated content | Retry/return; never serve unvalidated text |
-| Test text exhausted early | Content failure/fresh attempt; no full-duration certificate claim |
+| Test text exhausted early | Content failure/fresh attempt; no full-duration test claim |
 
-Lesson/practice/review allow pause and auto-pause on focus loss. Placement/timed/certified do not pause. Certified tests show a pre-start countdown after text is ready; scored timing starts with the first insert. SRS section 8 remains authoritative.
+Lesson/practice/review allow pause and auto-pause on focus loss. Placement and timed tests do not pause. SRS section 8 remains authoritative.
 
 ## 9. Screen inventory and architecture alignment
 
@@ -495,7 +494,7 @@ Reference widths, heights and content below come from the current file. The long
 | [06 Active typing](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-7) | 1440 × 1024 | Study shell without student sidebar. Follow the caret in the exact passage; progress and provisional metrics stay quiet. F/J guide keys have tactile ridges. Pause, restart and reduced-pressure controls follow the active mode. |
 | [07 Official result](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-8) | 1440 × 1024 | Show official metrics together, then the marked passage, letter evidence and confirmed rewards. Connect the underlined missed character to its explanation. The navy next-drill panel names the focus keys, explains what the saved evidence supports, previews the sequence and offers Continue, View progress and Back to dashboard. |
 | [08 Progress](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-9) | 1440 × 1024 | Filters precede home-row key history. Connect the selected cobalt F to the evidence directly beneath it. Separate net-speed and raw-accuracy charts use ink lines; the history table gives exact values and a matching result link. |
-| [09 Admin overview](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-10) | 1440 × 1024 | Keep admin navigation, reporting period and denominators explicit. Activity chart and recent activity occupy the main column. The attention rail distinguishes course validation, forum reports and PDF retries with separate icons and text. |
+| [09 Admin overview](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-10) | 1440 × 1024 | Keep admin navigation, reporting period and denominators explicit. Activity chart and recent activity occupy the main column. The attention rail distinguishes course validation and forum reports with separate icons and text. |
 | [10 Mobile dashboard](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-11) | 390 × 844 | 390 × 844 reference. Use the mobile header and 16px gutters. Show the focus pair, compact drill excerpt, route illustration, course link and desktop-device guidance first. Put the journal directly below, then daily goal/review and streak. Latest matching entry links to the result. Allow vertical scrolling. |
 
 ### Linked journeys and screen treatments
@@ -518,7 +517,7 @@ These are **screen labels, not agreed browser URLs or new API endpoints**. Use a
 
 | Screen / module | Content and primary action | Requirements/boundaries |
 | --- | --- | --- |
-| Landing / public | “Find F without looking.”; Start learning/Log in; annotated exercise and illustrated course map; certificate explanation | Guest entry; no invented efficacy claims/testimonials |
+| Landing / public | “Find F without looking.”; Start learning/Log in; annotated exercise and illustrated course map | Guest entry; no invented efficacy claims/testimonials |
 | Register/login / auth | Full-height illustration and centered form on desktop, verification explanation, safe errors | SYS-1–8; email/password; no role picker/Google button |
 | Verify/resend / auth | Needed/success/expired/used states, actual resend guidance | SYS-3; login blocked until verified |
 | Forgot/reset / auth | Generic acknowledgement, invalid/expired/used token, return to login | SYS-5, SYS-48; no enumeration |
@@ -532,23 +531,20 @@ These are **screen labels, not agreed browser URLs or new API endpoints**. Use a
 | Review / review | Due keys/rationale, Start; no-due return to practice | SYS-21; preserve later unlocks |
 | Typing / typing | Section 8 study shell | One mode-driven lifecycle |
 | Result / result | Four metrics, evidence, applicable rewards, next activity, Continue | SYS-30–35, SYS-46; official before reward updates |
-| Tests / tests | Timed/certified tabs, rules, timed 1/3/5-minute choices, Start | SYS-36–38; certified policy loaded, not invented |
+| Tests / tests | Timed test rules, 1/3/5-minute choices, Start | SYS-36 |
 | Progress/history / progress | Mode/difficulty/date filters, trends, heatmap, session table/detail | SYS-33; comparable data, unknown evidence, no raw logs |
 | Achievements / gamification | XP/level, goal, streak, badges | SYS-34–35; configuration-bound criteria |
-| My certificates / certificates | Issued/revoked list, detail/PDF/verification link | SYS-37–38; PDF retry does not erase issuance |
-| Public verification / certificates | Code lookup/link, status/public fields, unproctored explanation | SYS-38; consented name, issue date, duration, metrics, code/status only |
 | Forum list/thread/compose / forum | Threads/replies, accepted answer, report; list/search proposal | SYS-39–40; student access; guest reading TBD |
-| Profile/preferences / profile | Name/timezone/target/goal/accessibility, Appearance & language, deletion | SYS-9, SYS-48, SYS-53–56; saved presentation settings, future-session target, separate public-name consent |
+| Profile/preferences / profile | Name/timezone/target/goal/accessibility, Appearance & language, deletion | SYS-9, SYS-48, SYS-53–56; saved presentation settings, future-session target |
 | Admin overview / admin + analytics | Windowed usage, comparable performance, problem keys, validation/fallback rates | SYS-44; periods/denominators, no invented measurements |
 | Admin users / admin | Search/status, protected admin creation, deactivate/delete | SYS-6, SYS-41, SYS-45, SYS-48; last-admin protection |
 | Admin content / admin + generation | Lists/blocked words/themes/groups, prerequisites, validation preview/activation | SYS-25, SYS-42, SYS-51; feasible fallback checks |
 | Admin courses / admin + courses | Draft metadata, units/lessons/prerequisites, preview, validate, publish/version/archive | SYS-57–64; explicit version effects, audit and server validation |
 | Admin learning settings / settings | Current version, validated changes, save/activate | SYS-43; future sessions, not retroactive |
 | Admin moderation / forum + admin | Reports/context, pin/hide/delete | SYS-40, SYS-45; hidden/deleted content excluded from ordinary views |
-| Admin certificates / certificates + admin | Search/status/revoke confirmation | SYS-38, SYS-45; privacy-safe |
 | Admin audit / admin | Actor/action/target/time/minimal summary | SYS-45; protected, no logs/secrets |
 
-Deletion views explain personal history, authored text and certificate identity/PDF removal before confirmation. Anonymous structural forum placeholders retain reply structure without deleted content. Revoked/unavailable certificate views cannot restore erased identity.
+Deletion views explain personal history and authored text removal before confirmation. Anonymous structural forum placeholders retain reply structure without deleted content.
 
 ### 9.1 Anchor screen implementation
 
@@ -556,7 +552,7 @@ Deletion views explain personal history, authored text and certificate identity/
 
 **Typing, 1440 × 1024 and 1024 × 768:** 960px centred study shell; compact header, activity/reason, progress, mode-bound passage surface, provisional metrics, guide and controls. Fit active passage/essential controls at minimum desktop; secondary help may scroll. Include both themes, Arabic shell with unchanged English passage, large-text, reduced-pressure, paused, timed and save-retry variants. Its phone counterpart is device guidance.
 
-**Official result, 1440 × 1024:** mode-specific completion heading + **Official result**. Metric row: Net WPM, Gross WPM, Raw accuracy, Final accuracy, each explicitly labeled. Follow with key/pair evidence, applicable rewards, next recommendation; Continue primary, View progress/Return secondary. Placement says “Placement estimate” with official saved measurements and provisional ability evidence; omit XP/certificates. Tests omit curriculum/mastery-change claims.
+**Official result, 1440 × 1024:** mode-specific completion heading + **Official result**. Metric row: Net WPM, Gross WPM, Raw accuracy, Final accuracy, each explicitly labeled. Follow with key/pair evidence, applicable rewards, next recommendation; Continue primary, View progress/Return secondary. Placement says “Placement estimate” with official saved measurements and provisional ability evidence; omit XP. Tests omit curriculum/mastery-change claims.
 
 Raw-accuracy help: “Counts every typing attempt, including corrected mistakes.” Final-accuracy help: “Accuracy of the text remaining when you finished.” Unknown shows “Not available”, never a perfect score. Low accuracy uses “Let's give these keys more practice”, not a failure banner for insufficient evidence.
 
@@ -623,15 +619,15 @@ The landing page follows one keystroke from fingertip to an explained drill. Imp
 | [Learning by touch / curved statement](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=70-479) | 518 | Centered statement and Explore the course link above outlined hands and key shapes. The broad arc at the bottom is the transition from navy into paper. |
 | [A learning path made of keys](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-408) | 659 | On paper, pair the folded map and course link with the contour-lined, winding course preview. Use the sculpted key states of the student path. |
 | [Progress you can understand](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-506) | 619 | Stay on paper. Pair “A history for every key.” with the selected F, a legible practice-history excerpt and a sample speed chart. |
-| [Questions before you start](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-536) | 532 | Compact, readable device, placement, language and certificate answers on the same paper field. |
+| [Questions before you start](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-536) | 532 | Compact, readable device, placement and language answers on the same paper field. |
 | [Start your learning](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-557) | 516 | Return to navy. Center the F/J invitation and account actions over a frieze of outlined hands lifting individual keys. |
-| [Footer / product and navigation](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-565) | 355 | Paper footer with brand, section links, account and certificate verification, Appearance and language. Only link to real destinations. |
+| [Footer / product and navigation](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-565) | 355 | Paper footer with brand, section links, account links, Appearance and language. Only link to real destinations. |
 
 On narrow pages, scale the illustration independently of the heading. Stack evidence copy and exercise sheet, preserve target/typed labels and underline, and keep controls reachable. Reflow wide dashboard/chart previews as contained illustrations. Adapt the 50/50 auth layout to a single readable form with reduced illustration at narrow widths. English keystrokes and keyboard geometry remain LTR in either interface language. Use the mobile landing, registration, dashboard and guest references for these layouts. Verify other widths in the browser.
 
-**Navigation boundary:** anonymous Start learning follows the agreed registration/onboarding flow; an authenticated Student gets Continue learning through the real owned destination; an Admin gets the appropriate admin destination. Pending identity must not display a fabricated student or guess their course resume target. Auth redirects, route registration and public certificate data stay with their feature owners; agree component props before changing shared header/auth/router files.
+**Navigation boundary:** anonymous Start learning follows the agreed registration/onboarding flow; an authenticated Student gets Continue learning through the real owned destination; an Admin gets the appropriate admin destination. Pending identity must not display a fabricated student or guess their course resume target. Auth redirects and route registration stay with their feature owners; agree component props before changing shared header/auth/router files.
 
-The proposed team split is landing design/implementation by the project owner, with Dev 1 retaining auth/navigation integration and Dev 5 coordinating the shared header/certificate verification. The [FE-24 plan](docs/project-plan.md) remains the allocation reference; this brief does not reassign its tasks or authorize implementation.
+The proposed team split is landing design/implementation by the project owner, with Dev 1 retaining auth/navigation integration and Dev 5 coordinating the shared header. The [FE-24 plan](docs/project-plan.md) remains the allocation reference; this brief does not reassign its tasks or authorize implementation.
 
 ## 10. Accessibility, copy and edge states
 
@@ -641,10 +637,9 @@ The proposed team split is landing design/implementation by the project owner, w
 - Real labels/headings/units/action names. Do not announce every glyph/live WPM assertively; announce important transitions/errors without flooding assistive technology.
 - Review zoom/reflow, large text, reduced motion/pressure and forced-colour behaviour. No clipped critical controls.
 - Check Light/Dark, English/Arabic, LTR/RTL and desktop/mobile together. Translation and preference failures preserve useful content, field values, privacy-safe messages and the active session.
-- Honest loading/empty states: preparing, saving, first use, no history/review/certificates/filter matches; offer useful next actions.
+- Honest loading/empty states: preparing, saving, first use, no history/review/filter matches; offer useful next actions.
 - Error recovery respects mode rules. Permission/session-expiry messages do not reveal another student's data.
 - Rate limits use server retry guidance; no invented cooldowns. Reset/resend acknowledgements do not expose email existence.
-- Always say **Unproctored TypeFlow performance certificate**. Explain public fields/display-name consent before issuance; no claim of verified identity/human input.
 - Keep service details out of learning flows. Valid curated/drill fallback is a normal exercise, with relevant content guidance.
 
 ### 10.1 Forms, data states and recovery

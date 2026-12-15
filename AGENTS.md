@@ -27,7 +27,7 @@ The SRS owns required behaviour. Draft API fields/design values and documented c
 - Preserve Student/Admin roles and English desktop QWERTY typing. Support required appearance, English/Arabic UI and mobile non-typing pages; keep English exercise content/keyboard LTR.
 - Keep scoring/adaptation pure, with explicit settings/time/randomness inputs. Server replay computes official metrics; raw accuracy gates progression.
 - Reuse shared Zod schemas/formulas and one session lifecycle across modes. Validate every text source, including fallback; do not introduce locked characters silently.
-- Save learning/rewards once atomically; make identical retries safe and concurrent updates lossless. Keep network/PDF work outside database transactions.
+- Save learning/rewards once atomically; make identical retries safe and concurrent updates lossless. Keep network work outside database transactions.
 - Enforce server ownership, role, revocation and input checks. Never expose secrets or private logs; plausible browser logs are not proof of human typing.
 
 ## Code readability and comments

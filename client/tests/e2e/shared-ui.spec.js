@@ -224,11 +224,6 @@ test('public keyboard navigation reaches every destination and returns focus fro
   await expect(page.locator('#main-content')).toBeFocused();
   await page.getByRole('button', { name: 'Open navigation menu' }).focus();
   await page.keyboard.press('Enter');
-  await page.getByRole('dialog').getByRole('button', { name: 'Verify Certificate' }).focus();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/verify-certificate$/);
-  await expect(page.locator('#main-content')).toBeFocused();
-  await page.getByRole('button', { name: 'Open navigation menu' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Log In', exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -399,7 +394,7 @@ test('supporting pages and role denial retain 320px reflow', async ({ page, brow
   console.log(`FE-03 browser: Chrome ${browser.version()}`);
   await mockApi(page, { role: 'student' });
   await page.setViewportSize({ width: 320, height: 740 });
-  for (const path of ['/dashboard', '/forum', '/certificates', '/profile', '/admin']) {
+  for (const path of ['/dashboard', '/forum', '/profile', '/admin']) {
     await page.goto(path);
     await expect(page.locator('#main-content')).toBeVisible();
     await expectReflow(page);
@@ -421,7 +416,7 @@ test('profile dialog contains focus and restores its opener', async ({ page }) =
   await expect(deleteButton).toBeFocused();
 });
 
-test('achievement and certificate pages never present sample rewards as account data', async ({ page }) => {
+test('achievement page never presents sample rewards as account data', async ({ page }) => {
   await mockApi(page, { role: 'student' });
   await page.setViewportSize({ width: 320, height: 740 });
 
@@ -430,14 +425,6 @@ test('achievement and certificate pages never present sample rewards as account 
   await expect(page.getByText('120 XP', { exact: true })).toBeVisible();
   await expect(page.getByRole('status')).toContainText('Badges and their award criteria are not available yet.');
   await expect(page.getByText('First Touch')).toHaveCount(0);
-  await expectReflow(page);
-
-  await page.goto('/certificates');
-  await expect(page.getByRole('heading', { name: 'My certificates' })).toBeVisible();
-  await expect(page.getByRole('status')).toContainText('Certificate listing and downloads are not connected yet.');
-  await expect(page.getByText('TF-2026-X98B')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Verify a certificate' }).click();
-  await expect(page).toHaveURL(/\/verify-certificate$/);
   await expectReflow(page);
 });
 
@@ -533,8 +520,6 @@ for (const locale of ['en', 'ar']) {
       await main.locator('.landing-closing').getByRole('button').last().click();
       await expect(page).toHaveURL(/\/login$/);
       await page.keyboard.press('Escape');
-      await main.locator('footer a[href="/verify-certificate"]').click();
-      await expect(page).toHaveURL(/\/verify-certificate$/);
     });
   }
 }

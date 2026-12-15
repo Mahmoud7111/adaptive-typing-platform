@@ -30,7 +30,7 @@ The class diagram is a design model, not a claim that every box is a JavaScript 
 
 ### 2.1 Prepare and issue an assignment
 
-This activity covers the start request from the browser through validated text generation and persistence. It includes the six SRS modes: placement, lesson, practice, review, timed and certified.
+This activity covers the start request from the browser through validated text generation and persistence. It includes the SRS modes: placement, lesson, practice, review and timed.
 
 ```mermaid
 flowchart TD
@@ -103,7 +103,7 @@ flowchart TD
     LoadCourse --> Prereq
     Prereq -- No --> Unmet([Return 409 PREREQUISITES_UNMET])
     Prereq -- Yes --> Focus
-    Resolve -- "practice, timed or certified" --> HasKeys
+    Resolve -- "practice or timed" --> HasKeys
     Focus --> HasKeys
     HasKeys -- No --> NoCurriculum([Return 503 CONTENT_NOT_READY])
     HasKeys -- Yes --> BuildSpec
@@ -220,7 +220,6 @@ flowchart TD
 | `practice` | Yes | Yes | Adaptive focus and difficulty; course progress may update when bound |
 | `review` | Yes | Yes | Uses due mastered keys and saves the next spaced-review date or resets a failed key |
 | `timed` | No | Yes | Fixed duration; scores events before the captured deadline |
-| `certified` | No | Yes | Fixed three-minute operational thresholds; certificate issuance is not implemented |
 
 ## 3. Sequence diagrams
 
@@ -280,7 +279,7 @@ sequenceDiagram
         else Due review keys exist
             Sessions->>Sessions: Build repeated-key review text
         end
-    else Practice, lesson, timed or certified
+    else Practice, lesson or timed
         alt No eligible unlocked keys
             Sessions-->>API: 503 CONTENT_NOT_READY
         else Eligible keys exist
@@ -430,7 +429,6 @@ sequenceDiagram
 - `updateKeyProgress` records evidence even when a session misses the gate, but mastery and group unlocks are only applied when the captured rules pass.
 - Rewards are deduplicated through `XpEvent` keys, and course progress uses the owned enrollment re-read under the same user lock.
 - The keystroke log is retained separately from the result and expires according to the captured retention policy.
-- Certificate issuance is not part of this flow. The implemented certificate route only verifies an existing certificate.
 
 ## 4. Class diagram
 
@@ -535,10 +533,6 @@ classDiagram
             +activateContent(actor, payload)
             +getSettings(actor)
             +activateSettings(actor, input)
-        }
-        class CertificateService {
-            <<service>>
-            +verify(rawCode)
         }
     }
 
@@ -729,7 +723,6 @@ classDiagram
     SettingsService --> PrismaClient : reads and writes versions
     GamificationService --> PrismaClient : writes rewards and activity
     AuthService --> PrismaClient : writes users and sessions
-    CertificateService --> PrismaClient : verifies public certificates
 
     SessionService ..> GenerationSpec : persists its effective form
     GenerationService ..> GenerationSpec : consumes
@@ -754,7 +747,6 @@ classDiagram
 | `GamificationService` | `server/src/modules/gamification/service.js` |
 | `SettingsService` | `server/src/modules/settings/service.js` |
 | `AdminService` | `server/src/modules/admin/service.js` |
-| `CertificateService` | `server/src/modules/certificates/service.js` |
 | `SpecBuilder` | `server/src/modules/adaptive/buildSpec.js` |
 | `Feasibility` | `server/src/modules/generation/feasibility.js` |
 | `FallbackGenerator` | `server/src/modules/generation/fallbackGenerator.js` |
@@ -795,8 +787,6 @@ erDiagram
     USER ||--o{ DAILY_ACTIVITY : records
     USER ||--o{ USER_BADGE : earns
     BADGE ||--o{ USER_BADGE : awarded_as
-    USER ||--o{ CERTIFICATE : owns
-    TYPING_SESSION |o--o| CERTIFICATE : proves
     USER ||--o{ XP_EVENT : receives
     USER |o--o{ ADMIN_AUDIT_LOG : performs
 
@@ -918,17 +908,6 @@ erDiagram
         datetime earnedAt
     }
 
-    CERTIFICATE {
-        uuid id PK
-        uuid userId FK
-        uuid sessionId FK, UK
-        string code UK
-        float netWpm
-        float accuracy
-        boolean isRevoked
-        datetime issuedAt
-    }
-
     XP_EVENT {
         uuid id PK
         uuid userId FK
@@ -957,7 +936,6 @@ erDiagram
 
 - `KEY_STAT.key` is a single-character column, not a foreign key to `KEY_GROUP`. Group membership is a logical convention encoded in the `KEY_GROUP.keys` character string (for example `asdfjkl`); no database constraint enforces that a stat key belongs to a group.
 - `XP_EVENT.sessionId` and `GenerationAttempt.sessionId` are correlation fields, not foreign keys. This preserves the reward ledger if a session row is removed or retained separately.
-- `CERTIFICATE.sessionId` is optional and unique. The implemented API verifies certificates but does not issue them.
 - `ADMIN_AUDIT_LOG.adminId` is optional because an audit entry survives deletion of the admin account.
 - `USER.pendingEmail` is nullable but unique; it stores a requested email change before confirmation.
 
@@ -1157,7 +1135,7 @@ erDiagram
 ## 7. Known limits of these models
 
 - The diagrams describe the implemented backend boundary. The browser currently wires the practice flow; non-practice mode presentation and full course UI remain frontend integration work.
-- Certificate issuance, certificate PDFs, forum runtime routes and the complete admin analytics surface are not modelled as implemented behaviour.
+- Forum runtime routes and the complete admin analytics surface are not modelled as implemented behaviour.
 - The activity and sequence diagrams show one representative start and submit path. Course authoring, admin content activation and account recovery have their own service flows and are intentionally outside this document.
 - The ERDs do not attempt to reproduce PostgreSQL indexes, defaults, `onDelete` actions or every `@db` native type. Those details remain in `schema.prisma` and the additive migrations.
 - Mermaid rendering can vary by viewer. The source blocks are the canonical diagram definitions; regenerate images from the Markdown rather than editing exported SVG files.

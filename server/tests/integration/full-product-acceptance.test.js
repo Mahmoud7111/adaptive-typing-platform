@@ -4,7 +4,7 @@
  * Verifies real API/database behavior across:
  * 1. Cross-user, role, CSRF, Origin, partial preference merge, logout & deactivation revocation.
  * 2. Concurrent multi-session result & reward persistence, identical retries, and conflict rejection.
- * 3. Certificate public verification privacy boundary (allowlisted fields only; revoked/missing 404).
+ * 3. LLM-outage fallback, immutable settings versioning, and forum deletion privacy.
  * 4. LLM-outage fallback validation, immutable SettingVersion activation (preserving active
  *    sessions), forum thread/reply handling, and cross-feature account deletion.
  */
@@ -308,31 +308,11 @@ test('BE-25 acceptance: concurrent result/reward updates, identical retries, and
     assert.equal(conflictRes.status, 409);
   }));
 
-test('BE-25 acceptance: certificate privacy, LLM-outage fallback, immutable settings versioning, and forum deletion', async () =>
-  withAcceptanceServer(async ({ database, baseUrl, prefix, createVerifiedUser, threadIds, createdSettingIds }) => {
+test('BE-25 acceptance: LLM-outage fallback, immutable settings versioning, and forum deletion', async () =>
+  withAcceptanceServer(async ({ database, baseUrl, createVerifiedUser, threadIds, createdSettingIds }) => {
     const admin = await createVerifiedUser({ role: 'ADMIN', label: 'ver-admin' });
     const author = await createVerifiedUser({ role: 'STUDENT', label: 'author' });
     const peer = await createVerifiedUser({ role: 'STUDENT', label: 'peer' });
-
-    // Certificate public verification exposes only allowlisted fields; revoked returns 404
-    const codeToken = prefix.replace(/[^a-zA-Z0-9]/g, '').slice(-8).toUpperCase();
-    const activeCode = `TF-2026-${codeToken}OK`;
-    const revokedCode = `TF-2026-${codeToken}NO`;
-    await database.certificate.createMany({
-      data: [
-        { userId: author.user.id, code: activeCode, netWpm: 54.5, accuracy: 98.2, isRevoked: false },
-        { userId: author.user.id, code: revokedCode, netWpm: 48.0, accuracy: 96.0, isRevoked: true },
-      ],
-    });
-
-    const activeVerify = await fetch(`${baseUrl}/api/v1/certificates/verify/${activeCode}`);
-    assert.equal(activeVerify.status, 200);
-    const activeCert = await activeVerify.json();
-    assert.deepEqual(Object.keys(activeCert).sort(), ['code', 'issueDate', 'name', 'netWpm', 'rawAccuracy']);
-    assert.equal(JSON.stringify(activeCert).includes(author.email), false);
-
-    assert.equal((await fetch(`${baseUrl}/api/v1/certificates/verify/${revokedCode}`)).status, 404);
-    assert.equal((await fetch(`${baseUrl}/api/v1/certificates/verify/CERT-UNKNOWN-000`)).status, 404);
 
     // LLM-outage fallback + immutable settings versioning
     const currentSettings = await (await fetch(`${baseUrl}/api/v1/admin/settings`, {
@@ -410,12 +390,11 @@ test('BE-25 acceptance: certificate privacy, LLM-outage fallback, immutable sett
     });
     assert.equal(deleteSelf.status, 200);
 
-    // Author session revoked & certificate no longer verifiable
+    // Author session revoked immediately
     assert.equal(
       (await fetch(`${baseUrl}/api/v1/auth/me`, { headers: { Cookie: author.cookie } })).status,
       401,
     );
-    assert.equal((await fetch(`${baseUrl}/api/v1/certificates/verify/${activeCode}`)).status, 404);
 
     // Shared thread retains anonymous structure and peer reply only
     const preserved = await database.forumThread.findUnique({

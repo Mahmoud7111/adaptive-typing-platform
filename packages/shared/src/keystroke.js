@@ -11,7 +11,7 @@ export const eventSchema = z.discriminatedUnion('type', [
       char: z.string().length(1).regex(/^[ -~]$/),
     })
     .strict(),
-  ...['backspace', 'pause', 'resume', 'focusLost'].map((type) =>
+  ...['backspace', 'pause', 'resume'].map((type) =>
     z
       .object({
         seq: z.number().int().nonnegative(),

@@ -24,7 +24,6 @@ import { DeviceGuidance } from '../components/layout/DeviceGuidance.jsx';
 import {
   LandingPage,
   AuthModal,
-  PublicCertificateVerification,
 } from '../features/auth/AuthPages.jsx';
 import { VerifyEmailPage } from '../features/auth/pages/VerifyEmailPage.jsx';
 import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage.jsx';
@@ -35,7 +34,6 @@ import { TypingSessionPage } from '../features/typing/pages/TypingSessionPage.js
 import { TestsView } from '../features/tests/TestsView.jsx';
 import { ProgressView } from '../features/progress/ProgressView.jsx';
 import { AchievementsView } from '../features/achievements/AchievementsView.jsx';
-import { CertificatesView } from '../features/certificates/CertificatesView.jsx';
 import { ForumView } from '../features/forum/ForumView.jsx';
 import { AdminView } from '../features/admin/AdminView.jsx';
 import { AdminCoursesPage } from '../features/admin/courses/pages/AdminCoursesPage.jsx';
@@ -65,7 +63,6 @@ const VIEW_PATHS = {
   tests: '/tests',
   progress: '/progress',
   achievements: '/achievements',
-  certificates: '/certificates',
   forum: '/forum',
   admin: '/admin',
   'admin-courses': '/admin/courses',
@@ -75,7 +72,6 @@ const VIEW_PATHS = {
   'my-courses': '/my-courses',
   myCourses: '/my-courses',
   typing: '/typing',
-  'verify-cert': '/verify-certificate',
   login: '/login',
   register: '/register',
 };
@@ -123,19 +119,6 @@ function LandingRoute() {
       <LandingPage
         onStartLearning={() => navigate(destination)}
         onLogin={() => navigate(status === 'authenticated' ? destination : '/login')}
-      />
-    </PublicLayout>
-  );
-}
-
-function CertificateVerificationRoute() {
-  const navigate = useNavigate();
-  const [params] = useSearchParams();
-  return (
-    <PublicLayout activeTab="verify-cert">
-      <PublicCertificateVerification
-        initialCode={params.get('code') || ''}
-        onBack={() => navigate('/')}
       />
     </PublicLayout>
   );
@@ -275,7 +258,6 @@ function AuthenticatedLayout({
     '/review',
     '/tests',
     '/achievements',
-    '/certificates',
     '/admin',
   ];
   const usesFixtureData = fixtureRoutes.includes(location.pathname);
@@ -539,14 +521,6 @@ function AppRoutes() {
       </Dialog>
       <Routes>
         <Route path="/" element={<LandingRoute />} />
-        <Route
-          path="/verify-certificate"
-          element={<CertificateVerificationRoute />}
-        />
-        <Route
-          path="/verify-cert"
-          element={<Navigate to="/verify-certificate" replace />}
-        />
         <Route path="/verify-email" element={<EmailVerificationRoute />} />
         <Route
           path="/forgot-password"
@@ -652,14 +626,6 @@ function AppRoutes() {
               />
               <Route path="/progress" element={<ProgressView />} />
               <Route path="/achievements" element={<AchievementsView />} />
-              <Route
-                path="/certificates"
-                element={
-                  <CertificatesView
-                    onVerifyClick={() => onNavigate('verify-cert')}
-                  />
-                }
-              />
               <Route path="/forum" element={<ForumView />} />
               <Route path="/courses" element={<CourseLibraryPage />} />
               <Route path="/courses/:courseId" element={<CourseDetailPage />} />

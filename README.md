@@ -54,7 +54,7 @@ npm run db:seed
 `db:up` starts PostgreSQL and Mailpit and waits for readiness. `db:migrate` applies committed migrations to local `typeflow_dev`. `db:seed` adds missing starter key groups, themes/words/badges, published starter courses, an immutable development policy, and verified local development accounts without replacing existing content or accounts:
 
 - **Local Admin:** `admin@typeflow.local` / `TypeFlow!` ([details](docs/development.md#local-development-admin))
-- **Demo Student:** `student@typeflow.local` / `TypeFlow!` (pre-seeded with starter key progress, sample sessions, certificate, badges, course enrollments, and forum thread)
+- **Demo Student:** `student@typeflow.local` / `TypeFlow!` (pre-seeded with starter key progress, sample sessions, badges, course enrollments, and forum thread)
 
 Fresh Docker volumes also create `typeflow_test`. Prisma migrations are the only schema setup path; existing data is preserved.
 

@@ -38,9 +38,6 @@ import {
   SESSION_MODE_POLICY_VERSION,
 } from '@typeflow/shared';
 
-const CERTIFIED_DURATION_MS = 3 * 60 * 1000;
-const CERTIFIED_MIN_NET_WPM = 30;
-const CERTIFIED_MIN_RAW_ACCURACY = 95;
 const TIMED_TEXT_MARGIN = 1.15;
 const MAX_SESSION_KEYSTROKES = 10_000;
 
@@ -301,12 +298,6 @@ export function createSessionService({
         };
       } else if (input.mode === 'timed') {
         durationMs = input.durationSeconds * 1000;
-      } else if (input.mode === 'certified') {
-        durationMs = CERTIFIED_DURATION_MS;
-        modeFields = {
-          certifiedMinNetWpm: CERTIFIED_MIN_NET_WPM,
-          certifiedMinRawAccuracy: CERTIFIED_MIN_RAW_ACCURACY,
-        };
       }
       if (input.mode !== 'placement' && !selectedKeys.length) {
         throw new HttpError(503, 'CONTENT_NOT_READY', 'No unlocked curriculum is available');
@@ -573,12 +564,9 @@ export function createSessionService({
         const reviewAssessment = session.mode === 'review'
           ? assessReviewSession(score.keyStats, rules.reviewKeys ?? [], rules)
           : null;
-        const passed = session.mode === 'certified'
-          ? score.metrics.netWpm >= rules.certifiedMinNetWpm
-            && score.metrics.rawAccuracy >= rules.certifiedMinRawAccuracy
-          : session.mode === 'review'
-            ? reviewAssessment?.passed ?? false
-            : score.metrics.rawAccuracy >= rules.accuracyGate;
+        const passed = session.mode === 'review'
+          ? reviewAssessment?.passed ?? false
+          : score.metrics.rawAccuracy >= rules.accuracyGate;
         const keyChanges = modePolicy.updatesLearning
           ? await updateKeyProgress(tx, userId, score.keyStats, { ...rules, passed }, instant)
           : session.mode === 'placement'
@@ -650,7 +638,6 @@ export function createSessionService({
             .sort((a, b) => b.errors - a.errors)
             .slice(0, 5),
           ...(courseEffect ? { courseEffect } : {}),
-          certificate: null,
         };
 
         await tx.typingSession.update({

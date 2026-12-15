@@ -31,7 +31,6 @@ export const startSessionSchema = z
     z.object({ mode: z.literal('lesson'), ...courseStartFields }).strict(),
     z.object({ mode: z.literal('review'), ...courseStartFields }).strict(),
     z.object({ mode: z.literal('timed'), durationSeconds: z.union([z.literal(60), z.literal(180), z.literal(300)]) }).strict(),
-    z.object({ mode: z.literal('certified') }).strict(),
   ])
   .refine(hasPairedCourseContext, 'enrollmentId and lessonId must be provided together')
   .or(z.object({}).strict().transform(() => ({ mode: 'practice' })));
@@ -72,13 +71,6 @@ export const sessionAssignmentSchema = z
     if (mode === 'timed' && ![60_000, 180_000, 300_000].includes(rules.durationMs)) {
       context.addIssue({ code: 'custom', path: ['rules', 'durationMs'], message: 'Timed assignments require an allowed duration' });
     }
-    if (mode === 'certified' && (
-      rules.durationMs !== 180_000
-      || rules.certifiedMinNetWpm !== 30
-      || rules.certifiedMinRawAccuracy !== 95
-    )) {
-      context.addIssue({ code: 'custom', path: ['rules'], message: 'Certified assignments require captured BE-04 thresholds' });
-    }
   });
 // Values come from server replay. null means unavailable evidence, not zero;
 // accuracy uses percentages and activeDurationMs excludes permitted pauses.
@@ -111,7 +103,7 @@ export const courseSessionEffectSchema = z
 
 // Completed result saved atomically with statistics/rewards on the server.
 // Identical accepted submission retries return the saved result, including XP
-// event IDs. Certificate issuance is not implemented, so certificate is null.
+// event IDs.
 export const sessionResultSchema = z
   .object({
     sessionId: idSchema,
@@ -139,7 +131,6 @@ export const sessionResultSchema = z
     ),
     courseEffect: courseSessionEffectSchema.optional(),
     placementDecision: z.any().optional(),
-    certificate: z.null(),
   })
   .strict();
 // GET /sessions returns summary rows, including unfinished sessions whose

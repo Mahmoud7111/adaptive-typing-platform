@@ -107,7 +107,7 @@ export function TypingSessionPage({
       recorderRef.current?.recordPause();
       autoPausedRef.current = true;
       // Pause the recorder when navigation or narrow-viewport guidance hides a learning session.
-      // Assessment modes (placement/timed/certified) must continue timing without pausing (SRS 8.3).
+      // Assessment modes (placement/timed) must continue timing without pausing (SRS 8.3).
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsPaused(true);
     } else if (isActive && autoPausedRef.current && isPaused) {

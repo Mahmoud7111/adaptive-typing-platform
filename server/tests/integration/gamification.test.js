@@ -1,6 +1,6 @@
 /**
  * PostgreSQL integration tests for BE-18: lossless concurrent/retry reward persistence,
- * XpEvent uniqueness, placement exclusion, certified test mastery isolation,
+ * XpEvent uniqueness, placement exclusion, timed test mastery isolation,
  * timezone/day updates, one-time badges, and legacy aggregate XP backfill.
  */
 import test from 'node:test';
@@ -145,7 +145,7 @@ test('concurrent submissions, retries, conflicts, and one-time badges preserve e
     assert.ok(summary.badges.some((b) => b.id === 'first_session' && b.earned === true));
   }));
 
-test('placement earns no rewards, certified earns XP without mastery, and timezone change assigns localDate', async () =>
+test('placement earns no rewards, timed earns XP without mastery, and timezone change assigns localDate', async () =>
   withGamificationFixture(async ({ database, createStudent, loginStudent, advance, setTime }) => {
     const student = await createStudent({ timezone: 'America/New_York' });
     const { agent, csrfToken } = await loginStudent(student);
@@ -170,20 +170,20 @@ test('placement earns no rewards, certified earns XP without mastery, and timezo
       .expect(200);
     setTime(new Date('2026-12-10T23:30:00.000Z'));
 
-    const certStart = (await agent.post('/api/v1/sessions').set('x-csrf-token', csrfToken).send({ mode: 'certified' }).expect(201)).body;
-    const certPayload = {
-      events: eventsFor(certStart.text.slice(0, 60), 250).events,
-      finishTimeMs: certStart.rules.durationMs,
+    const timedStart = (await agent.post('/api/v1/sessions').set('x-csrf-token', csrfToken).send({ mode: 'timed', durationSeconds: 60 }).expect(201)).body;
+    const timedPayload = {
+      events: eventsFor(timedStart.text.slice(0, 60), 250).events,
+      finishTimeMs: timedStart.rules.durationMs,
     };
-    advance(certStart.rules.durationMs + 1000);
-    const certRes = await agent
-      .post(`/api/v1/sessions/${certStart.sessionId}/submit`)
+    advance(timedStart.rules.durationMs + 1000);
+    const timedRes = await agent
+      .post(`/api/v1/sessions/${timedStart.sessionId}/submit`)
       .set('x-csrf-token', csrfToken)
-      .send(certPayload)
+      .send(timedPayload)
       .expect(200);
 
-    assert.ok(certRes.body.xpEarned > 0);
-    assert.deepEqual(certRes.body.masteredKeys, []);
+    assert.ok(timedRes.body.xpEarned > 0);
+    assert.deepEqual(timedRes.body.masteredKeys, []);
 
     const activity = await database.dailyActivity.findUnique({
       where: { userId_localDate: { userId: student.id, localDate: '2026-12-11' } },

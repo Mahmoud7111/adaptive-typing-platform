@@ -79,7 +79,7 @@ export function PublishCourseDialog({
       <div className="mb-4 rounded-control border border-border-subtle bg-subtle/60 p-3.5 text-[13px] text-ink">
         <p className="font-semibold">
           {t('adminCourses.publishImmutableWarning') ||
-            'Once published, this course version becomes permanently immutable to protect active student enrollments and certificates.'}
+            'Once published, this course version becomes permanently immutable to protect active student enrollments.'}
         </p>
         <p className="mt-1 text-muted">
           {t('adminCourses.publishSuccessorHint') ||

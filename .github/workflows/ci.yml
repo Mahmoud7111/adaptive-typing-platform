@@ -145,7 +145,7 @@ jobs:
       # E2E — core feature specs
       # forum.spec.js and shared-ui.spec.js are excluded in CI because they
       # hang/fail in headless Linux Chrome and exceed runner timeouts.
-      # FE-33 adds certificate and integrated Admin acceptance specs below.
+      # FE-33 adds integrated Admin acceptance specs below.
       # -----------------------------------------------------------------------
       - name: E2E browser tests
         run: >
@@ -159,7 +159,6 @@ jobs:
           "admin.spec.js"
           "admin-users.spec.js"
           "admin-content-settings.spec.js"
-          "certificates.spec.js"
           "preferences.spec.js"
           "progress.spec.js"
           "rewards.spec.js"

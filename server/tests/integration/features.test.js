@@ -300,7 +300,6 @@ test('owned practice, atomic retries/concurrency, dashboard and progress', async
   const invalidStarts = [
     { mode: 'bogus' },
     { mode: 'timed', durationSeconds: 90 },
-    { mode: 'certified', durationSeconds: 180 },
   ];
   for (const body of invalidStarts) {
     await agent.post('/api/v1/sessions').set('X-CSRF-Token', csrf).send(body).expect(400);

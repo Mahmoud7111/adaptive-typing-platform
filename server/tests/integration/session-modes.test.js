@@ -176,41 +176,9 @@ test('practice lifecycle captures policy, fences restart/deadlines, and deduplic
         .expect(200);
     }
 
-    const certifiedStart = await agent
-      .post('/api/v1/sessions')
-      .set('X-CSRF-Token', login.body.csrfToken)
-      .send({ mode: 'certified' })
-      .expect(201);
-    sessionAssignmentSchema.parse(certifiedStart.body);
-    assert.equal(certifiedStart.body.mode, 'certified');
-    assert.equal(certifiedStart.body.rules.durationMs, 180_000);
-    assert.equal(certifiedStart.body.rules.certifiedMinNetWpm, 30);
-    assert.equal(certifiedStart.body.rules.certifiedMinRawAccuracy, 95);
-    assert.equal(certifiedStart.body.rules.pauseAllowed, false);
-    const certifiedText = certifiedStart.body.text.slice(0, 450);
-    const certifiedSubmission = {
-      events: [...certifiedText].map((char, seq) => ({
-        seq,
-        type: 'insert',
-        char,
-        t: seq * 400,
-      })),
-      finishTimeMs: certifiedStart.body.rules.durationMs,
-    };
-    instant = new Date(instant.getTime() + certifiedStart.body.rules.durationMs + 1_000);
-    const certifiedStartResult = await service.submit(
-      userId,
-      certifiedStart.body.sessionId,
-      certifiedSubmission,
-    );
-    assert.equal(certifiedStartResult.metrics.netWpm, 30);
-    assert.equal(certifiedStartResult.metrics.rawAccuracy, 100);
-    assert.equal(certifiedStartResult.passed, true);
-    assert.equal(certifiedStartResult.certificate, null);
-
     assert.equal(
       await database.typingSession.count({ where: { userId } }),
-      6,
+      5,
     );
 
     const firstAssignment = await service.start(user);
@@ -290,7 +258,7 @@ test('practice lifecycle captures policy, fences restart/deadlines, and deduplic
     const restartedHistory = await service.history(userId);
     assert.equal(restartedHistory[0].id, restartedAssignment.sessionId);
     assert.ok(restartedHistory.some(session => session.id === firstAssignment.sessionId));
-    for (const assignment of [placementStart, lessonStart, ...timedStarts, certifiedStart]) {
+    for (const assignment of [placementStart, lessonStart, ...timedStarts]) {
       assert.ok(restartedHistory.some(session => session.id === assignment.body.sessionId));
     }
 
@@ -356,7 +324,7 @@ test('practice lifecycle captures policy, fences restart/deadlines, and deduplic
     const savedUser = await database.user.findUnique({
       where: { id: userId },
     });
-    assert.equal(savedUser.xp, certifiedStartResult.xp + firstResult.xpEarned);
+    assert.equal(savedUser.xp, firstResult.xpEarned);
 
     const settings = await database.settingVersion.findUnique({
       where: { id: 'teammate-migration-v1' },
@@ -597,37 +565,32 @@ test('practice lifecycle captures policy, fences restart/deadlines, and deduplic
       assert.ok(result.passed);
     }
 
-    const beforeCertified = await database.keyStat.findUnique({
+    const beforeTimedAssessment = await database.keyStat.findUnique({
       where: { userId_key: { userId, key: 'a' } },
     });
-    const certified = await makeSession(
-      'certified',
+    const timedAssessment = await makeSession(
+      'timed',
       'abcdefghij',
       new Date(instant.getTime() - 60_000),
     );
-    const certifiedResult = await service.submit(userId, certified.id, {
+    const timedAssessmentResult = await service.submit(userId, timedAssessment.id, {
       events: [
         { seq: 0, type: 'insert', char: 'a', t: 0 },
-        { seq: 1, type: 'focusLost', t: 1_000 },
-        { seq: 2, type: 'insert', char: 'b', t: 10_000 },
-        { seq: 3, type: 'insert', char: 'c', t: 20_000 },
-        { seq: 4, type: 'insert', char: 'd', t: 30_000 },
-        { seq: 5, type: 'insert', char: 'e', t: 40_000 },
+        { seq: 1, type: 'insert', char: 'b', t: 10_000 },
+        { seq: 2, type: 'insert', char: 'c', t: 20_000 },
+        { seq: 3, type: 'insert', char: 'd', t: 30_000 },
+        { seq: 4, type: 'insert', char: 'e', t: 40_000 },
       ],
       finishTimeMs: 60_000,
     });
-    assert.equal(certifiedResult.metrics.activeDurationMs, 60_000);
-    assert.equal(certifiedResult.xpEarned, 5);
-    assert.deepEqual(certifiedResult.masteredKeys, []);
-    assert.ok(
-      (await database.keystrokeLog.findUnique({ where: { sessionId: certified.id } }))
-        .events.some(event => event.type === 'focusLost'),
-    );
+    assert.equal(timedAssessmentResult.metrics.activeDurationMs, 60_000);
+    assert.equal(timedAssessmentResult.xpEarned, 5);
+    assert.deepEqual(timedAssessmentResult.masteredKeys, []);
     assert.equal(
       (await database.keyStat.findUnique({
         where: { userId_key: { userId, key: 'a' } },
       })).attempts,
-      beforeCertified.attempts,
+      beforeTimedAssessment.attempts,
     );
 
     const terminalRaceAssignment = await service.start(user);

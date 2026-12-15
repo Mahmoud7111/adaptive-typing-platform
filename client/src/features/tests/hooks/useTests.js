@@ -1,12 +1,10 @@
 /**
- * Hook for timed and certified test session setup and mode controls (FE-20).
+ * Hook for timed test session setup and mode controls (FE-20).
  *
  * Encapsulates the policy rules that differ between practice and test modes:
  *
- *   - Timed tests:     fixed durations from the SRS (1, 3, 5 minutes);
- *                      no pause permitted; focus loss continues the timer.
- *   - Certified tests: duration and eligibility are supplied by server policy,
- *                      not hardcoded here; focus loss emits an integrity event.
+ *   - Timed tests: fixed durations from the SRS (1, 3, 5 minutes);
+ *                  no pause permitted; focus loss continues the timer.
  *
  * The hook itself never starts a session or changes the database — that is the
  * responsibility of the session controller (sessionController.js / useTypingSession).
@@ -17,12 +15,8 @@
  *   timedDurations: number[],
  *   selectedDuration: number | null,
  *   selectDuration: (minutes: number) => void,
- *   isCertifiedAvailable: boolean,
- *   certifiedUnavailableReason: string,
  *   canStartTimed: boolean,
- *   canStartCertified: boolean,
  *   buildTimedSessionOptions: () => object,
- *   buildCertifiedSessionOptions: () => object,
  * }}
  */
 import { useState } from 'react';
@@ -61,22 +55,6 @@ export function useTests() {
   const canStartTimed = false;
 
   /**
-   * Certified tests require the server to confirm eligibility; the frontend
-   * never calculates it. This flag reflects the current implementation status.
-   * Update when BE-04 / certified-session API is available.
-   */
-  const isCertifiedAvailable = false;
-  const certifiedUnavailableReason =
-    'Certified testing requires a server-verified session. ' +
-    'This mode will be enabled once the backend implementation is complete.';
-
-  /**
-   * Whether a certified session can be started from the current UI state.
-   * Always false until isCertifiedAvailable becomes true.
-   */
-  const canStartCertified = isCertifiedAvailable;
-
-  /**
    * Build the session-start options for the chosen timed duration.
    * The mode value sent to the server is the machine identifier 'timed', not
    * the display label. Duration is expressed in milliseconds so callers never
@@ -95,25 +73,11 @@ export function useTests() {
     };
   }
 
-  /**
-   * Build the session-start options for a certified-mode request.
-   * Eligibility and duration are determined entirely by the server.
-   *
-   * @returns {{ mode: string }}
-   */
-  function buildCertifiedSessionOptions() {
-    return { mode: 'certified' };
-  }
-
   return {
     timedDurations: TIMED_DURATIONS_MINUTES,
     selectedDuration,
     selectDuration,
-    isCertifiedAvailable,
-    certifiedUnavailableReason,
     canStartTimed,
-    canStartCertified,
     buildTimedSessionOptions,
-    buildCertifiedSessionOptions,
   };
 }

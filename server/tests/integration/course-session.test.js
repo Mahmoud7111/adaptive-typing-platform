@@ -143,7 +143,6 @@ test('BE-14 course session start/submit updates progress atomically and preserve
       assert.equal(passSubmit.body.courseEffect.lessonCompleted, true);
       assert.equal(passSubmit.body.courseEffect.newlyCompleted, true);
       assert.equal(passSubmit.body.courseEffect.nextLessonId, 'be14a-l2');
-      assert.equal(passSubmit.body.certificate, null);
 
       const userAfterPass = await database.user.findUnique({ where: { id: student.id } });
       assert.ok(userAfterPass.xp > 0);
@@ -179,7 +178,7 @@ test('BE-14 course session start/submit updates progress atomically and preserve
       assert.equal(pathRes.body.enrollment.completedLessonsCount, 1);
       assert.equal(pathRes.body.path.nextAction.lessonId, 'be14a-l2');
 
-      // 6. Completing final lesson marks enrollment completed with certificate: null.
+      // 6. Completing final lesson marks enrollment completed.
       const l2Start = await agent
         .post('/api/v1/sessions')
         .set('X-CSRF-Token', csrfToken)
@@ -194,7 +193,6 @@ test('BE-14 course session start/submit updates progress atomically and preserve
         .expect(200);
       assert.equal(l2Submit.body.courseEffect.courseCompleted, true);
       assert.equal(l2Submit.body.courseEffect.progressPercent, 100);
-      assert.equal(l2Submit.body.certificate, null);
 
       const finalEnrollment = await database.courseEnrollment.findUnique({
         where: { id: enrollmentId },

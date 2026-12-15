@@ -68,7 +68,6 @@ export function StudentShell({
     { id: 'tests', label: t('nav.tests'), icon: ShieldIcon },
     { id: 'progress', label: t('nav.progress'), icon: ArrowRightIcon },
     { id: 'achievements', label: t('nav.achievements'), icon: TrophyIcon },
-    { id: 'certificates', label: t('nav.certificates'), icon: ShieldIcon },
     { id: 'forum', label: t('nav.forum'), icon: AlertCircleIcon },
     { id: 'admin', label: t('nav.admin'), icon: AlertCircleIcon },
     { id: 'admin-courses', label: t('nav.adminCourses'), icon: KeyboardIcon },

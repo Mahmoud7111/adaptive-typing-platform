@@ -25,7 +25,7 @@ const isUuid = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f
  * and captured assignment thresholds (BE-14, SYS-59, SYS-64).
  *
  * Raw accuracy gates progression; failing either raw accuracy or target WPM never marks a lesson
- * completed. Course completion updates enrollment status without issuing certificates.
+ * completed. Course completion updates enrollment status.
  *
  * @param {object} params
  * @param {object} params.enrollment Owned CourseEnrollment row re-read under per-student lock.

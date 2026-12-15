@@ -7,8 +7,8 @@
  *   anonymizes shared forum threads while deleting authored posts/reports,
  *   severs GenerationAttempt user/session links, pseudonymizes AdminAuditLog
  *   entries, and deletes the User graph (cascading sessions, raw logs, skill
- *   stats, course enrollments, rewards, and certificates).
- * - Outside the DB transaction: removes any generated PDF or private cached
+ *   stats, course enrollments, and rewards).
+ * - Outside the DB transaction: removes any private cached
  *   artifacts on disk/storage; on transient failure, queues the manifest in
  *   JobRun.checkpoint for durable catch-up retries without rolling back the
  *   committed account deletion.
@@ -79,24 +79,12 @@ export async function cleanupForumContributions(tx, userId) {
  * @param {string} options.targetRole Role of the deleted account (`STUDENT`|`ADMIN`).
  * @param {Date} options.instant Effective deletion timestamp.
  * @param {string|null} [options.actorAdminId] Admin actor UUID when deleted by an admin.
- * @returns {Promise<{ pseudonym: string, artifactManifest: { userId: string, certificateCodes: string[], deletedAt: string } }>}
+ * @returns {Promise<{ pseudonym: string, artifactManifest: { userId: string, deletedAt: string } }>}
  */
 export async function executeAccountDeletionInTransaction(
   tx,
   { targetUserId, targetRole, instant, actorAdminId = null },
 ) {
-  // Collect external artifact references before cascading database rows.
-  let certificateCodes = [];
-  if (typeof tx.certificate?.findMany === 'function') {
-    const certificates = await tx.certificate.findMany({
-      where: { userId: targetUserId },
-      select: { code: true },
-    });
-    certificateCodes = certificates
-      .map((row) => row.code)
-      .filter((code) => typeof code === 'string' && code.length > 0);
-  }
-
   let sessionIds = [];
   if (typeof tx.typingSession?.findMany === 'function') {
     const sessions = await tx.typingSession.findMany({
@@ -136,7 +124,7 @@ export async function executeAccountDeletionInTransaction(
   const { pseudonym } = await pseudonymizeAuditLogsForDeletedUser(tx, targetUserId);
 
   // Delete the user row (cascades AuthSession, KeyStat, TypingSession/KeystrokeLog,
-  // DailyActivity, UserBadge, XpEvent, Certificate, and CourseEnrollment).
+  // DailyActivity, UserBadge, XpEvent, and CourseEnrollment).
   await tx.user.delete({ where: { id: targetUserId } });
 
   // Record admin-initiated deletion with pseudonymized targetId (never raw deleted UUID).
@@ -155,18 +143,17 @@ export async function executeAccountDeletionInTransaction(
     pseudonym,
     artifactManifest: {
       userId: targetUserId,
-      certificateCodes,
       deletedAt: instant.toISOString(),
     },
   };
 }
 
 /**
- * Default filesystem cleanup for generated certificate PDFs and private user
- * cache files under a configured artifact directory. Validates path segments so
- * traversal outside `artifactDir` is impossible.
+ * Default filesystem cleanup for private user cache files under a configured
+ * artifact directory. Validates path segments so traversal outside
+ * `artifactDir` is impossible.
  *
- * @param {{ userId: string, certificateCodes?: string[] }} manifest
+ * @param {{ userId: string }} manifest
  * @param {string|null|undefined} artifactDir Base directory for generated artifacts.
  * @returns {Promise<{ removedPaths: string[] }>}
  */
@@ -180,12 +167,6 @@ export async function removeLocalUserArtifacts(manifest, artifactDir) {
 
   if (manifest.userId && /^[a-zA-Z0-9-]+$/.test(manifest.userId)) {
     targets.push(path.join(root, 'users', manifest.userId));
-  }
-
-  for (const code of manifest.certificateCodes ?? []) {
-    if (typeof code === 'string' && /^[a-zA-Z0-9_-]+$/.test(code)) {
-      targets.push(path.join(root, 'certificates', `${code}.pdf`));
-    }
   }
 
   const removedPaths = [];

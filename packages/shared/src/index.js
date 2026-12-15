@@ -22,7 +22,6 @@ export * from './courses.js';
 export * from './enrollments.js';
 export * from './dashboard.js';
 export * from './stats.js';
-export * from './certificates.js';
 export * from './gamification.js';
 export * from './analytics.js';
 export * from './admin-users.js';

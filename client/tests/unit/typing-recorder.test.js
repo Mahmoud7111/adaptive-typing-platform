@@ -78,7 +78,6 @@ test('invalid session start requests are rejected before any API request', async
   const invalidBodies = [
     { mode: 'bogus' },
     { mode: 'timed', durationSeconds: 90 },
-    { mode: 'certified', durationSeconds: 180 },
   ];
 
   for (const body of invalidBodies) {

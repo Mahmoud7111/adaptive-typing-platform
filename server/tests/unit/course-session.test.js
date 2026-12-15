@@ -440,7 +440,7 @@ function createStandardFixture() {
   return { db, versionA, versionB };
 }
 
-test('evaluateCourseSessionEffect enforces raw accuracy and speed gates without duplicate completion or certificates', () => {
+test('evaluateCourseSessionEffect enforces raw accuracy and speed gates without duplicate completion', () => {
   const version = makeCourseVersion({
     id: VERSION_A_ID,
     courseId: COURSE_A_ID,
@@ -644,7 +644,6 @@ test('BE-14 submit saves course progress atomically, rejects false completion, a
   assert.equal(passResult.courseEffect.lessonCompleted, true);
   assert.equal(passResult.courseEffect.newlyCompleted, true);
   assert.equal(passResult.courseEffect.nextLessonId, 'ca-l2');
-  assert.equal(passResult.certificate, null);
   assert.deepEqual(db.getState().enrollments.get(ENROLLMENT_A_ID).completedLessonIds, ['ca-l1']);
 
   const xpAfterPass = db.getState().users.get(USER_ID).xp;

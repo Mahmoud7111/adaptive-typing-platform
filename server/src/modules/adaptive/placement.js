@@ -6,7 +6,7 @@
  *   0 errors, and at least 2 eligible latency samples within 1.2 * target latency.
  * - Unlocks groups strictly in prerequisite order.
  * - Skipped groups are marked in_progress, NEVER mastered (no mastery from placement).
- * - No XP, badges, or certificates from placement alone (SRS 8.3).
+ * - No XP or badges from placement alone (SRS 8.3).
  * - Reassessment preserves established learning and earned mastery against sparse/contradictory samples.
  * - Enforces rate-limited reattempt cooldown policy.
  */

@@ -253,7 +253,6 @@ export function ProgressView() {
       review: t('progress.review'),
       placement: t('progress.placement'),
       timed: t('progress.timed'),
-      certified: t('progress.certified'),
     };
     return map[mode] ?? mode;
   };
@@ -767,7 +766,6 @@ export function ProgressView() {
                 <option value="review">{t('progress.review')}</option>
                 <option value="placement">{t('progress.placement')}</option>
                 <option value="timed">{t('progress.timed')}</option>
-                <option value="certified">{t('progress.certified')}</option>
               </select>
             </label>
 

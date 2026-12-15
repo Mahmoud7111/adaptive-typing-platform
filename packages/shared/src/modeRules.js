@@ -9,49 +9,37 @@ const modePolicies = Object.freeze({
     timed: false,
     updatesLearning: false,
     earnsRewards: false,
-    recordsFocusLoss: false,
   }),
   lesson: Object.freeze({
     pauseAllowed: true,
     timed: false,
     updatesLearning: true,
     earnsRewards: true,
-    recordsFocusLoss: false,
   }),
   practice: Object.freeze({
     pauseAllowed: true,
     timed: false,
     updatesLearning: true,
     earnsRewards: true,
-    recordsFocusLoss: false,
   }),
   review: Object.freeze({
     pauseAllowed: true,
     timed: false,
     updatesLearning: true,
     earnsRewards: true,
-    recordsFocusLoss: false,
   }),
   timed: Object.freeze({
     pauseAllowed: false,
     timed: true,
     updatesLearning: false,
     earnsRewards: true,
-    recordsFocusLoss: false,
-  }),
-  certified: Object.freeze({
-    pauseAllowed: false,
-    timed: true,
-    updatesLearning: false,
-    earnsRewards: true,
-    recordsFocusLoss: true,
   }),
 });
 
 /**
  * Returns the fixed SRS lifecycle behavior for a known session mode.
  * @param {string} mode Persisted machine mode.
- * @returns {{pauseAllowed: boolean, timed: boolean, updatesLearning: boolean, earnsRewards: boolean, recordsFocusLoss: boolean}}
+ * @returns {{pauseAllowed: boolean, timed: boolean, updatesLearning: boolean, earnsRewards: boolean}}
  * @throws {RangeError} When a persisted session has an unsupported mode.
  */
 export function modePolicyFor(mode) {
@@ -77,8 +65,6 @@ export const sessionRulesSchema = z
     enrollmentId: z.uuid().optional(),
     lessonId: z.string().min(1).optional(),
     reviewKeys: z.array(z.string().length(1)).optional(),
-    certifiedMinNetWpm: z.number().positive().optional(),
-    certifiedMinRawAccuracy: z.number().min(0).max(100).optional(),
   })
   .strict()
   .superRefine((rules, context) => {

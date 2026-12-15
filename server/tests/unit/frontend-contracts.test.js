@@ -24,7 +24,6 @@ import {
   progressResponseSchema,
   gamificationResponseSchema,
   adminPingResponseSchema,
-  publicCertificateSchema,
 } from '@typeflow/shared';
 import {
   sessionAssignment,
@@ -329,7 +328,6 @@ test('current and mode-specific session DTOs match the shared contracts', () => 
     durationSeconds: 300,
   });
   assert.equal(startSessionSchema.safeParse({ mode: 'timed', durationSeconds: 90 }).success, false);
-  assert.equal(startSessionSchema.safeParse({ mode: 'certified', durationSeconds: 180 }).success, false);
   sessionResultSchema.parse(sessionResult);
   sessionDetailSchema.parse(sessionResult);
   sessionHistorySchema.parse(sessionHistoryResponse);
@@ -369,7 +367,7 @@ test('current and mode-specific session DTOs match the shared contracts', () => 
   );
 });
 
-test('current progress, gamification, admin and certificate DTO fixtures parse and reject invalid values', () => {
+test('current progress, gamification and admin DTO fixtures parse and reject invalid values', () => {
   const progress = { sessions: completedSessions, keys: keyStats };
   const gamification = {
     xp: studentUser.xp,
@@ -382,18 +380,10 @@ test('current progress, gamification, admin and certificate DTO fixtures parse a
     },
   };
   const adminPing = { message: 'Welcome, admin' };
-  const certificate = {
-    code: 'TF-2026-A1B2C3D4',
-    name: 'Layla Hassan',
-    issueDate: '2026-10-19',
-    netWpm: 42.5,
-    rawAccuracy: 97.2,
-  };
 
   assert.equal(progressResponseSchema.safeParse(progress).success, true);
   assert.equal(gamificationResponseSchema.safeParse(gamification).success, true);
   assert.equal(adminPingResponseSchema.safeParse(adminPing).success, true);
-  assert.equal(publicCertificateSchema.safeParse(certificate).success, true);
 
   assert.equal(
     progressResponseSchema.safeParse({ ...progress, sessions: [{ ...completedSessions[0], durationMs: -1 }] }).success,
@@ -404,10 +394,6 @@ test('current progress, gamification, admin and certificate DTO fixtures parse a
     false,
   );
   assert.equal(adminPingResponseSchema.safeParse({ message: 7 }).success, false);
-  assert.equal(
-    publicCertificateSchema.safeParse({ ...certificate, rawAccuracy: 101 }).success,
-    false,
-  );
 });
 
 test('query keys isolate accounts/resources and reject unsupported filters or absent owners', () => {

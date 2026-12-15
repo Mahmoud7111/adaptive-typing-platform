@@ -1,5 +1,4 @@
 /** Starter public landing: explains learning without fetching or inventing student data. */
-import { Link } from 'react-router-dom';
 import { useTranslation } from '../../i18n/useTranslation.js';
 import {
   ArrowRightIcon,
@@ -525,7 +524,6 @@ export function LandingPage({ onStartLearning, onLogin }) {
               <h2>{t('landing.exploreTitle')}</h2>
               <a href="#how-it-works" onClick={focusExplanation}>{t('landing.howLink')}</a>
               <a href="#questions">{t('landing.questionsTitle')}</a>
-              <Link to="/verify-certificate">{t('nav.verifyCertificate')}</Link>
             </nav>
             <nav aria-label={t('landing.accountTitle')}>
               <h2>{t('landing.accountTitle')}</h2>

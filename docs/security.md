@@ -12,7 +12,6 @@
 | LLM output | Untrusted text; validate content and constraints before serving |
 | Forum content | Render as safe text or sanitise an explicitly allowed format; never inject arbitrary HTML |
 | SQL/analytics | Parameterised queries; no interpolation of user values into SQL |
-| Public certificate endpoint | Allowlisted public fields only; unguessable code is not a licence to expose private data |
 | Logs/errors | Omit passwords, tokens, cookies, database credentials and raw keystroke bodies |
 | Presentation preferences/dictionaries | Validate owner-only enum updates and merge partial fields; map supported UI locales to bundled dictionaries, never arbitrary paths/HTML; visitor storage contains no auth or personal records |
 
@@ -24,22 +23,22 @@
 - [ ] Submission checks distinguish ordinary typing errors from an invalid event stream.
 - [ ] Transactions handle retries and concurrent sessions; network integrations remain outside them.
 - [ ] Secrets remain server-side and outside version control/client bundles.
-- [ ] Admin changes and certificate revocations are audited with minimal metadata.
+- [ ] Admin changes are audited with minimal metadata.
 - [ ] Public DTOs omit internal records, token hashes and private learning data.
 - [ ] Production mocks, fake-user headers and test credentials are disabled.
 - [ ] Light/Dark, English/Arabic and desktop/mobile variants preserve ownership, safe error wording and privacy; mixed-direction user content stays escaped/isolated and is never injected as translated HTML.
 
 ## Privacy and operations
 
-Capture only exercise input. Apply the SRS's 30-day default raw-log retention with restart catch-up (`purge-keystroke-logs`). Delete account-linked personal data, generated PDFs and cached private artifacts according to SRS section 10.4 through `server/src/modules/users/deletion.js`. Preserve `TypingSession.payloadHash` only while the retained session exists so identical retries remain safe after `KeystrokeLog` expiry; remove it when the account or session is deleted.
+Capture only exercise input. Apply the SRS's 30-day default raw-log retention with restart catch-up (`purge-keystroke-logs`). Delete account-linked personal data and cached private artifacts according to SRS section 10.4 through `server/src/modules/users/deletion.js`. Preserve `TypingSession.payloadHash` only while the retained session exists so identical retries remain safe after `KeystrokeLog` expiry; remove it when the account or session is deleted.
 
-Account deletion revokes active `AuthSession` rows, removes tokens, skill/session/course/reward rows and certificates (making public verification return 404 without personal data), deletes authored forum posts while keeping an anonymous `userId: null, title: null` thread placeholder only when other contributors replied, unlinks `GenerationAttempt` rows (`userId: null, sessionId: null`), and pseudonymizes `AdminAuditLog` entries (`deleted:<16-hex>` with PII keys stripped). External PDF/private-cache artifact cleanup runs outside the database transaction and defers transient failures to the durable `privacy-artifact-cleanup` `JobRun` checkpoint.
+Account deletion revokes active `AuthSession` rows, removes tokens and skill/session/course/reward rows, deletes authored forum posts while keeping an anonymous `userId: null, title: null` thread placeholder only when other contributors replied, unlinks `GenerationAttempt` rows (`userId: null, sessionId: null`), and pseudonymizes `AdminAuditLog` entries (`deleted:<16-hex>` with PII keys stripped). External private-cache artifact cleanup runs outside the database transaction and defers transient failures to the durable `privacy-artifact-cleanup` `JobRun` checkpoint.
 
-**Backup restoration & deletion catch-up policy:** Agree backup/audit retention windows before production. When restoring a PostgreSQL backup from before a deletion event, keep public traffic paused while (1) replaying any out-of-band recorded deletion requests through the account deletion coordinator, (2) running `purge-keystroke-logs` to remove expired raw keystroke logs, and (3) draining `privacy-artifact-cleanup` so external PDF/private-cache artifacts match the restored database state before reopening traffic. Do not call records anonymous merely because a name was removed if they remain linkable to a person.
+**Backup restoration & deletion catch-up policy:** Agree backup/audit retention windows before production. When restoring a PostgreSQL backup from before a deletion event, keep public traffic paused while (1) replaying any out-of-band recorded deletion requests through the account deletion coordinator, (2) running `purge-keystroke-logs` to remove expired raw keystroke logs, and (3) draining `privacy-artifact-cleanup` so external private-cache artifacts match the restored database state before reopening traffic. Do not call records anonymous merely because a name was removed if they remain linkable to a person.
 
 For suspected exposure, notify the team's designated owner privately, restrict access, rotate affected secrets and record a sanitised incident note. Incident owner/channel: TBD. Do not publish credentials or exploit details in a public issue.
 
-Certificates are unproctored. Plausible forged client logs remain possible; do not market integrity heuristics as identity verification or proof of human typing.
+Plausible forged client logs remain possible; do not market integrity heuristics as identity verification or proof of human typing.
 
 ## Committed or disclosed secrets
 
@@ -63,7 +62,7 @@ Before release, review dependency/security scan findings with their affected ver
 
 ### Authorisation boundaries
 
-Students access their own sessions, statistics and certificates. Admin routes require the Admin role server-side and audit material actions. Public verification returns only approved certificate fields. Frontend guards improve navigation but cannot grant access. Protect creation of additional admins and prevent removing the last active admin.
+Students access their own sessions and statistics. Admin routes require the Admin role server-side and audit material actions. Frontend guards improve navigation but cannot grant access. Protect creation of additional admins and prevent removing the last active admin.
 
 Students and Admins can read/update their own appearance and English/Arabic interface preferences through the draft account contract, with active-account/ownership/CSRF checks. Visitors store only allowlisted local appearance/locale values and cannot update an account. At login, use confirmed account preferences; on logout discard account-scoped preference cache and resolve visitor choice/default. Localisation retains generic reset/resend responses and safe error meanings in both languages; theme, RTL and mobile navigation never change authorisation. SRS section 10.5 owns defaults/persistence rules.
 
@@ -73,7 +72,6 @@ The following matrix summarises existing requirements; it grants no additional a
 
 | Action | Guest | Student | Admin |
 | --- | --- | --- | --- |
-| Public certificate verification | Yes, allowlisted fields | Same public view | Same public view |
 | Own account appearance/language preferences | Local visitor values only | Own account | Own account |
 | Public course browsing and guest drill/result | Yes, guest attempt only | Public content available | Public content available |
 | Account placement, assigned practice/tests and learner history | No | Own assignments/data | No implicit learner access |

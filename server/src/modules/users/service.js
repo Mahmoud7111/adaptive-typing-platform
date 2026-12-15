@@ -244,7 +244,7 @@ export function createUserService({
         });
       });
 
-      // Perform external PDF/private-cache cleanup outside the database transaction.
+      // Perform external private-cache cleanup outside the database transaction.
       await runRecoverableArtifactCleanup({
         database,
         artifactManifest,

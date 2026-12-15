@@ -5,7 +5,6 @@ import { sessionRoutes } from './modules/sessions/routes.js';
 import { createAuthMiddleware, requireRole } from './middleware/auth.js';
 import { createPathService } from './modules/path/service.js';
 import { getGamificationSummary } from './modules/gamification/service.js';
-import { certificateRoutes } from './modules/certificates/routes.js';
 import { courseRoutes } from './modules/courses/routes.js';
 import { adminCourseRoutes } from './modules/courses/adminRoutes.js';
 import { adminForumRoutes, forumRoutes } from './modules/forum/routes.js';
@@ -25,7 +24,6 @@ export function createRoutes(deps) {
   router.use('/auth', authRoutes(deps));
   router.use('/users', userRoutes(deps));
   router.use('/sessions', sessionRoutes(deps));
-  router.use('/certificates', certificateRoutes(deps));
   router.use('/courses', courseRoutes(deps));
   router.use('/forum', forumRoutes(deps));
   router.get('/enrollments/:id/path', authenticate, requireRole('STUDENT'), async (req, res) => {

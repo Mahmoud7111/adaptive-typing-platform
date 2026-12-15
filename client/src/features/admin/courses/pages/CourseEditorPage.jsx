@@ -399,7 +399,7 @@ function CourseEditorForm({
             </h4>
             <p className="mt-1 text-muted">
               {t('adminCourses.immutableDescription') ||
-                'To protect active student enrollments, historical replay evidence, and certificates, modifications cannot be directly saved to a published or archived course. Click "Create Successor Draft" to draft an upgraded version (e.g. v2.0.0-draft).'}
+                'To protect active student enrollments and historical replay evidence, modifications cannot be directly saved to a published or archived course. Click "Create Successor Draft" to draft an upgraded version (e.g. v2.0.0-draft).'}
             </p>
           </div>
         </div>

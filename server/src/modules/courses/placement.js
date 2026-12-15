@@ -3,7 +3,7 @@
  * Implements Dev 4's interface for SYS-58, SYS-59, SYS-60, and SYS-61:
  * - Recommends starting lesson based on diagnostic exemptions or beginner entry.
  * - Lessons qualifying for exemption receive status 'placement-exempt' (distinct from 'completed').
- * - Placement alone NEVER completes a course or awards performance certificates (SYS-60, SYS-64).
+ * - Placement alone NEVER completes a course (SYS-60, SYS-64).
  * - Enrolls returning students in new courses by transferring compatible evidence without resetting skill.
  * - Identifies missing, weak, or stale prerequisite skills and recommends targeted entry checks for gaps.
  */

@@ -1,15 +1,14 @@
 /**
- * Tests view: timed and certified test mode selection (FE-20).
+ * Tests view: timed test mode selection (FE-20).
  *
- * Renders mode cards that describe each test type and let the student select
- * a timed duration. Mode policy (durations, pause rules, eligibility) comes
- * entirely from the server; this view only presents server-defined options and
- * clearly shows "unavailable" when a mode's backend contract is not yet live.
+ * Renders the timed test card so the student can select a duration.
+ * Mode policy (durations, pause rules, eligibility) comes entirely from the
+ * server; this view only presents server-defined options and clearly shows
+ * "unavailable" when a mode's backend contract is not yet live.
  *
  * The useTests hook owns the duration-selection state and builds the correct
  * session-start options when the backend is ready to receive them.
  */
-import { ShieldIcon } from '../../components/ui/Icons.jsx';
 import { useTranslation } from '../../i18n/useTranslation.js';
 import { useTests } from './hooks/useTests.js';
 
@@ -20,9 +19,6 @@ export function TestsView() {
     selectedDuration,
     selectDuration,
     canStartTimed,
-    isCertifiedAvailable,
-    certifiedUnavailableReason,
-    canStartCertified,
   } = useTests();
 
   return (
@@ -104,53 +100,6 @@ export function TestsView() {
           >
             <span>
               {canStartTimed ? t('test.startTimed') : t('test.unavailableAction')}
-            </span>
-          </button>
-        </div>
-
-        {/* ── Certified Test Card ───────────────────────────────────────── */}
-        <div
-          className="rounded-card border-2 border-learning-accent bg-surface p-4 shadow-card [transition:translate_var(--motion-fast),_box-shadow_var(--motion-fast),_border-color_var(--motion-fast)] sm:p-6"
-        >
-          <div className="text-learning-strong mb-3">
-            <ShieldIcon size={32} />
-          </div>
-
-          <h2 className="font-display rtl:font-arabic leading-[34px] font-bold text-[20px] mb-2">
-            {t('test.certifiedTitle')}
-          </h2>
-          <p className="text-[14px] text-muted mb-4">
-            {t('test.certifiedDescription')}
-          </p>
-
-          {/* Show reason when certified mode is unavailable */}
-          {!isCertifiedAvailable && (
-            <p
-              role="note"
-              className="mb-5 rounded-control bg-warning-soft p-3 text-sm text-warning-text"
-              aria-live="polite"
-            >
-              {/* Use translated key when present; fall back to the hook message. */}
-              {t('test.unavailable') || certifiedUnavailableReason}
-            </p>
-          )}
-
-          <button
-            type="button"
-            disabled={!canStartCertified}
-            className={[
-              'inline-flex min-h-12 w-full items-center justify-center rounded-control px-6 font-bold',
-              canStartCertified
-                ? 'bg-action-primary text-action-foreground shadow-primary hover:bg-action-hover active:bg-action-pressed active:shadow-none'
-                : 'bg-disabled-bg text-disabled-text',
-            ]
-              .filter(Boolean)
-              .join(' ')}
-          >
-            <span>
-              {canStartCertified
-                ? t('test.startCertified')
-                : t('test.unavailableAction')}
             </span>
           </button>
         </div>

@@ -20,7 +20,6 @@ export function replay(text, events, finishTimeMs, rules = {}) {
   let previous = null;
   let pausedAt = null;
   let pausedMs = 0;
-  let focusLossCount = 0;
 
   for (const event of scoredEvents) {
     if (buffer.length === text.length && event.type !== 'backspace') {
@@ -42,11 +41,6 @@ export function replay(text, events, finishTimeMs, rules = {}) {
       }
       pausedMs += event.t - pausedAt;
       pausedAt = null;
-      previous = null;
-      continue;
-    }
-    if (event.type === 'focusLost') {
-      focusLossCount += 1;
       previous = null;
       continue;
     }
@@ -115,7 +109,6 @@ export function replay(text, events, finishTimeMs, rules = {}) {
     metrics,
     keyStats: evidence.keyStats,
     pairStats: evidence.pairStats,
-    focusLossCount,
     inserts,
     correctInserts,
     finalCorrect,

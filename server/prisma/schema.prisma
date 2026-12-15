@@ -42,7 +42,6 @@ model User {
   activities       DailyActivity[]
   badges           UserBadge[]
   xpEvents         XpEvent[]
-  certificates     Certificate[]
   forumThreads     ForumThread[]
   forumPosts       ForumPost[]
   forumReports     ForumReport[]
@@ -128,7 +127,6 @@ model TypingSession {
   payloadHash    String?
   result         Json?
   log            KeystrokeLog?
-  certificate    Certificate?
   @@index([userId, startedAt])
   @@index([settingsId])
 }
@@ -164,18 +162,6 @@ model UserBadge {
   badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
   earnedAt DateTime @default(now())
   @@id([userId, badgeId])
-}
-model Certificate {
-  id String @id @default(uuid()) @db.Uuid
-  userId String @db.Uuid
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  sessionId String? @unique @db.Uuid
-  session TypingSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
-  code String @unique
-  netWpm Float
-  accuracy Float
-  isRevoked Boolean @default(false)
-  issuedAt DateTime @default(now())
 }
 model ForumThread {
   id String @id @default(uuid()) @db.Uuid

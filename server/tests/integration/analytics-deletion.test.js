@@ -3,7 +3,7 @@
  * 1. Protected GET /api/v1/admin/analytics with known fixtures, explicit
  *    windows/denominators, mode separation, and zero raw-log exposure.
  * 2. Cross-feature account deletion (tokens, sessions, skill/course/reward
- *    rows, forum placeholder preservation, certificate unavailability,
+ *    rows, forum placeholder preservation,
  *    GenerationAttempt unlinking, AdminAuditLog pseudonymization, and
  *    out-of-transaction recoverable artifact cleanup).
  * 3. Raw-log expiry retaining payloadHash so identical retries return the
@@ -265,7 +265,6 @@ test('account deletion removes full user graph, preserves shared forum placehold
 
         const settings = await database.settingVersion.findFirst({ orderBy: { createdAt: 'desc' } });
         const nowInstant = new Date('2026-12-13T12:00:00.000Z');
-        const certCode = `CERT-${prefix.slice(-8).toUpperCase()}-1`;
 
         // Seed victim records across features
         const session = await database.typingSession.create({
@@ -287,16 +286,6 @@ test('account deletion removes full user graph, preserves shared forum placehold
                 expiresAt: new Date(nowInstant.getTime() + 86_400_000),
               },
             },
-          },
-        });
-
-        await database.certificate.create({
-          data: {
-            userId: victim.user.id,
-            sessionId: session.id,
-            code: certCode,
-            netWpm: 45,
-            accuracy: 97,
           },
         });
 
@@ -348,11 +337,11 @@ test('account deletion removes full user graph, preserves shared forum placehold
         });
         threadIds.push(sharedThread.id);
 
-        // Create local PDF artifact to verify out-of-transaction cleanup
-        const certDir = path.join(tempRoot, 'certificates');
-        await mkdir(certDir, { recursive: true });
-        const pdfPath = path.join(certDir, `${certCode}.pdf`);
-        await writeFile(pdfPath, '%PDF-1.4 victim-cert');
+        // Create local private cache artifact to verify out-of-transaction cleanup
+        const userArtifactDir = path.join(tempRoot, 'users', victim.user.id);
+        await mkdir(userArtifactDir, { recursive: true });
+        const cachePath = path.join(userArtifactDir, 'cache.json');
+        await writeFile(cachePath, '{"private":true}');
 
         // Delete victim via protected admin route
         const delRes = await fetch(`${baseUrl}/api/v1/admin/users/${victim.user.id}`, {
@@ -369,10 +358,6 @@ test('account deletion removes full user graph, preserves shared forum placehold
           headers: { Cookie: victim.cookie },
         });
         assert.equal(meAfterDelete.status, 401);
-
-        // Certificate verification reports 404 without personal data
-        const certVerify = await fetch(`${baseUrl}/api/v1/certificates/verify/${certCode}`);
-        assert.equal(certVerify.status, 404);
 
         // Solo thread deleted; shared thread anonymized with peer reply intact
         assert.equal(await database.forumThread.findUnique({ where: { id: soloThread.id } }), null);
@@ -410,8 +395,8 @@ test('account deletion removes full user graph, preserves shared forum placehold
           assert.equal(row.details?.pseudonymized, true);
         }
 
-        // Local PDF artifact removed outside transaction
-        await assert.rejects(() => stat(pdfPath));
+        // Local private cache artifact removed outside transaction
+        await assert.rejects(() => stat(cachePath));
       },
       { artifactDir: tempRoot },
     );

@@ -135,10 +135,6 @@ server/
 │   │   ├── gamification/           # pure reward rules + persistence helpers
 │   │   │   ├── rules.js
 │   │   │   └── service.js          # placeholder: reward persistence / badges
-│   │   ├── certificates/           # eligibility, records, revoke, verify, PDF
-│   │   │   ├── routes.js
-│   │   │   ├── service.js
-│   │   │   └── eligibility.js      # placeholder: PURE captured-policy checks
 │   │   ├── forum/                  # threads, replies, accepted answer, reports
 │   │   │   ├── routes.js
 │   │   │   └── service.js
@@ -155,11 +151,9 @@ server/
 │   │   │   ├── client.js
 │   │   │   ├── prompts.js
 │   │   │   └── schemas.js
-│   │   ├── mailer/                 # SMTP client and templates
+│   │   └── mailer/                 # SMTP client and templates
 │   │   │   ├── index.js
 │   │   │   └── templates.js
-│   │   └── pdf/                    # certificate document rendering
-│   │       └── certificate.js
 │   ├── jobs/
 │   │   ├── runner.js               # scheduled execution and restart catch-up
 │   │   ├── pregenerateTexts.js
@@ -192,7 +186,7 @@ Feature folders may use routes, controller, service, repository and local schema
 4. The typing submission service coordinates authoritative results for placement, practice, reviews and tests. Separate routes must not create separate scoring implementations.
 5. Database helpers accept the current transaction client when participating in a submission.
 6. Runtime settings are loaded by services and passed into functions. Pure modules never query settings themselves.
-7. LLM, email and PDF calls never run inside a result-saving transaction.
+7. LLM and email calls never run inside a result-saving transaction.
 8. Pure modules do not read `process.env`, `Date.now()` or global random generators. Pass the effective time and random source/seed in where required, so simulations/tests can reproduce behaviour. Browser event capture remains responsible for reading its monotonic clock outside pure replay functions.
 
 Persistence practices are in [development](development.md#database-workflow); Figma-to-feature handoff is in [contributing](contributing.md#using-ai-agents).
@@ -213,7 +207,6 @@ client/
 │   │   ├── admin.js
 │   │   ├── adminCourses.js
 │   │   ├── auth.js
-│   │   ├── certificates.js
 │   │   ├── client.js
 │   │   ├── courses.js
 │   │   ├── forum.js
@@ -257,7 +250,6 @@ client/
 │   │   ├── admin/
 │   │   │   ├── components/
 │   │   │   │   ├── AnalyticsPanel.jsx
-│   │   │   │   ├── CertificateManagement.jsx
 │   │   │   │   ├── ContentManagement.jsx
 │   │   │   │   ├── ForumModeration.jsx
 │   │   │   │   ├── SettingsManagement.jsx
@@ -283,10 +275,6 @@ client/
 │   │   │   │   ├── ResetPasswordPage.jsx
 │   │   │   │   └── VerifyEmailPage.jsx
 │   │   │   └── AuthPages.jsx
-│   │   ├── certificates/
-│   │   │   ├── hooks/
-│   │   │   │   └── useCertificates.js
-│   │   │   └── CertificatesView.jsx
 │   │   ├── courses/
 │   │   │   ├── components/
 │   │   │   │   ├── CourseCard.jsx
@@ -400,9 +388,9 @@ PreferencesContext coordinates stored appearance, resolved Light/Dark, UI locale
 
 Keep reviewed static dictionaries and locale/direction helpers in the proposed frontend `i18n/` area. Use stable error/reason codes with parameters for translated system explanations; the detailed shared shape is still to agree in the [API contract](api-contract.md). No LLM/network translation service is required. Do not select a new localisation dependency or scaffold files during documentation work.
 
-Apply semantic Light/Dark variables before normal rendering; explicit choices override the device, System resolves it. Locale uses `lang`/`dir` and logical layout properties. Arabic shells mirror navigation, while exercise input/text, key/pair strings, physical QWERTY layout and canonical codes remain English/LTR and isolated. Presentation changes cannot remount the recorder or replace text; focus loss retains mode rules. Datasets, raw events, scoring, content caching and certificates stay independent of presentation.
+Apply semantic Light/Dark variables before normal rendering; explicit choices override the device, System resolves it. Locale uses `lang`/`dir` and logical layout properties. Arabic shells mirror navigation, while exercise input/text, key/pair strings, physical QWERTY layout and canonical codes remain English/LTR and isolated. Presentation changes cannot remount the recorder or replace text; focus loss retains mode rules. Datasets, raw events, scoring and content caching stay independent of presentation.
 
-Public/student/admin shells use the same protected services and routes on desktop/mobile. Phone typing entry points show device guidance without creating a scored touch session. Resizing preserves an active attempt and its mode timing/pause behaviour. Non-typing forms, progress, certificates, forum and authorised admin actions remain usable on phones; follow the design matrix rather than inventing a second mobile application.
+Public/student/admin shells use the same protected services and routes on desktop/mobile. Phone typing entry points show device guidance without creating a scored touch session. Resizing preserves an active attempt and its mode timing/pause behaviour. Non-typing forms, progress, forum and authorised admin actions remain usable on phones; follow the design matrix rather than inventing a second mobile application.
 
 ## 4. Shared package
 
@@ -424,7 +412,6 @@ packages/shared/
 │   ├── path.js
 │   ├── stats.js
 │   ├── gamification.js
-│   ├── certificates.js
 │   ├── forum.js
 │   ├── admin.js
 │   └── errors.js
@@ -450,13 +437,12 @@ Account/practice persistence already has an implemented Prisma schema and migrat
 | Sessions | TypingSession with captured SettingVersion relation, KeystrokeLog, PracticeText |
 | Generation | GenerationAttempt, content/validation version |
 | Rewards | XpEvent, DailyActivity, Badge, UserBadge |
-| Certificates | Certificate with issued/revoked status and captured policy |
 | Content | Theme, WordList, blocked-content configuration |
 | Forum | ForumThread, ForumPost, ForumReport |
 | Administration | AdminAuditLog, immutable SettingVersion |
 | Operations | JobRun/checkpoint state where needed for catch-up |
 
-Target constraints: one official result per session, one key/pair statistic per user and item, unique badge awards, deduplicated reward events, unique certificate codes and one certificate per qualifying session. Store accepted payload hashes separately from expiring raw logs. Session handling must distinguish created, completed, abandoned and expired; current practice stores the first three statuses and derives expiry from its timestamp, as explained in section 6.
+Target constraints: one official result per session, one key/pair statistic per user and item, unique badge awards and deduplicated reward events. Store accepted payload hashes separately from expiring raw logs. Session handling must distinguish created, completed, abandoned and expired; current practice stores the first three statuses and derives expiry from its timestamp, as explained in section 6.
 
 Completed results and settings versions are immutable during normal operation. A database foreign key restricts deletion of a settings version referenced by any typing session, including retained results. Privacy deletion and retention remain allowed; “append-only” is not an exception to those requirements. Store the text actually assigned, not just a mutable content reference. Keep referenced settings versions available for retained results.
 
@@ -656,7 +642,7 @@ Start practice
 
 | Step | What happens | Where it happens |
 | --- | --- | --- |
-| 1. Launch real mode | Current browser flow requests practice; backend accepts all six SRS mode requests. | [router.jsx](../client/src/app/router.jsx): AppRoutes() → launchTyping({ serverPractice: true }) → useTypingSession().controller.startPractice(); [api/sessions.js](../client/src/api/sessions.js): startPracticeSession() |
+| 1. Launch real mode | Current browser flow requests practice; backend accepts all SRS mode requests. | [router.jsx](../client/src/app/router.jsx): AppRoutes() → launchTyping({ serverPractice: true }) → useTypingSession().controller.startPractice(); [api/sessions.js](../client/src/api/sessions.js): startPracticeSession() |
 | 2. Validate access/input | Require authenticated Student, CSRF and the selected strict mode request shape. | [sessions/routes.js](../server/src/modules/sessions/routes.js): sessionRoutes(), POST handler; [shared/session.js](../packages/shared/src/session.js): startSessionSchema |
 | 3. Read policy/evidence | Load prototype settings; briefly lock user and read active account, target/timezone, key groups and due reviews. | [sessions/service.js](../server/src/modules/sessions/service.js): start(); [stats/service.js](../server/src/modules/stats/service.js): ensureKeyProgress(); [db/transaction.js](../server/src/db/transaction.js): transaction() |
 | 4. Produce and validate text | Build and validate fixed placement/review text, or build a feasible spec and validate curated-word/constrained-drill fallback before creating the session. | [buildSpec.js](../server/src/modules/adaptive/buildSpec.js), [fallbackGenerator.js](../server/src/modules/generation/fallbackGenerator.js), [validator.js](../server/src/modules/generation/validator.js), [sessions/service.js](../server/src/modules/sessions/service.js) |
@@ -666,13 +652,13 @@ Start practice
 
 **Current limits:**
 
-- All six session modes have backend lifecycle support; the browser currently wires only practice.
+- All session modes have backend lifecycle support; the browser currently wires only practice.
 - Missing settings/unlocked content returns CONTENT_NOT_READY, not an empty exercise.
 - No LLM/cache orchestrator is called by current start().
 - Router source='server' means API-backed; assignment source='fallback' describes text generation.
 - [useTypingSession.js](../client/src/features/typing/hooks/useTypingSession.js) owns one controller above routes. [sessionController.js](../client/src/features/typing/sessionController.js): startPractice() prevents duplicate pending starts; restart() confirms abandonment before replacement.
 - Reload stores only owner/session IDs in tab storage. recover() retrieves real owned status; [SessionRecovery.jsx](../client/src/features/typing/components/SessionRecovery.jsx) explains lost typing progress. Completed results recover directly; unfinished attempts require explicit abandon/restart.
-- Placement, standalone key-group lesson, practice, due review, timed and certified modes now reuse this lifecycle with captured rules. Course-linked lesson context and certificate issuance remain separate feature work.
+- Placement, standalone key-group lesson, practice, due review and timed modes now reuse this lifecycle with captured rules. Course-linked lesson context remains separate feature work.
 
 ### 6.7 While the student types — current
 
@@ -690,7 +676,7 @@ Start practice
 
 **Sample result:** handleComplete() takes its isFixture branch and uses computeOfficialResults() locally with sample:true. Despite that helper's name, this result is not server-authoritative.
 
-**Remaining debt:** browser formula copies and sample views are not completion evidence for frontend mode integration, certificate issuance, forum or full admin APIs.
+**Remaining debt:** browser formula copies and sample views are not completion evidence for frontend mode integration, forum or full admin APIs.
 
 ### 6.8 Submitting, replaying and committing a real result — current
 
@@ -722,9 +708,9 @@ Captured events
 - Replay currently runs **inside** the result transaction.
 - Failure rolls back that transaction's result/evidence/reward changes together.
 - Recognized serialization/deadlock errors can retry database work up to three additional times.
-- No LLM, SMTP or PDF work runs inside this transaction.
+- No LLM or SMTP work runs inside this transaction.
 - Expiry is checked from a timestamp; no persisted expired-status transition currently exists.
-- Current result has certificate:null. Full course progress/pair evidence/badge/certificate effects remain planned.
+- Full course progress, pair evidence and badge effects remain planned.
 - The hash supports identical retries. It is not proof of human typing.
 
 ### 6.9 Refreshing other screens and recovering uncertain writes
@@ -799,7 +785,7 @@ Adaptive focus + eligible keys
 | Fallback | Try compatible reviewed words, then constrained drills; fail closed if neither validates. | [fallbackGenerator.js](../server/src/modules/generation/fallbackGenerator.js): implemented |
 | External LLM and compatible cache | Server-only provider call, bounded request, untrusted response handling and version-aware cache. | [llm/client.js](../server/src/integrations/llm/client.js), [cache.js](../server/src/modules/generation/cache.js): not implemented |
 
-The LLM supplies text only. It cannot award XP, unlock lessons, score sessions or issue certificates. Stored generation metadata does not change the assignment response contract. Course-specific generation constraints remain future work.
+The LLM supplies text only. It cannot award XP, unlock lessons or score sessions. Stored generation metadata does not change the assignment response contract. Course-specific generation constraints remain future work.
 
 ### 6.11 Other feature flows and integration boundaries
 
@@ -808,7 +794,6 @@ The LLM supplies text only. It cannot award XP, unlock lessons, score sessions o
 | Admin management | Form → validated role/CSRF-protected write → update + audit → refresh admin queries | [admin/routes.js](../server/src/modules/admin/routes.js), [admin/service.js](../server/src/modules/admin/service.js): reserved. Current real probe is [routes.js](../server/src/routes.js), createRoutes() /admin/ping handler |
 | Analytics | Defined database aggregate → protected DTO → query → chart/table | [analytics/service.js](../server/src/modules/analytics/service.js): reserved; definitions/access scope need agreement |
 | Forum | Input → permission/content validation → persistence → safe text rendering | [forum/routes.js](../server/src/modules/forum/routes.js), [forum/service.js](../server/src/modules/forum/service.js): reserved; current screen uses samples |
-| Certificates | Captured result/policy → eligibility + saved record → PDF outside result transaction → owner download/public verification | [certificates/service.js](../server/src/modules/certificates/service.js), [eligibility.js](../server/src/modules/certificates/eligibility.js), [pdf/certificate.js](../server/src/integrations/pdf/certificate.js): reserved |
 | Account email | Persist token hash → SMTP → user follows link → consume token | [auth/service.js](../server/src/modules/auth/service.js): emailLink(), consumeToken(); [mailer/index.js](../server/src/integrations/mailer/index.js): createMailer() — implemented |
 
 Do not invent function names or mounted endpoints for reserved files. Future integration failures must not erase a committed result or duplicate an award on retry.
@@ -873,9 +858,8 @@ All application routes use `/api/v1`. The [API contract](api-contract.md) distin
 | `/path` | keyboard map, next activity, due reviews |
 | `/progress` | comparable trends and key heat map |
 | `/gamification` | XP, level, streak, goals and badges |
-| `/certificates` | owned list/PDF; public verification by code |
 | `/forum` | threads, replies, accept, reports |
-| `/admin` | users, content, settings, analytics, moderation, certificate revocation, audit |
+| `/admin` | users, content, settings, analytics, moderation, audit |
 
 Placement, practice and tests use the same session lifecycle with distinct mode rules. Avoid duplicate `/placement/submit` and `/tests/submit` implementations. If separate convenience routes are introduced, delegate them to the same service. There is no Google-auth route in the baseline.
 
@@ -901,7 +885,6 @@ Deployment: run committed migrations in a controlled release step, configure HTT
 - Generation: tiny alphabets, impossible pairs, blocked content, versioned cache and validated fallback.
 - Persistence: lost response retry, conflicting retry, concurrent sessions, rollback and reward uniqueness.
 - Accounts: ownership, deactivation/reset revocation, CSRF and deletion through linked artifacts.
-- Certificates: captured eligibility policy, unproctored label, safe public fields, revoke and PDF retry.
 - Evaluation: equal budgets, multiple seeds and common held-out assessment.
 
 Tests should establish behaviour rather than mirror file structure. Record requirement coverage and evidence using [testing.md](testing.md).
@@ -923,13 +906,13 @@ Implemented course persistence and remaining design gates:
 | LessonProgress / exemption evidence | Not implemented; lesson completion/evaluation awaits BE-13/14 policy and session integration |
 | Shared KeyStat / PairStat and reviews | Existing user-level evidence; not copied into each enrollment |
 
-Course-linked assignments capture enrollment/version/lesson identity and effective constraints alongside the existing text, settings and engine/scoring versions. Generic practice and standalone tests remain possible without enrollment. The server derives valid relationships from the owned enrollment; never trust a client-supplied course/version/lesson combination. Course eligibility and shared skill state are read under the existing submission concurrency strategy; result, learning evidence, lesson progress and qualifying rewards commit atomically and replay safely. Changing or selecting another course cannot alter a running assignment. Email, LLM and PDF work stay outside that transaction.
+Course-linked assignments capture enrollment/version/lesson identity and effective constraints alongside the existing text, settings and engine/scoring versions. Generic practice and standalone tests remain possible without enrollment. The server derives valid relationships from the owned enrollment; never trust a client-supplied course/version/lesson combination. Course eligibility and shared skill state are read under the existing submission concurrency strategy; result, learning evidence, lesson progress and qualifying rewards commit atomically and replay safely. Changing or selecting another course cannot alter a running assignment. Email and LLM work stay outside that transaction.
 
 Publishing validates graph/content/feasibility and immutable policy references before activation. Retain referenced versions and assigned text independently of later edits. Explicit enrollment migrations need a progress-mapping policy; no automatic remapping is assumed. Reusing evidence must not issue a second session reward. Account deletion/retention covers enrollments and progress without deleting shared course definitions. Exact uniqueness constraints, completion evidence storage and version-transition transactions are design gates, not already accepted models.
 
 ## 10. What may be deferred
 
-Defer optional sound effects, reminder emails, charts beyond the required evaluation table and a production Dockerfile when unnecessary. Keep the required accessibility options, public verification, audit records and core admin capabilities. Google sign-in, leaderboards and coaching notes are already outside scope. Dropping forum, certificates or required administration needs an explicit SRS change.
+Defer optional sound effects, reminder emails, charts beyond the required evaluation table and a production Dockerfile when unnecessary. Keep the required accessibility options, audit records and core admin capabilities. Google sign-in, leaderboards and coaching notes are already outside scope. Dropping forum or required administration needs an explicit SRS change.
 
 This structure intentionally avoids a separate scoring implementation per mode, LLM calls inside transactions, runtime settings hidden in pure modules and a scheduler that silently loses work while the host sleeps.
 

@@ -401,7 +401,7 @@ export async function seedDevelopmentCatalogData(database, config) {
 
 /**
  * Create a verified Demo Student with realistic starter progress, sessions,
- * badges, certificate, course enrollments, forum activity, and admin audit log.
+ * badges, course enrollments, forum activity, and admin audit log.
  * Preserves existing accounts and progress on repeat runs.
  */
 export async function seedDevelopmentStudentAndActivity(database, config) {
@@ -471,7 +471,7 @@ export async function seedDevelopmentStudentAndActivity(database, config) {
     await database.keyStat.createMany({ data: keyRows, skipDuplicates: true });
   }
 
-  // Seed sample sessions, daily activity, and certificate if student has no sessions yet.
+  // Seed sample sessions and daily activity if student has no sessions yet.
   const existingSessions = await database.typingSession.count({ where: { userId: student.id } });
   if (existingSessions === 0) {
     const now = new Date();
@@ -496,10 +496,10 @@ export async function seedDevelopmentStudentAndActivity(database, config) {
         xpEarned: 120,
       },
     });
-    const certified = await database.typingSession.create({
+    await database.typingSession.create({
       data: {
         userId: student.id,
-        mode: 'certified',
+        mode: 'timed',
         text: 'fall flask jaffa salad ask dad sad lad flask fall',
         source: 'fallback',
         status: 'completed',
@@ -515,16 +515,6 @@ export async function seedDevelopmentStudentAndActivity(database, config) {
         finalAccuracy: 98.5,
         xpEarned: 250,
       },
-    });
-    await database.certificate.createMany({
-      data: [{
-        userId: student.id,
-        sessionId: certified.id,
-        code: 'TF-DEMO-CERT-001',
-        netWpm: 46,
-        accuracy: 97.2,
-      }],
-      skipDuplicates: true,
     });
     await database.dailyActivity.upsert({
       where: {

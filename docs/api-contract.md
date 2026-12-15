@@ -1,6 +1,6 @@
 # API contract
 
-**Status: current auth/practice API boundary is recorded as Agreed in BE-01 revision 2; BE-04 now implements the shared lifecycle for the six SRS session modes; BE-25 records the exact live-verified endpoint boundary and unresolved blockers in [acceptance-handoff.md](acceptance-handoff.md).** Implementation does not imply approval of unrelated future endpoints or completion of every SRS requirement. Required behaviour comes from the [SRS](srs.md). The teammate's backend migration and its explicit differences are recorded below; other examples remain proposals.
+**Status: current auth/practice API boundary is recorded as Agreed in BE-01 revision 2; BE-04 now implements the shared lifecycle for the SRS session modes; BE-25 records the exact live-verified endpoint boundary and unresolved blockers in [acceptance-handoff.md](acceptance-handoff.md).** Implementation does not imply approval of unrelated future endpoints or completion of every SRS requirement. Required behaviour comes from the [SRS](srs.md). The teammate's backend migration and its explicit differences are recorded below; other examples remain proposals.
 
 ## Teammate backend migration
 
@@ -13,7 +13,7 @@ Source: teammate work in commit `68d311f`. CommonJS/pg code has been relocated a
 | `GET/PATCH/DELETE /profile` | `GET/PATCH/DELETE /users/me` | `modules/users/` |
 | `POST /profile/password` | `POST /users/me/password` | Password check/update and session revocation |
 | — | `POST /users/me/email` | Password-confirmed email-change request with one-use verification token |
-| `POST /sessions/start` | `POST /sessions` (`/sessions/start` alias) | Placement, lesson, practice, review, timed and certified assignment through one owned session service |
+| `POST /sessions/start` | `POST /sessions` (`/sessions/start` alias) | Placement, lesson, practice, review and timed assignment through one owned session service |
 | `POST /sessions/:id/submit` | Same suffix | Shared event schemas, replay, atomic persistence and safe retries |
 | `GET /keyboard` | `GET /path` or `/path/keyboard` | Groups, per-key statistics/status and recommendation |
 | `GET /dashboard` | `GET /dashboard` | Profile summary, XP/level/streak, daily goal, recommendation and recent sessions |
@@ -33,13 +33,13 @@ Implemented request details:
 - Verification requires `{email,token}`; reset requires `{token,password,confirmPassword}`. Password change uses `{currentPassword,newPassword,confirmPassword}`. Email change uses `{currentPassword,newEmail}`. Deletion uses `{password}`.
 - Profiles use camelCase: `name`, `timezone`, `targetWpm`, `dailyGoalMinutes`, `largeText`, `reducedPressure`, and partial `preferences` (`themePreference`, `uiLocale`). Replies contain `{user}`; login/me include only allowlisted public user fields. Roles in public DTOs are `student`/`admin`.
 - Login sets the httpOnly `token` cookie and returns `{user,csrfToken}`; `GET /auth/me` returns a fresh representation of the same session's CSRF token. Send cookies and `X-CSRF-Token` on authenticated POST/PATCH/DELETE calls. Logout revokes the server record; password reset/change revoke all sessions. Explicitly different browser Origins are rejected.
-- Start accepts `{}`/`{mode:"practice"}`, `{mode:"placement"}`, `{mode:"lesson"}`, `{mode:"review"}`, `{mode:"timed",durationSeconds:60|180|300}`, or `{mode:"certified"}` and returns `{sessionId,mode,text,source,issuedAt,expiresAt,rules}`. Lesson currently means the next available shared key-group lesson; course enrollment/lesson linkage is not part of this contract. Review starts only when mastered keys are due (`409 NO_REVIEWS_DUE` otherwise). Timed text is sized for the captured accepted-speed ceiling and margin. Certified test sessions capture the BE-04 operational thresholds but do not issue a certificate. Placement completion stores assessment evidence and may put prerequisite-qualified groups in progress, but does not grant mastery or XP.
+- Start accepts `{}`/`{mode:"practice"}`, `{mode:"placement"}`, `{mode:"lesson"}`, `{mode:"review"}`, or `{mode:"timed",durationSeconds:60|180|300}` and returns `{sessionId,mode,text,source,issuedAt,expiresAt,rules}`. Lesson currently means the next available shared key-group lesson; course enrollment/lesson linkage is not part of this contract. Review starts only when mastered keys are due (`409 NO_REVIEWS_DUE` otherwise). Timed text is sized for the captured accepted-speed ceiling and margin. Placement completion stores assessment evidence and may put prerequisite-qualified groups in progress, but does not grant mastery or XP.
 - Submit uses the canonical `events`/`finishTimeMs` shape below. The old `{keystrokes:[{typed_char,t_ms}]}` wire shape is replaced, not accepted as authoritative scores. Untimed passages must finish on their last completing insert; permitted pause/resume is mode-specific. Maximum 10,000 events and 1 MiB JSON body.
-- Results contain `sessionId,status,metrics,passed,rewards,xpEarned,xp,level,leveledUp,streak,masteredKeys,unlockedKeys,problemKeys,certificate`. `certificate` is null. Metrics use SRS formulas; accuracy gating uses unrounded raw accuracy. Identical retries return the saved JSON; different payloads conflict. Current history returns at most 100 sessions; pagination/filter contracts remain draft.
+- Results contain `sessionId,status,metrics,passed,rewards,xpEarned,xp,level,leveledUp,streak,masteredKeys,unlockedKeys,problemKeys`. Metrics use SRS formulas; accuracy gating uses unrounded raw accuracy. Identical retries return the saved JSON; different payloads conflict. Current history returns at most 100 sessions; pagination/filter contracts remain draft.
 
 Preserved intent with deliberate corrections: no destructive schema bootstrap; pure generation/replay; all official scores derived server-side; current SRS formulas and mastery evidence replace old placeholders; raw accuracy gates mastery/unlocks; user row locks and bounded serialization retries protect concurrent updates; result/log/stat/reward writes share one transaction. Raw logs expire separately from results and retry hashes. Last-active-admin deletion remains protected. Email calls are outside transactions and tokens are not logged.
 
-The recovered key groups, 40 WPM target, 10–250 profile bounds and versioned reward/integrity defaults are prototype migration policy, pending the open team decisions. BE-03 computes pair evidence, but persisted pair statistics and difficulty progression remain unimplemented. BE-04 implements placement/review/timed/certified session lifecycles; certificate issuance remains separate. AI text generation, badges, forum and full Admin APIs remain unimplemented. Existing schema concepts are retained, including the one-accepted-answer-per-thread index. This migration does not certify the entire SRS or approve remaining draft contracts.
+The recovered key groups, 40 WPM target, 10–250 profile bounds and versioned reward/integrity defaults are prototype migration policy, pending the open team decisions. BE-03 computes pair evidence, but persisted pair statistics and difficulty progression remain unimplemented. BE-04 implements placement/review/timed session lifecycles. AI text generation, badges, forum and full Admin APIs remain unimplemented. Existing schema concepts are retained, including the one-accepted-answer-per-thread index. This migration does not certify the entire SRS or approve remaining draft contracts.
 
 ## FE-02 current frontend boundary — 22 October 2026
 
@@ -54,7 +54,7 @@ The recovered key groups, 40 WPM target, 10–250 profile bounds and versioned r
 | `GET/PATCH /users/me` | no body / `profileSchema` | `profileResponseSchema` | Implemented; real HTTP partial update, restoration and unknown-field rejection passed |
 | Password change / account deletion | `changePasswordSchema` / `deleteAccountSchema` | `acknowledgementSchema` | Implemented; existing backend acceptance retained |
 | `POST /users/me/email` | `emailChangeSchema` | `acknowledgementSchema` | Implemented; current password required; email verification flow follows server service |
-| `POST /sessions` (six SRS modes; mode-specific request fields) | `startSessionSchema` | `sessionAssignmentSchema` | Implemented by BE-04; focused authenticated start/submit checks are registered in the integration suite |
+| `POST /sessions` (SRS session modes; mode-specific request fields) | `startSessionSchema` | `sessionAssignmentSchema` | Implemented by BE-04; focused authenticated start/submit checks are registered in the integration suite |
 | `GET /sessions`, `GET /sessions/:id` | no body; UUID ID | `sessionHistorySchema`, `sessionDetailSchema` | Implemented; real HTTP empty/history and created/completed/abandoned DTO checks split across unit/integration tests |
 | Submit / abandon | `submissionSchema` / `emptyRequestSchema` | `sessionResultSchema` / `sessionAbandonmentSchema` | Implemented; real HTTP result/retrieval/abandon checks passed |
 | Error envelope | — | `apiErrorResponseSchema` | Current `{error:{code,message?}}`; requestId/retryable are not server fields |
@@ -63,32 +63,30 @@ The recovered key groups, 40 WPM target, 10–250 profile bounds and versioned r
 | `GET /progress` | — | `progressResponseSchema` | Implemented bounded snapshot of completed practice sessions and key stats; no pagination/filtering |
 | `GET /gamification` | — | `gamificationResponseSchema` | Implemented XP/level/streak/daily-goal snapshot; badges and reward history are not part of this response |
 | `GET /admin/ping` | — | `adminPingResponseSchema` | Implemented Admin access probe only; it is not an Admin management contract |
-| `GET /certificates/verify/:code` | — | `publicCertificateSchema` | Implemented public verification; issuance/list/PDF contracts are not implemented |
 | Forum | — | No runtime schema or routes in this phase | API design and fixture boundaries are deferred to the forum feature task |
 | Student course catalog/details, enroll, owned-enrollment list and owned path | Implemented; contract review and acceptance pending | `server/src/modules/courses/` routes/services, Prisma migration `20261126130000_course_catalog_enrollments`, and shared course/enrollment response schemas | Candidate DTOs are now used by the API and client; published versions only are listed, duplicate same-version enrollment is idempotent, and objective/session progress remains unimplemented |
-| Course authoring/publication, lesson session integration, objective completion and certificates | Draft / unimplemented | No runtime routes or transactional session linkage | Requires the named BE-12/13/14 work and still-open course objectives/content decisions |
+| Course authoring/publication, lesson session integration and objective completion | Draft / unimplemented | No runtime routes or transactional session linkage | Requires the named BE-12/13/14 work and still-open course objectives/content decisions |
 
-The client validates the listed current response DTOs with shared schemas; certificate verification is also parsed by the server service. Positive and invalid fixture parsing for progress, gamification, Admin access and certificate verification is covered by `server/tests/unit/frontend-contracts.test.js`; this checks DTO shape, not route authorization or database behavior. The current implemented boundary is recorded as Agreed in the BE-01 phase record; implementation evidence alone is not sign-off for future endpoints.
+The client validates the listed current response DTOs with shared schemas. Positive and invalid fixture parsing for progress, gamification and Admin access is covered by `server/tests/unit/frontend-contracts.test.js`; this checks DTO shape, not route authorization or database behavior. The current implemented boundary is recorded as Agreed in the BE-01 phase record; implementation evidence alone is not sign-off for future endpoints.
 
-**Status interpretation:** “Implemented” below the current boundary means a matching runtime route/schema exists. It does not mean a team has agreed the complete endpoint contract. Forum, course authoring/progress, certificate issuance and full Admin-management rows remain draft or unimplemented; student catalog/enrollment routes are implemented with contract review pending.
+**Status interpretation:** “Implemented” below the current boundary means a matching runtime route/schema exists. It does not mean a team has agreed the complete endpoint contract. Forum, course authoring/progress and full Admin-management rows remain draft or unimplemented; student catalog/enrollment routes are implemented with contract review pending.
 
 Current fields and units:
 
 - `publicUserSchema`: UUID `id`, `email`, nullable `name`, lowercase `role`, `timezone`, `targetWpm`, `dailyGoalMinutes`, `largeText`, `reducedPressure`, `xp`, `level`, `streak`, and `preferences.{themePreference,uiLocale}`. No `displayName`, `emailVerified`, token, password hash or internal auth record. Login/me add a 64-character hexadecimal `csrfToken`; profile replies do not.
-- Assignment fields are `sessionId,mode,text,source,issuedAt,expiresAt,rules`. Source is `fallback`; rules capture `modePolicyVersion,pauseAllowed,eventVersion,scoringVersion,settingsVersion,targetWpm,timezone,maxKeystrokes`, plus `focusKeys` (each repeated at least three times) for practice/lesson, `durationMs` for timed/certified, `lessonGroupId` for standalone lessons, `reviewKeys` for review, and certified thresholds for certified tests. Practice text covers every currently unlocked key and weights its captured focus keys more heavily. Locked keys stay excluded until placement evidence or prerequisite mastery unlocks them. Before storing a session, the server validates generated fallback and fixed placement/review text against the effective alphabet, exact length, focus coverage and blocked-token policy. The database `rules.generation` snapshot stores spec/content/validation versions, internal fallback strategy or fixed source, effective constraints and recorded relaxations; it is not returned in the assignment DTO. Database rows also capture the settings and engine versions. Dates are UTC ISO strings, event/active times and durations are milliseconds, target/speed are WPM and accuracy is a percentage. Draft `textSource`, `versions` and `canPause` are not wire fields.
+- Assignment fields are `sessionId,mode,text,source,issuedAt,expiresAt,rules`. Source is `fallback`; rules capture `modePolicyVersion,pauseAllowed,eventVersion,scoringVersion,settingsVersion,targetWpm,timezone,maxKeystrokes`, plus `focusKeys` (each repeated at least three times) for practice/lesson, `durationMs` for timed tests, `lessonGroupId` for standalone lessons, and `reviewKeys` for review. Practice text covers every currently unlocked key and weights its captured focus keys more heavily. Locked keys stay excluded until placement evidence or prerequisite mastery unlocks them. Before storing a session, the server validates generated fallback and fixed placement/review text against the effective alphabet, exact length, focus coverage and blocked-token policy. The database `rules.generation` snapshot stores spec/content/validation versions, internal fallback strategy or fixed source, effective constraints and recorded relaxations; it is not returned in the assignment DTO. Database rows also capture the settings and engine versions. Dates are UTC ISO strings, event/active times and durations are milliseconds, target/speed are WPM and accuracy is a percentage. Draft `textSource`, `versions` and `canPause` are not wire fields.
 - The path recommendation reports `weakestKey` and up to five `focusKeys` selected from that user's least-sampled unlocked key, most-overdue review key and weakest unlocked keys. The browser refreshes dashboard/path data after a saved result; a failed API refresh leaves the previous recommendation unavailable/stale and shows its error state.
-- `sessionResultSchema` matches the implemented result list above, including server metrics with nullable unknown values, XP reward records, nullable problem-key average latency and `certificate:null`. No client score is accepted. Future certificate/reward variants require a coordinated schema change.
+- `sessionResultSchema` matches the implemented result list above, including server metrics with nullable unknown values, XP reward records and nullable problem-key average latency. No client score is accepted. Future reward variants require a coordinated schema change.
 - History is `{sessions:[{id,mode,status,netWpm,rawAccuracy,completedAt}]}` with nullable metrics/completion time and a maximum of 100 rows. No agreed pagination/filter parameters. Non-completed detail returns `sessionId,status,mode,text,expiresAt`; completed detail is the official result.
 - `GET /progress` returns at most 100 completed practice session summaries plus key statistics; it accepts no pagination, sort or filter parameters. `GET /gamification` returns `{xp,level,streak,dailyGoal:{goalMinutes,minutesToday,done}}`; goal values are minutes and streak is a day count. Badges and reward history are not included.
 - `GET /path` includes `recommendation.{activity,reason,weakestKey?,focusKeys?}`. Focus keys are derived from that owner's unlocked evidence: least-sampled key, most-overdue review when due, then highest weakness; each selected key is repeated in practice/lesson text while every currently unlocked key appears at least once.
-- `GET /admin/ping` returns `{message}` after server-side Admin role enforcement; it is only an access probe. `GET /certificates/verify/:code` returns `{code,name,issueDate,netWpm,rawAccuracy}` for a valid, non-revoked record, or `404 NOT_FOUND` for invalid, missing or revoked codes. `issueDate` is an ISO calendar date and accuracy is a percentage. The verification route is limited to 30 requests per 15 minutes. It exposes no email or keystrokes; issuance and private certificate list/PDF remain unimplemented.
+- `GET /admin/ping` returns `{message}` after server-side Admin role enforcement; it is only an access probe.
 
 Current runtime limits and mode policies below describe implemented behavior; decision 0012 records the approved BE-04 operational defaults. They do not establish production calibration for general speed/integrity limits.
 
 | Area | Current behavior |
 | --- | --- |
 | Auth routes | Shared limiter: 10 requests per 15-minute window; rate-limit response is `429 RATE_LIMITED` |
-| Certificate verification | 30 requests per 15-minute window; invalid, missing and revoked certificates return `404 NOT_FOUND` |
 | JSON request body | Express rejects bodies over 1 MiB; malformed JSON returns `400 INVALID_REQUEST` |
 | Session submit | At most 10,000 events; schema/field failures return `400 INVALID_REQUEST`; replay/integrity failures return `422 INVALID_SUBMISSION` |
 | Session history / progress | At most 100 rows, newest first; no pagination, sort or filter query contract |
@@ -112,12 +110,12 @@ Verification evidence: `server/tests/unit/frontend-contracts.test.js` (transport
 
 ## FE-05 typing assignment and result boundary — 22 October 2026
 
-**Status: the existing typing controller integrates the practice contract; backend BE-04 also exposes all six session modes.** Non-practice frontend flows are not wired or browser-accepted in this FE task. Developer-fixture typing remains explicitly marked as fixture data; API failures do not silently fall back to fixture sessions.
+**Status: the existing typing controller integrates the practice contract; backend BE-04 also exposes all session modes.** Non-practice frontend flows are not wired or browser-accepted in this FE task. Developer-fixture typing remains explicitly marked as fixture data; API failures do not silently fall back to fixture sessions.
 
 - `POST /sessions` sends the machine value `{ "mode": "practice" }`. The validated assignment's `text` is passed unchanged to the existing typing screen's `assignedText` prop. The UI label `Adaptive Practice` is presentation text, not a wire mode. The response's `source` and captured `rules` remain validated server data; they do not rewrite the assignment text or provide client scoring authority.
 - Submit places the session ID only in `/sessions/:id/submit`. The shared schema validates the strict body `{ "events": [...], "finishTimeMs": number }`. The adapter accepts the existing recorder snapshot timing name (`finishTime`) or the canonical timing name (`finishTimeMs`), then projects only those two fields. Recorder session IDs, event counts, and diagnostics are not sent; scores, expected keys and correctness claims are never part of the schema. Invalid event fields are rejected.
 - The response is checked against strict assignment, detail, history and official-result schemas. Displayed official metrics/rewards come from the server result, not from the recorder or live provisional metrics.
-- BE-04 adds placement, standalone key-group lesson, review, timed and certified start/submit behavior. Course enrollment identifiers and course-owned lesson completion are still not runtime session fields. Existing course examples such as `enrollmentId`/`lessonId` do not authorize adding them to this session schema.
+- BE-04 adds placement, standalone key-group lesson, review and timed start/submit behavior. Course enrollment identifiers and course-owned lesson completion are still not runtime session fields. Existing course examples such as `enrollmentId`/`lessonId` do not authorize adding them to this session schema.
 
 Unit verification uses `server/tests/unit/frontend-contracts.test.js` to check the assignment mapping and exact serialized request body from an actual recorder snapshot, including exclusion of recorder metadata. The focused dashboard/session browser suite passed 12 tests with intercepted HTTP fixtures; it checks the existing session/recovery presentation but is not live-API evidence. A real-HTTP FE-02/FE-05 integration test is present in `server/tests/integration/features.test.js`, where adapter output goes through the shared schema and authenticated session endpoint. Its local run was blocked because `server/.env` has no `TEST_DATABASE_URL` and Docker is unavailable; therefore live-server FE-05 verification remains outstanding. Unit tests (52), lint, production build and the focused browser suite passed; owner/reviewer demonstration and browser acceptance remain pending.
 
@@ -181,7 +179,7 @@ This inventory includes mounted endpoints and future proposals. Current runtime 
 | `PATCH /users/me` | Owner (Student or Admin) | Allowlisted profile/preferences fields → updated DTO; partial preference merge |
 | `POST /users/me/password`, `POST /users/me/email` | Owner (Student or Admin) | Current password change/email change actions; see implemented request schemas above |
 | `DELETE /users/me` | Owner (Student or Admin) | Implemented `{password}` confirmation → acknowledgement; removes authored forum text, retains only needed anonymous discussion structure, and protects the last active Admin |
-| `POST /sessions` (`/sessions/start` alias) | Student | Implemented six-mode assignment using shared `startSessionSchema`/`sessionAssignmentSchema`; course enrollment linkage remains draft |
+| `POST /sessions` (`/sessions/start` alias) | Student | Implemented multi-mode assignment using shared `startSessionSchema`/`sessionAssignmentSchema`; course enrollment linkage remains draft |
 | `POST /sessions/:id/submit` | Owner | Events/finish time → official result |
 | `POST /sessions/:id/abandon` | Owner | Mark abandoned; no rewards |
 | `GET /sessions/:id` | Owner | Status or saved official result |
@@ -191,13 +189,10 @@ This inventory includes mounted endpoints and future proposals. Current runtime 
 | `GET /admin/ping` | Admin | Implemented role-protected access probe only |
 | `GET /progress` | Student | Current practice-session summaries and key statistics; trends/mode filters are future work |
 | `GET /gamification` | Student | Current XP, level, daily goal and streak; badges are future work |
-| `GET /certificates` | Owner | Certificate list |
-| `GET /certificates/:id/pdf` | Owner | Downloadable PDF |
-| `GET /certificates/verify/:code` | Public | Implemented public fields for valid, non-revoked certificates; full policy sign-off remains pending |
 | `/forum/*` | Student; public reading TBD | Threads, posts, accepted answer and reports; exact routes TBD |
-| `/admin/*` | Admin | Users, content, settings, analytics, moderation, certificates and audit; exact routes TBD |
+| `/admin/*` | Admin | Users, content, settings, analytics, moderation and audit; exact routes TBD |
 
-Outside `/api/v1`: implemented `GET /health/live` and database-backed `GET /health/ready`. Placement, review and both test types are not implemented; future session modes require an agreed contract. No Google-login endpoint.
+Outside `/api/v1`: implemented `GET /health/live` and database-backed `GET /health/ready`. Placement, review and timed tests are not implemented; future session modes require an agreed contract. No Google-login endpoint.
 
 ## FE-08 forum development fixture boundary
 
@@ -259,7 +254,7 @@ Partial update example:
 
 After that request, the previously stored dark appearance remains. Identical retries of these set-value preferences are harmless. Confirm complete schemas, partial-update conflict semantics and mocks during phase agreement; these examples do not approve an entire public user DTO.
 
-Localise UI messages through stable codes and reviewed dictionaries. Existing `error.code` identifies a translation; retain a safe English fallback. Adaptive explanations need an agreed reason code plus safe parameters alongside an English fallback reason; exact fields remain **Contract to agree**, not implemented fields. Never translate/modify assignment text, forum/user content or certificate PDFs to satisfy `uiLocale`. Desktop/mobile and theme use the same APIs and role checks.
+Localise UI messages through stable codes and reviewed dictionaries. Existing `error.code` identifies a translation; retain a safe English fallback. Adaptive explanations need an agreed reason code plus safe parameters alongside an English fallback reason; exact fields remain **Contract to agree**, not implemented fields. Never translate/modify assignment text or forum/user content to satisfy `uiLocale`. Desktop/mobile and theme use the same APIs and role checks.
 
 ## Initial JSON examples
 
@@ -285,7 +280,7 @@ Request to `POST /sessions`:
 {"mode":"practice"}
 ```
 
-Proposed mode values: `placement`, `lesson`, `practice`, `review`, `timed`, `certified`. Timed mode requests `durationSeconds` from the allowed set. Certified duration comes from approved server policy; the client cannot choose certificate thresholds. Theme options, restart replacement and start-request retry behaviour must be agreed before integration.
+Proposed mode values: `placement`, `lesson`, `practice`, `review`, `timed`. Timed mode requests `durationSeconds` from the allowed set. Theme options, restart replacement and start-request retry behaviour must be agreed before integration.
 
 Future draft 201 assignment proposal (not the current DTO; see FE-02 above):
 
@@ -324,8 +319,6 @@ Illustrative **event-shape fragment**, not a complete valid session submission:
 
 Only insert carries `char`; pause/resume are valid only in allowed modes. The actual submitted log must meet the assignment's completion rules. `finishTimeMs` measures elapsed time from the first insert; server replay derives active time using permitted pause spans. Do not send an authoritative score, expected key or correctness flag.
 
-**Certified integrity event:** `{ "seq": 6, "type": "focusLost", "t": 1900 }` records one client-observed transition from focused to unfocused after the first insert. It carries no `char`, is accepted only for certified assignments, and does not pause the clock or directly change the score. Replay counts it and breaks adjacent-key latency evidence. The event is an untrusted client report, not proof of user intent or misconduct; no focus-return event is required. The server still validates sequence and monotonic elapsed time.
-
 Illustrative result shape, independent of the short assignment and event fragment above:
 
 ```json
@@ -334,12 +327,11 @@ Illustrative result shape, independent of the short assignment and event fragmen
   "status": "completed",
   "metrics": {"grossWpm":20,"netWpm":20,"rawAccuracy":100,"finalAccuracy":100,"activeDurationMs":60000},
   "rewards": [],
-  "nextActivity": {"mode":"practice","reason":"More evidence is needed before mastery."},
-  "certificate": null
+  "nextActivity": {"mode":"practice","reason":"More evidence is needed before mastery."}
 }
 ```
 
-An identical accepted retry returns the same saved result without side effects; differing resubmission returns a conflict. Agree concrete key-breakdown, reward-event IDs, next-activity payload and certificate DTOs before integration. Clients must deduplicate already-presented reward events.
+An identical accepted retry returns the same saved result without side effects; differing resubmission returns a conflict. Agree concrete key-breakdown, reward-event IDs and next-activity payload before integration. Clients must deduplicate already-presented reward events.
 
 ## Course expansion — student catalog, admin authoring, atomic session progress & reviewed import implemented (BE-11 / BE-12 / BE-14 / BE-15)
 
@@ -360,7 +352,7 @@ Implemented course-linked session and admin authoring routes:
 | Route | Access | Runtime behavior |
 | --- | --- | --- |
 | `POST /sessions` (`/sessions/start`) | Student + CSRF | Accepts optional paired `{ enrollmentId, lessonId }` on `lesson`, `practice`, and `review` modes; enforces ownership (`404`), same-version prerequisites (`409 PREREQUISITES_UNMET`), and strict lesson alphabet isolation; preserves standalone sessions and active assignments |
-| `POST /sessions/:id/submit` | Owner + CSRF | Atomically updates shared key evidence, XP, and owned `CourseEnrollment` progress under the per-user `FOR UPDATE` lock; attaches strict `courseEffect` (`courseSessionEffectSchema`) to `sessionResultSchema` with `certificate: null`; identical retries return the immutable saved result with zero duplicate XP |
+| `POST /sessions/:id/submit` | Owner + CSRF | Atomically updates shared key evidence, XP, and owned `CourseEnrollment` progress under the per-user `FOR UPDATE` lock; attaches strict `courseEffect` (`courseSessionEffectSchema`) to `sessionResultSchema`; identical retries return the immutable saved result with zero duplicate XP |
 | `GET /admin/courses`, `GET /admin/courses/:courseId` | Admin | Lists and inspects draft, published, and archived course versions |
 | `POST /admin/courses`, `PUT /admin/courses/:courseId` | Admin + CSRF | Creates drafts (`201`) and saves draft edits with optimistic `expectedRevision` checks (`409 STALE_EDIT_CONFLICT`; published/archived return `400 IMMUTABLE_VERSION`) |
 | `POST /admin/courses/:courseId/validate`, `/preview`, `/publish`, `/successor`, `/archive` | Admin + CSRF | Runs pure DAG/fallback validation (`422 VALIDATION_FAILED` on publish errors), zero-write novice/experienced previews, retry-safe immutable publication, successor draft branching (`201`), and archival |
@@ -399,8 +391,8 @@ Fill this for each phase and retain previous agreements when evolving the contra
 | --- | --- |
 | Phase / contract version | BE-01 current-runtime inventory, revision 2 (2026-11-25) |
 | Status | Agreed current auth/profile and practice frontend boundary; BE-04 mode start contracts and operational defaults are recorded in decision 0012. Student course API runtime shapes are implemented from candidate schemas; Dev 4 review and acceptance remain pending. |
-| Scope and SYS IDs | Current auth/profile, six-mode backend session lifecycle, dashboard/path/progress/gamification, Admin ping and public certificate-verification boundaries are recorded at their documented implemented shapes; course-linked features and unrelated future endpoints remain Draft (SYS-1–64 as applicable). |
-| Endpoint schemas and positive/error examples | Auth/practice and progress/gamification/Admin/certificate DTO fixtures remain in `server/tests/unit/frontend-contracts.test.js`. Student course catalog/enrollment DTOs are now runtime-bound; admin authoring, course session progress, forum and certificate issuance remain unimplemented. |
+| Scope and SYS IDs | Current auth/profile, backend session lifecycle, dashboard/path/progress/gamification and Admin ping boundaries are recorded at their documented implemented shapes; course-linked features and unrelated future endpoints remain Draft (SYS-1–64 as applicable). |
+| Endpoint schemas and positive/error examples | Auth/practice and progress/gamification/Admin DTO fixtures remain in `server/tests/unit/frontend-contracts.test.js`. Student course catalog/enrollment DTOs are now runtime-bound; admin authoring, course session progress and forum remain unimplemented. |
 | Auth/ownership, limits and retry rules | Current route gates and runtime limits are documented above; start has no server idempotency key, history/progress are capped at 100, and same-version enrollment retries return the unique existing row. Re-enrollment across versions remains policy-pending. |
 | Frontend/backend owners and reviewers | Coordination: Dev 1; assigned reviewer: Dev 4. Project owner confirms FE-35 handoff (Dev 4 / Dev 5) and applicable Dev 4 / feature-owner reviews are complete. |
 | Agreement date / decision link | 2026-11-25; owner confirmation recorded in this phase record. Detailed SRS policy values still marked TBD remain deferred to their owning feature tasks. |
@@ -443,5 +435,4 @@ The frontend course discovery (`FE-07`), resumable path (`FE-12`), admin metadat
 ### Unresolved Choices Requiring Backend Agreement (`BE-11` / `BE-12`)
 
 1. Enrollment uniqueness key for multi-version courses (one active enrollment per `(userId, courseId)` vs per `(userId, courseVersionId)`).
-2. Final course completion & certificate independence rule (`BE-11`/`BE-14`: course completion never directly triggers certificate issuance).
-3. Authoring audit trail fields (`author`, `publishedAt`, `updatedAt`) persistence in Prisma models.
+2. Authoring audit trail fields (`author`, `publishedAt`, `updatedAt`) persistence in Prisma models.

@@ -26,7 +26,6 @@ import {
   sessionAbandonmentSchema,
   idSchema,
   emptyRequestSchema,
-  publicCertificateSchema,
   emailChangeSchema,
   courseCatalogQuerySchema,
   courseCatalogResponseSchema,
@@ -126,7 +125,6 @@ const contracts = {
   ],
   'DELETE /users/me': [deleteAccountSchema, acknowledgementSchema, true],
   'POST /users/me/email': [emailChangeSchema, acknowledgementSchema, true],
-  'GET /certificates/verify/:code': [null, publicCertificateSchema],
   'POST /sessions': [startSessionSchema, sessionAssignmentSchema, true],
   'POST /sessions/start': [startSessionSchema, sessionAssignmentSchema, true],
   'GET /sessions': [null, sessionHistorySchema],
@@ -160,10 +158,6 @@ function contractFor(path, method) {
       throw failure('INVALID_REQUEST');
     }
     path = `/sessions/:id${session[2] || ''}`;
-  }
-  const certificate = path.match(/^\/certificates\/verify\/([^/]+)$/);
-  if (certificate) {
-    path = '/certificates/verify/:code';
   }
   const course = path.match(/^\/courses\/([^/]+)(\/enrollments)?$/);
   if (course) {

@@ -61,7 +61,7 @@ test('FE-30 distinguishes learning pause rules from assessment no-pause modes', 
     assert.equal(state.pauseAllowed, true);
   }
 
-  for (const mode of ['placement', 'timed', 'certified', 'Timed Test', 'Certified Test']) {
+  for (const mode of ['placement', 'timed', 'Timed Test']) {
     assert.equal(isAssessmentSessionMode(mode), true);
     const state = evaluateTypingViewport({ viewportWidth: 1280, mode });
     assert.equal(state.isAssessmentMode, true);

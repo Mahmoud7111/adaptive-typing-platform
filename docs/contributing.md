@@ -45,7 +45,7 @@ Suggested phase goals, retained from the earlier handoff:
 | Core loop | Register/login → assigned text → typing → official result → saved history |
 | Adaptation | Placement, keyboard map, weaknesses, mastery, unlocking and reviews |
 | AI and motivation | Validated generation/fallback, rewards and initial admin analytics |
-| Supporting features | Forum, certificates, settings and complete required administration |
+| Supporting features | Forum, settings and complete required administration |
 | Release/evaluation | Simulation, volunteer pilot, accessibility/performance checks, deployment and report |
 
 Put the strongest relevant developers on typing capture and scoring/adaptation. Preserve time for evaluation and integration; confirm the real deadline/rubric before allocating days. A phase finishes when its demo runs, not when individual branches look complete.
@@ -61,7 +61,7 @@ The course model is approved in [decision 0008](decisions.md#0008), and frontend
 | First course loop | Catalog → enroll → entry recommendation → lesson assignment → official result → saved/resumable course progress, using existing session/scoring behavior |
 | Adaptive course learning | Shared key/pair evidence, placement/targeted checks, mastery, difficulty, reviews and explanations; weak and experienced profiles behave differently |
 | Generation and authoring | Validated cache/LLM/fallback with course constraints; admin draft/preview/validate/publish/archive and version compatibility demonstrated |
-| Integration/evaluation | Second course proves evidence transfer with separate progress; retry/concurrency, rewards, privacy, certificates distinction, accessibility and simulation checks |
+| Integration/evaluation | Second course proves evidence transfer with separate progress; retry/concurrency, rewards, privacy, accessibility and simulation checks |
 
 Within each approved phase, the team can work in parallel on course/admin APIs, pure adaptive/generation logic, student/admin UI and acceptance/content tasks against agreed shared contracts. Coordinate Prisma/shared schemas, session submission and routing changes explicitly. Use the ten existing Figma frames for page implementation and agree any additional course flows against the SRS. Keep live LLM integration behind validated fallback, and agree objectives before bulk-authoring courses.
 
@@ -121,7 +121,7 @@ Start with the matching frame in the [Figma implementation reference](../DESIGN.
 2. Map Figma variable/style names to the project's semantic styling tokens. Map existing Figma components to reusable UI components before generating another copy. Code Connect may be used where available and useful; it is not a new baseline dependency.
 3. Implement one screen or bounded section at a time in `client/src/features/<feature>/`. Reuse `client/src/components/ui/` and layout components.
 4. Keep visual components driven by props. Connect pages through feature hooks, request functions in `client/src/api/`, and the shared client. Reuse existing Context providers and TanStack Query conventions.
-5. Use the agreed runtime schemas and fixtures while backend work proceeds. Sample policy values in a frame are examples, not approved reward, mastery or certificate thresholds.
+5. Use the agreed runtime schemas and fixtures while backend work proceeds. Sample policy values in a frame are examples, not approved reward or mastery thresholds.
 6. Review the rendered result against Figma, including loading/error states, keyboard focus, Arabic RTL shell with LTR typing content, both appearance modes and the relevant viewport. Record what was actually checked.
 
 Figma describes presentation and interactions. It cannot determine scoring, event timestamps, authentication, API contracts or learning rules. Implement these through their existing architecture and tests, even when an agent assists with the code. Do not replace the typing engine or create duplicate contexts/request layers to make generated markup work. Keep JavaScript/JSX and Tailwind CSS.

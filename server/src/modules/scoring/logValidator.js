@@ -63,9 +63,6 @@ export function validateLog(text, events, finishTimeMs, rules = {}) {
     if (!pauseAllowed && (event.type === 'pause' || event.type === 'resume')) {
       throw new ReplayValidationError('PAUSE_NOT_ALLOWED', 'This mode does not allow pausing');
     }
-    if (event.type === 'focusLost' && !modePolicy.recordsFocusLoss) {
-      throw new ReplayValidationError('FOCUS_LOSS_NOT_ALLOWED', 'Focus-loss events are recorded only in certified mode');
-    }
   }
 
   if (events[0].type !== 'insert' || events[0].t !== 0) {

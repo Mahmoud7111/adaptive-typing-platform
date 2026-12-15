@@ -10,7 +10,7 @@
  *     and assigned text are never lost.
  *   - Learning modes (`practice`, `lesson`, `review`) allow pause and auto-pause when
  *     focus or viewport is lost.
- *   - Assessment modes (`placement`, `timed`, `certified`) never allow pause; timing
+ *   - Assessment modes (`placement`, `timed`) never allow pause; timing
  *     continues during focus loss or resize (SRS 8.3).
  */
 import { useState, useEffect } from 'react';
@@ -23,7 +23,7 @@ export const MIN_TYPING_WIDTH_PX = 1024;
  * pausing is forbidden and elapsed timing must continue across focus/resize changes.
  *
  * @param {string} [mode='practice'] Machine mode or display label.
- * @returns {boolean} True for placement, timed, and certified test modes.
+ * @returns {boolean} True for placement and timed test modes.
  */
 export function isAssessmentSessionMode(mode = 'practice') {
   if (typeof mode !== 'string') {
@@ -33,10 +33,8 @@ export function isAssessmentSessionMode(mode = 'practice') {
   return (
     normalized === 'placement' ||
     normalized === 'timed' ||
-    normalized === 'certified' ||
     normalized.includes('placement') ||
-    normalized.includes('timed') ||
-    normalized.includes('certified')
+    normalized.includes('timed')
   );
 }
 

@@ -16,7 +16,6 @@ test('session modes share explicit pause, learning, reward, and focus policies',
   assert.equal(modePolicyFor('review').updatesLearning, true);
   assert.equal(modePolicyFor('timed').timed, true);
   assert.equal(modePolicyFor('timed').updatesLearning, false);
-  assert.equal(modePolicyFor('certified').recordsFocusLoss, true);
   assert.throws(() => modePolicyFor('unknown'), RangeError);
 });
 
@@ -136,34 +135,6 @@ test('invalid order, pause policy, and incomplete learning passages are rejected
   assert.throws(
     () => scoreSession({ text: 'abc', events: [insert(0, 'a', 0)], finishTimeMs: 0 }),
     (error) => error.code === 'INCOMPLETE_PASSAGE',
-  );
-});
-
-test('certified focus loss is retained as an untrusted event and breaks latency evidence', () => {
-  const result = scoreSession({
-    text: 'abcd',
-    events: [
-      insert(0, 'a', 0),
-      insert(1, 'b', 200),
-      { seq: 2, type: 'focusLost', t: 500 },
-      insert(3, 'c', 700),
-      insert(4, 'd', 1000),
-    ],
-    finishTimeMs: 1000,
-    rules: { mode: 'certified', durationMs: 1000 },
-  });
-  assert.equal(result.focusLossCount, 1);
-  assert.equal(result.keyStats.b.timed, 1);
-  assert.equal(result.keyStats.c.timed, 0);
-  assert.equal(result.metrics.activeDurationMs, 1000);
-  assert.throws(
-    () => scoreSession({
-      text: 'ab',
-      events: [insert(0, 'a', 0), { seq: 1, type: 'focusLost', t: 1 }, insert(2, 'b', 2)],
-      finishTimeMs: 2,
-      rules: { mode: 'practice' },
-    }),
-    (error) => error.code === 'FOCUS_LOSS_NOT_ALLOWED',
   );
 });
 

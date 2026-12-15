@@ -192,12 +192,8 @@ test('pseudonymizeAuditLogsForDeletedUser replaces targetId and strips PII keys'
 test('recoverable artifact cleanup removes local files and defers transient failures to JobRun', async () => {
   const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'typeflow-be22-'));
   try {
-    const certDir = path.join(tempRoot, 'certificates');
     const userDir = path.join(tempRoot, 'users', 'user-123');
-    await mkdir(certDir, { recursive: true });
     await mkdir(userDir, { recursive: true });
-    const pdfPath = path.join(certDir, 'CERT-ABC-123.pdf');
-    await writeFile(pdfPath, '%PDF-1.4 dummy');
     await writeFile(path.join(userDir, 'cache.json'), '{}');
 
     const cleaned = await runRecoverableArtifactCleanup({
@@ -205,12 +201,10 @@ test('recoverable artifact cleanup removes local files and defers transient fail
       artifactDir: tempRoot,
       artifactManifest: {
         userId: 'user-123',
-        certificateCodes: ['CERT-ABC-123'],
         deletedAt: '2026-12-13T12:00:00.000Z',
       },
     });
     assert.equal(cleaned.status, 'cleaned');
-    await assert.rejects(() => stat(pdfPath));
     await assert.rejects(() => stat(userDir));
 
     // Simulate transient storage failure -> deferred into JobRun.checkpoint -> drained later.
@@ -235,7 +229,6 @@ test('recoverable artifact cleanup removes local files and defers transient fail
       database: mockDb,
       artifactManifest: {
         userId: 'user-456',
-        certificateCodes: ['CERT-XYZ-999'],
         deletedAt: '2026-12-13T12:05:00.000Z',
       },
       cleanupArtifacts: async () => {
@@ -246,19 +239,19 @@ test('recoverable artifact cleanup removes local files and defers transient fail
     assert.equal(jobRow.jobName, PRIVACY_ARTIFACT_CLEANUP_JOB);
     assert.equal(jobRow.checkpoint.pending.length, 1);
 
-    const drainedCodes = [];
+    const drainedUsers = [];
     const drainResult = await drainPendingArtifactCleanups({
       checkpoint: jobRow.checkpoint,
       saveCheckpoint: async (next) => {
         jobRow.checkpoint = next;
       },
       cleanupArtifacts: async (manifest) => {
-        drainedCodes.push(...manifest.certificateCodes);
+        drainedUsers.push(manifest.userId);
       },
     });
     assert.equal(drainResult.processed, 1);
     assert.equal(drainResult.remaining, 0);
-    assert.deepEqual(drainedCodes, ['CERT-XYZ-999']);
+    assert.deepEqual(drainedUsers, ['user-456']);
   } finally {
     await rm(tempRoot, { recursive: true, force: true });
   }

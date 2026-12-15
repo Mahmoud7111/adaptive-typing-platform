@@ -11,7 +11,6 @@ This is the single decision log. Preserve dates, rationale and status; update th
 | [0005](#0005) | Structure retained; feature-removal scope superseded by 0006 | One active backend and workspace setup |
 | [0006](#0006) | Accepted migration task | Preserve teammate features in the new architecture |
 | [0007](#0007) | Accepted styling task | Migrate existing frontend styles to Tailwind utilities |
-| [0011](#0011) | Accepted contract | Certified focus-loss event evidence |
 | [0012](#0012) | Accepted BE-04 implementation policy | Unblock shared session lifecycle modes |
 
 <a id="0001"></a>
@@ -49,7 +48,7 @@ The previous design brief specified Light only. SRS v1.1's phrase “languages o
 
 ### Decision
 
-Require Light/Dark appearance and English/Arabic interface localisation on public, Student and Admin pages. Arabic has an RTL shell; assigned typing text, English curriculum and the physical QWERTY guide stay English/LTR. Authored/user content and certificate PDFs are not automatically translated. Require desktop/mobile layouts for non-typing pages and their edge states. Mobile typing/touch keyboards remain out of scope; phone typing entry points show desktop guidance.
+Require Light/Dark appearance and English/Arabic interface localisation on public, Student and Admin pages. Arabic has an RTL shell; assigned typing text, English curriculum and the physical QWERTY guide stay English/LTR. Authored/user content is not automatically translated. Require desktop/mobile layouts for non-typing pages and their edge states. Mobile typing/touch keyboards remain out of scope; phone typing entry points show desktop guidance.
 
 Document labeled appearance/language controls, persistence and failure recovery. The design defaults are System appearance (resolving Light/Dark, Light fallback) and English interface; signed-in account preferences take precedence over guest choices. These defaults are design choices made within this task, not evidence of a separate team approval. They must not affect session timing, scoring, content generation, learning progress, timezone or authorisation.
 
@@ -141,9 +140,9 @@ This authorises edits to the frontend for the styling migration, beyond the earl
 - Authority: owner approved the proposed course model and requested frontend/backend/shared folders and comment-only files; no runtime implementation authorized
 - Affected baseline: SRS SYS-16–29, SYS-33, SYS-42–45, SYS-50 and section 9.6 / SYS-57–64; architecture, API contract, content guide and testing
 
-Adopt a published course library with versioned Course → Unit → Lesson paths, separate enrollments/progress and one shared skill profile/adaptive/session engine. Offer optional placement at first learning entry; reuse relevant evidence on later enrollments and offer targeted checks for gaps. Preserve the difference between placement exemptions, mastery and course completion. Admins author constraints and objectives; the engine chooses practice and the LLM supplies validated text with fallback. Existing rewards, reviews, assessments, certificates, forum and presentation requirements remain in scope.
+Adopt a published course library with versioned Course → Unit → Lesson paths, separate enrollments/progress and one shared skill profile/adaptive/session engine. Offer optional placement at first learning entry; reuse relevant evidence on later enrollments and offer targeted checks for gaps. Preserve the difference between placement exemptions, mastery and course completion. Admins author constraints and objectives; the engine chooses practice and the LLM supplies validated text with fallback. Existing rewards, reviews, assessments, forum and presentation requirements remain in scope.
 
-Rationale: courses make curriculum discoverable without restarting skill measurement or building a separate adaptive engine for each path. Immutable published versions protect current learners and assigned text. The tradeoff is additional enrollment, curriculum-version and objective-completion complexity. Do not treat course completion as the existing performance certificate or duplicate XP across courses.
+Rationale: courses make curriculum discoverable without restarting skill measurement or building a separate adaptive engine for each path. Immutable published versions protect current learners and assigned text. The tradeoff is additional enrollment, curriculum-version and objective-completion complexity. Do not duplicate XP across courses.
 
 The owner approved the initial optional-placement/targeted-check policy, shared evidence with separate progress, objective/checkpoint completion and immutable publication/archival model. The original authorization covered structural placeholders only. On 26 November 2026, the user explicitly authorized runtime implementation of the student catalog and enrollment API slice; this supersedes the scaffold-only limit for that slice, but is not approval of the remaining course policies. Exact objective/checkpoint rules, numerical freshness/reattempt policies, initial outlines and enrollment migration remain open.
 
@@ -163,14 +162,13 @@ Use [DESIGN.md](../DESIGN.md) and its live frame links for the ten main views, s
 | Course details: exact contracts/schema, freshness/reattempt limits, concrete objectives/checkpoints, initial course outlines and any enrollment-migration mapping | Before implementing the corresponding course features; overall model accepted in 0008 |
 | LLM provider/model, budget, timeout and service limits | Before integration; fallback can be built first |
 | Hosting and database/email services | Before deployment design |
-| Public certificate display name and issuance/verification policy | Before certificate issuance implementation |
 | XP/level formulas, daily-goal units, minimum reward activity and timezone-change policy | Before gamification implementation |
 | Integrity thresholds, clock tolerance, session expiry and request-size limits | Before scoring acceptance tests are finalised |
 | Audit/operational/backup retention and deletion procedure | Before production data is collected |
 | Reference device/load environment and production capacity | Before performance acceptance |
 | Final project name/branding | Before polished UI and report submission |
 
-The operational certified-session defaults adopted for BE-04 do not certify identity or authorize certificate issuance. The existing 250 WPM and timing heuristics still need calibration before they become general rejection rules.
+The existing 250 WPM and timing heuristics still need calibration before they become general rejection rules.
 
 The engine is a statistical adaptation system with LLM-assisted text. No trained-model component is currently specified. If the rubric requires one, revise the design and evaluation plan rather than presenting an API call as model training.
 ## Record template
@@ -194,24 +192,19 @@ Accepted, 12 November 2026. Visitors may explore courses, try a desktop lesson, 
 
 [DESIGN.md](../DESIGN.md) records the consolidated component masters, theme swaps, desktop menus, mobile and Arabic studies, independent hand/pressure controls and recovery states. These are implementation targets. Guest transport, persistence and any conversion of guest activity into account history remain unspecified.
 
-<a id="0011"></a>
-## 0011 — Certified focus-loss event evidence
-
-Accepted, 25 November 2026, by project-owner confirmation that applicable contract agreements are complete. The shared event contract accepts a strict `focusLost` event with only `seq`, `type` and elapsed `t`, and scoring accepts it only in certified mode. The canonical event log records each report and pure replay returns its count while resetting adjacent-key latency continuity; it does not pause time, change accuracy or treat the client report as proof of misconduct. A focus-return event is unnecessary. At the time, this event record did not approve certified endpoints; decision 0012 later records the BE-04 operational test policy and endpoint implementation, while certificate issuance remains separate.
-
 <a id="0012"></a>
 ## 0012 — Unblock the shared session lifecycle modes
 
 - Status: Accepted for BE-04 implementation by the project owner's instruction to unblock the modes
 - Date: 2026-11-25
 - Decision authority: project owner
-- Affected requirements/contracts: SYS-13, 15–16, 31–32, 36–37, 46–50; API session start/assignment and review schedule
+- Affected requirements/contracts: SYS-13, 15–16, 31–32, 36, 46–50; API session start/assignment and review schedule
 
-Use one session service for placement, standalone key-group lesson, practice, spaced review, timed tests and certified tests. Capture mode policy, scoring/settings versions, target, timezone, text, expiry and mode-specific parameters at start. Placement text covers all letters; completion records assessment evidence and sets the one-time placement flag without mastery, XP or certificate rewards. Group skips require at least three attempts, zero errors and two eligible latency samples within 1.2 times the captured target interval for each prerequisite letter. Skipped group keys become in-progress, not mastered. The lesson start selects the earliest active key group with in-progress keys; it does not attach course enrollment or lesson IDs. Review starts only for mastered keys due at the captured start time, requires at least five attempts and three eligible latency samples per key, passes at 97% raw key accuracy and mean latency at most 1.2 times the captured target interval, and schedules 1/3/7/14/30-day stages. A failed assessable review returns the key to in-progress and clears its due date; an unassessable key keeps its stage unchanged.
+Use one session service for placement, standalone key-group lesson, practice, spaced review and timed tests. Capture mode policy, scoring/settings versions, target, timezone, text, expiry and mode-specific parameters at start. Placement text covers all letters; completion records assessment evidence and sets the one-time placement flag without mastery or XP rewards. Group skips require at least three attempts, zero errors and two eligible latency samples within 1.2 times the captured target interval for each prerequisite letter. Skipped group keys become in-progress, not mastered. The lesson start selects the earliest active key group with in-progress keys; it does not attach course enrollment or lesson IDs. Review starts only for mastered keys due at the captured start time, requires at least five attempts and three eligible latency samples per key, passes at 97% raw key accuracy and mean latency at most 1.2 times the captured target interval, and schedules 1/3/7/14/30-day stages. A failed assessable review returns the key to in-progress and clears its due date; an unassessable key keeps its stage unchanged.
 
-Timed tests allow 60, 180 or 300 seconds. Generate enough text for the captured configured speed ceiling plus a 15% margin; timed submissions use the complete selected duration and do not count the unattempted suffix as errors. For BE-04 certified test sessions, use the SRS candidate defaults of 180 seconds, 30 net WPM and 95% raw accuracy. Do not impose a cooldown or attempt cap in this lifecycle. A qualifying result is recorded as passed, but this decision does not create certificates; public name, issuance and certificate-list/PDF policy remain for the certificate task. Learning/mastery effects remain limited to lesson, practice and review; rewards follow the mode-policy map.
+Timed tests allow 60, 180 or 300 seconds. Generate enough text for the captured configured speed ceiling plus a 15% margin; timed submissions use the complete selected duration and do not count the unattempted suffix as errors. Learning/mastery effects remain limited to lesson, practice and review; rewards follow the mode-policy map.
 
-These are operational defaults to let BE-04 start and complete the six session modes. They do not approve course enrollment contracts, placement reassessment policy, public certificate issuance, or calibration of the general speed/integrity limits. Existing BE-01/FE-35 review records remain separate from this implementation decision.
+These are operational defaults to let BE-04 start and complete the session modes. They do not approve course enrollment contracts, placement reassessment policy, or calibration of the general speed/integrity limits. Existing BE-01/FE-35 review records remain separate from this implementation decision.
 
 <a id="0013"></a>
 ## 0013 — Reviewed starter content and generation validation

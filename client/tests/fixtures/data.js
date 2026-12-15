@@ -86,7 +86,6 @@ export const sessionResult = {
   masteredKeys: [],
   unlockedKeys: [],
   problemKeys: [],
-  certificate: null,
 };
 
 export const completedSessions = [{
