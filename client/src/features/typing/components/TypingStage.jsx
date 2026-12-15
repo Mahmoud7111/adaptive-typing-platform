@@ -138,11 +138,7 @@ export function TypingStage({
         role="status"
         aria-live="polite"
         aria-atomic="true"
-        className={
-          latestMismatch
-            ? 'mt-4 border-t border-border-subtle pt-3 font-body text-[13px] leading-[20px] font-bold text-error-text'
-            : 'sr-only'
-        }
+        className="sr-only"
       >
         {latestMismatch
           ? t('typing.mismatchSummary', {

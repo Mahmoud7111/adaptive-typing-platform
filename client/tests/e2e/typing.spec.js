@@ -147,11 +147,11 @@ test('FE-30 resize below 1024px preserves buffer/assignment, pauses practice, an
   const input = page.getByRole('textbox', { name: 'Typing input stream' });
   await expect(input).toBeFocused();
 
-  // Type one wrong character to verify non-colour mismatch summary, then correct it.
+  // Type one wrong character to verify screen-reader mismatch summary, then correct it.
   await input.press('x');
   await expect(
     page.getByText('Character 1: typed x instead of a.'),
-  ).toBeVisible();
+  ).toBeAttached();
   await input.press('Backspace');
   await input.press('a');
   await input.press('s');
