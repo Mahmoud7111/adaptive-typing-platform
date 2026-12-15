@@ -21,11 +21,21 @@ export function OfficialResult({
   busy = false,
   onContinue,
   onRetry,
+  onNextLesson,
   onViewProgress,
 }) {
   const { t, isRTL } = useTranslation();
   const expectedCharacters = Array.from(assignedText);
   const typedCharacters = Array.from(typedText);
+  const courseEffect = result?.courseEffect ?? null;
+  const isCourseLesson = Boolean(courseEffect);
+  const canGoToNextLesson = Boolean(
+    courseEffect?.lessonCompleted &&
+      !courseEffect?.courseCompleted &&
+      courseEffect?.nextLessonId &&
+      courseEffect?.enrollmentId &&
+      onNextLesson,
+  );
 
   /** Format a display value/unit without turning absent evidence into zero. */
   function formatMetric(value, suffix = '') {
@@ -248,41 +258,121 @@ export function OfficialResult({
 
       {/* Action Buttons */}
       <div className="flex flex-wrap justify-center gap-3">
-        <button
-          type="button"
-          onClick={onRetry}
-          disabled={busy}
-          className="inline-flex items-center justify-center gap-2 font-body rtl:font-arabic text-[16px] font-bold text-ink bg-surface border-2 border-border-control rounded-full cursor-pointer no-underline [transition:background-color_var(--motion-fast),_border-color_var(--motion-fast)] enabled:hover:bg-subtle enabled:hover:border-ink disabled:border-border-subtle disabled:text-disabled-text disabled:cursor-not-allowed h-12 py-0 px-6"
-        >
-          <RotateCcwIcon size={18} />
-          <span>{t('sessionFlow.practiceAgain')}</span>
-        </button>
+        {isCourseLesson ? (
+          <>
+            {canGoToNextLesson ? (
+              <button
+                type="button"
+                onClick={() =>
+                  onNextLesson({
+                    enrollmentId: courseEffect.enrollmentId,
+                    lessonId: courseEffect.nextLessonId,
+                  })
+                }
+                disabled={busy}
+                className="inline-flex items-center justify-center gap-2 font-body rtl:font-arabic text-[16px] font-bold text-action-foreground bg-action-primary border-0 rounded-full cursor-pointer no-underline shadow-primary [transition:background-color_var(--motion-fast),_box-shadow_var(--motion-fast)] enabled:hover:bg-action-hover enabled:active:bg-action-pressed enabled:active:shadow-none disabled:bg-disabled-bg disabled:text-disabled-text disabled:cursor-not-allowed disabled:shadow-none h-12 py-0 px-8"
+              >
+                <span>{t('sessionFlow.nextLesson')}</span>
+                <ArrowRightIcon
+                  size={18}
+                  className={[isRTL ? 'rotate-180' : 'transform-none']
+                    .filter(Boolean)
+                    .join(' ')}
+                />
+              </button>
+            ) : !courseEffect.lessonCompleted ? (
+              <button
+                type="button"
+                onClick={onRetry}
+                disabled={busy}
+                className="inline-flex items-center justify-center gap-2 font-body rtl:font-arabic text-[16px] font-bold text-action-foreground bg-action-primary border-0 rounded-full cursor-pointer no-underline shadow-primary [transition:background-color_var(--motion-fast),_box-shadow_var(--motion-fast)] enabled:hover:bg-action-hover enabled:active:bg-action-pressed enabled:active:shadow-none disabled:bg-disabled-bg disabled:text-disabled-text disabled:cursor-not-allowed disabled:shadow-none h-12 py-0 px-8"
+              >
+                <RotateCcwIcon size={18} />
+                <span>{t('sessionFlow.tryAgain')}</span>
+              </button>
+            ) : null}
 
-        {onViewProgress && (
-          <button
-            type="button"
-            onClick={onViewProgress}
-            disabled={busy}
-            className="inline-flex min-h-12 items-center justify-center rounded-control border border-border-control bg-surface px-6 font-bold text-ink hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {t('results.viewProgress')}
-          </button>
+            {onViewProgress && (
+              <button
+                type="button"
+                onClick={onViewProgress}
+                disabled={busy}
+                className="inline-flex min-h-12 items-center justify-center rounded-control border border-border-control bg-surface px-6 font-bold text-ink hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {t('results.viewProgress')}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onContinue}
+              disabled={busy}
+              className={
+                canGoToNextLesson || !courseEffect.lessonCompleted
+                  ? 'inline-flex items-center justify-center gap-2 font-body rtl:font-arabic text-[16px] font-bold text-ink bg-surface border-2 border-border-control rounded-full cursor-pointer no-underline [transition:background-color_var(--motion-fast),_border-color_var(--motion-fast)] enabled:hover:bg-subtle enabled:hover:border-ink disabled:border-border-subtle disabled:text-disabled-text disabled:cursor-not-allowed h-12 py-0 px-6'
+                  : 'inline-flex items-center justify-center gap-2 font-body rtl:font-arabic text-[16px] font-bold text-action-foreground bg-action-primary border-0 rounded-full cursor-pointer no-underline shadow-primary [transition:background-color_var(--motion-fast),_box-shadow_var(--motion-fast)] enabled:hover:bg-action-hover enabled:active:bg-action-pressed enabled:active:shadow-none disabled:bg-disabled-bg disabled:text-disabled-text disabled:cursor-not-allowed disabled:shadow-none h-12 py-0 px-8'
+              }
+            >
+              <span>{t('sessionFlow.backToCoursePath')}</span>
+              <ArrowRightIcon
+                size={18}
+                className={[isRTL ? 'rotate-180' : 'transform-none']
+                  .filter(Boolean)
+                  .join(' ')}
+              />
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={onRetry}
+              disabled={busy}
+              className={
+                result.passed === false
+                  ? 'inline-flex items-center justify-center gap-2 font-body rtl:font-arabic text-[16px] font-bold text-action-foreground bg-action-primary border-0 rounded-full cursor-pointer no-underline shadow-primary [transition:background-color_var(--motion-fast),_box-shadow_var(--motion-fast)] enabled:hover:bg-action-hover enabled:active:bg-action-pressed enabled:active:shadow-none disabled:bg-disabled-bg disabled:text-disabled-text disabled:cursor-not-allowed disabled:shadow-none h-12 py-0 px-8'
+                  : 'inline-flex items-center justify-center gap-2 font-body rtl:font-arabic text-[16px] font-bold text-ink bg-surface border-2 border-border-control rounded-full cursor-pointer no-underline [transition:background-color_var(--motion-fast),_border-color_var(--motion-fast)] enabled:hover:bg-subtle enabled:hover:border-ink disabled:border-border-subtle disabled:text-disabled-text disabled:cursor-not-allowed h-12 py-0 px-6'
+              }
+            >
+              <RotateCcwIcon size={18} />
+              <span>
+                {result.passed === false
+                  ? t('sessionFlow.tryAgain')
+                  : t('sessionFlow.practiceAgain')}
+              </span>
+            </button>
+
+            {onViewProgress && (
+              <button
+                type="button"
+                onClick={onViewProgress}
+                disabled={busy}
+                className="inline-flex min-h-12 items-center justify-center rounded-control border border-border-control bg-surface px-6 font-bold text-ink hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {t('results.viewProgress')}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onContinue}
+              disabled={busy}
+              className={
+                result.passed === false
+                  ? 'inline-flex items-center justify-center gap-2 font-body rtl:font-arabic text-[16px] font-bold text-ink bg-surface border-2 border-border-control rounded-full cursor-pointer no-underline [transition:background-color_var(--motion-fast),_border-color_var(--motion-fast)] enabled:hover:bg-subtle enabled:hover:border-ink disabled:border-border-subtle disabled:text-disabled-text disabled:cursor-not-allowed h-12 py-0 px-6'
+                  : 'inline-flex items-center justify-center gap-2 font-body rtl:font-arabic text-[16px] font-bold text-action-foreground bg-action-primary border-0 rounded-full cursor-pointer no-underline shadow-primary [transition:background-color_var(--motion-fast),_box-shadow_var(--motion-fast)] enabled:hover:bg-action-hover enabled:active:bg-action-pressed enabled:active:shadow-none disabled:bg-disabled-bg disabled:text-disabled-text disabled:cursor-not-allowed disabled:shadow-none h-12 py-0 px-8'
+              }
+            >
+              <span>{t('sessionFlow.returnToDashboard')}</span>
+              <ArrowRightIcon
+                size={18}
+                className={[isRTL ? 'rotate-180' : 'transform-none']
+                  .filter(Boolean)
+                  .join(' ')}
+              />
+            </button>
+          </>
         )}
-
-        <button
-          type="button"
-          onClick={onContinue}
-          disabled={busy}
-          className="inline-flex items-center justify-center gap-2 font-body rtl:font-arabic text-[16px] font-bold text-action-foreground bg-action-primary border-0 rounded-full cursor-pointer no-underline shadow-primary [transition:background-color_var(--motion-fast),_box-shadow_var(--motion-fast)] enabled:hover:bg-action-hover enabled:active:bg-action-pressed enabled:active:shadow-none disabled:bg-disabled-bg disabled:text-disabled-text disabled:cursor-not-allowed disabled:shadow-none h-12 py-0 px-8"
-        >
-          <span>{t('sessionFlow.returnToDashboard')}</span>
-          <ArrowRightIcon
-            size={18}
-            className={[isRTL ? 'rotate-180' : 'transform-none']
-              .filter(Boolean)
-              .join(' ')}
-          />
-        </button>
       </div>
     </div>
   );

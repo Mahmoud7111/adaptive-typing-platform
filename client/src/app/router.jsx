@@ -247,6 +247,7 @@ function AuthenticatedLayout({
   onNavigate,
   onLogout,
   onRetrySession,
+  onNextLesson,
   viewportWidth,
 }) {
   const { user } = useAuth();
@@ -356,6 +357,7 @@ function AuthenticatedLayout({
             isActive={isTypingRoute && !showDeviceGuidance}
             controller={session.controller}
             onRetrySession={onRetrySession}
+            onNextLesson={onNextLesson}
             onExit={exitSession}
             onViewProgress={() => leaveSessionFor('progress')}
           />
@@ -415,10 +417,14 @@ function AppRoutes() {
             assignment?.courseId ??
             fixtureSession?.courseId,
           lessonId:
+            session.result?.courseEffect?.lessonId ??
+            session.courseContext?.lessonId ??
             assignment?.rules?.lessonId ??
             assignment?.lessonId ??
             fixtureSession?.lessonId,
           enrollmentId:
+            session.result?.courseEffect?.enrollmentId ??
+            session.courseContext?.enrollmentId ??
             assignment?.rules?.enrollmentId ??
             assignment?.enrollmentId ??
             fixtureSession?.enrollmentId,
@@ -502,6 +508,14 @@ function AppRoutes() {
     }
   };
 
+  /** Launch the newly unlocked next course lesson directly from the result screen. */
+  const startNextCourseLesson = async ({ enrollmentId, lessonId }) => {
+    if (!enrollmentId || !lessonId) {
+      return;
+    }
+    await launchTyping({ enrollmentId, lessonId });
+  };
+
   /** Replacement is explicit; a failed abandon must not create a new attempt. */
   const restartSession = async () => {
     if (window.innerWidth < 1024) {
@@ -558,6 +572,7 @@ function AppRoutes() {
                 onNavigate={onNavigate}
                 onLogout={handleLogout}
                 onRetrySession={restartSession}
+                onNextLesson={startNextCourseLesson}
                 viewportWidth={viewportWidth}
               />
             }

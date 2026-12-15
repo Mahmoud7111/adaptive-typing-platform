@@ -287,11 +287,8 @@ test('completed course lesson clears reload pointer so next lesson starts cleanl
         ...sessionAssignment,
         sessionId: `22222222-2222-4222-8222-00000000000${startedLessons.length}`,
         mode: 'lesson',
-        rules: {
-          ...sessionAssignment.rules,
-          enrollmentId: context.enrollmentId,
-          lessonId: context.lessonId,
-        },
+        // Real server responses omit enrollmentId/lessonId from assignment.rules.
+        rules: { ...sessionAssignment.rules },
       };
     },
     abandonSession: async () => ({ status: 'abandoned' }),
@@ -307,17 +304,30 @@ test('completed course lesson clears reload pointer so next lesson starts cleanl
   // Completed session clears the reload pointer so it cannot hijack the next lesson.
   assert.equal(h.values.has(SESSION_POINTER_KEY), false);
 
-  // 2. Starting lesson 2 immediately starts a fresh assignment instead of returning lesson 1's result.
+  // 2. Retrying from a completed course lesson preserves enrollmentId/lessonId even without assignment.rules fields.
+  assert.equal(await h.controller.restart(), true);
+  assert.equal(h.controller.getSnapshot().status, 'ready');
+  assert.deepEqual(h.controller.getSnapshot().courseContext, {
+    enrollmentId,
+    lessonId: 'lesson-1',
+  });
+
+  // 3. Starting lesson 2 after finishing lesson 1 starts a fresh assignment for lesson 2.
+  assert.equal(await h.controller.submit(sessionSubmission), true);
   assert.equal(
     await h.controller.startCourse({ enrollmentId, lessonId: 'lesson-2' }),
     true,
   );
   assert.equal(h.controller.getSnapshot().status, 'ready');
-  assert.equal(h.controller.getSnapshot().assignment.rules.lessonId, 'lesson-2');
+  assert.deepEqual(h.controller.getSnapshot().courseContext, {
+    enrollmentId,
+    lessonId: 'lesson-2',
+  });
 
-  // 3. Restarting inside lesson 2 preserves enrollmentId/lessonId instead of falling back to plain practice.
+  // 4. Restarting inside lesson 2 preserves enrollmentId/lessonId instead of falling back to plain practice.
   assert.equal(await h.controller.restart(), true);
   assert.deepEqual(startedLessons, [
+    { enrollmentId, lessonId: 'lesson-1' },
     { enrollmentId, lessonId: 'lesson-1' },
     { enrollmentId, lessonId: 'lesson-2' },
     { enrollmentId, lessonId: 'lesson-2' },

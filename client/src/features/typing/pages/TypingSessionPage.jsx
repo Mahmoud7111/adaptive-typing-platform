@@ -32,6 +32,7 @@ export function TypingSessionPage({
   isFixture = true,
   controller,
   onRetrySession,
+  onNextLesson,
   isActive = true,
   onExit,
   onViewProgress,
@@ -283,6 +284,7 @@ export function TypingSessionPage({
           xpEarned={officialResult.xpEarned}
           streakDays={officialResult.streakDays}
           onContinue={onExit}
+          onNextLesson={onNextLesson}
           onViewProgress={onViewProgress}
           reason={isFixture ? undefined : t('sessionFlow.savedResultReason')}
           busy={['starting', 'submitting'].includes(submission.status)}

@@ -9,6 +9,7 @@ export const SESSION_POINTER_KEY = 'typeflow.activeSession';
 const initialState = () => ({
   assignment: null,
   result: null,
+  courseContext: null,
   status: 'idle',
   error: null,
   canRetry: false,
@@ -157,7 +158,7 @@ export function createSessionController({
   }
 
   /** Start one server assignment via an explicit API caller, reusing in-progress attempts. */
-  async function startAssignment(requestAssignment) {
+  async function startAssignment(requestAssignment, courseContext = null) {
     if (!active || busy) {
       return false;
     }
@@ -176,14 +177,19 @@ export function createSessionController({
     }
     const ticket = ++epoch;
     busy = true;
-    publish({ status: 'starting', error: null });
+    publish({ status: 'starting', error: null, courseContext });
     try {
       const assignment = await requestAssignment();
       if (!active || ticket !== epoch) {
         return false;
       }
       remember(assignment.sessionId);
-      publish({ assignment, status: 'ready', lostProgress: false });
+      publish({
+        assignment,
+        courseContext,
+        status: 'ready',
+        lostProgress: false,
+      });
       return true;
     } catch (error) {
       if (active && ticket === epoch) {
@@ -250,12 +256,13 @@ export function createSessionController({
     },
     /** Start once per user action. Reuse any current attempt instead of replacing it. */
     async startPractice() {
-      return startAssignment(() => api.startPracticeSession(csrfToken));
+      return startAssignment(() => api.startPracticeSession(csrfToken), null);
     },
     /** Start one server-assigned course lesson attempt using owned enrollment context. */
     async startCourse({ enrollmentId, lessonId }) {
-      return startAssignment(() =>
-        api.startCourseSession(csrfToken, { enrollmentId, lessonId }),
+      return startAssignment(
+        () => api.startCourseSession(csrfToken, { enrollmentId, lessonId }),
+        { enrollmentId, lessonId },
       );
     },
     /** Freeze the first wire payload. Rendering/pause/retry cannot change it afterward. */
@@ -336,10 +343,17 @@ export function createSessionController({
     },
     /** Request a new assignment only after explicit replacement succeeds. */
     async restart() {
-      // Preserve course-lesson context across restarts so retrying a lesson
-      // still updates that enrollment's progress upon completion.
-      const enrollmentId = state.assignment?.rules?.enrollmentId;
-      const lessonId = state.assignment?.rules?.lessonId;
+      // Preserve course-lesson context across restarts even when assignment.rules
+      // omits enrollmentId/lessonId, so retrying a failed lesson still evaluates
+      // and updates that enrollment's progress upon completion.
+      const enrollmentId =
+        state.result?.courseEffect?.enrollmentId ??
+        state.courseContext?.enrollmentId ??
+        state.assignment?.rules?.enrollmentId;
+      const lessonId =
+        state.result?.courseEffect?.lessonId ??
+        state.courseContext?.lessonId ??
+        state.assignment?.rules?.lessonId;
       if (!(await controller.abandon())) {
         return false;
       }
