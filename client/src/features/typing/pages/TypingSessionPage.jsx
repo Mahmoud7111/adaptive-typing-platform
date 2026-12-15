@@ -453,33 +453,15 @@ export function TypingSessionPage({
           onFocusChange={setIsInputFocused}
         />
 
-        {!isFixture && submission.error && (
-          submission.error.code === 'INVALID_SUBMISSION' ? (
-            <div
-              role="status"
-              aria-live="polite"
-              className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-card border border-warning-accent/40 bg-warning-soft px-5 py-4 text-warning-text"
-            >
-              <p className="text-[14px] font-bold">
-                {t('sessionFlow.submissionRejectedHint')}
-              </p>
-              <button
-                type="button"
-                onClick={handleRestart}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-action-primary px-6 py-2 font-body rtl:font-arabic text-[15px] font-bold text-action-foreground shadow-primary hover:bg-action-hover"
-              >
-                <RotateCcwIcon size={16} />
-                <span>{t('sessionFlow.tryAgain')}</span>
-              </button>
-            </div>
-          ) : (
+        {!isFixture &&
+          submission.error &&
+          submission.error.code !== 'INVALID_SUBMISSION' && (
             <ErrorMessage
               error={submission.error}
               onRetry={submission.canRetry ? submission.retry : undefined}
               retrying={isSubmitting}
             />
-          )
-        )}
+          )}
         {!isFixture && ['expired', 'abandoned'].includes(submission.status) && (
           <p role="alert" className="mt-4 text-error-text">
             {t(`sessionFlow.${submission.status}`)}
