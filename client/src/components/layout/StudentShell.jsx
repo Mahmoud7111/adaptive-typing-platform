@@ -15,9 +15,7 @@ import {
   XIcon,
   LayoutGridIcon,
   BookOpenIcon,
-  TimerIcon,
   TrendingUpIcon,
-  MessageSquareIcon,
   SlidersIcon,
 } from "../ui/Icons.jsx";
 
@@ -62,10 +60,8 @@ export function StudentShell({
     { id: "courses", label: t("nav.courses"), icon: BookOpenIcon },
     { id: "practice", label: t("nav.practice"), icon: KeyboardIcon },
     { id: "review", label: t("nav.review"), icon: RotateCcwIcon },
-    { id: "tests", label: t("nav.tests"), icon: TimerIcon },
     { id: "progress", label: t("nav.progress"), icon: TrendingUpIcon },
     { id: "achievements", label: t("nav.achievements"), icon: TrophyIcon },
-    { id: "forum", label: t("nav.forum"), icon: MessageSquareIcon },
     { id: "admin", label: t("nav.admin"), icon: SlidersIcon },
     { id: "admin-courses", label: t("nav.adminCourses"), icon: BookOpenIcon },
   ];
