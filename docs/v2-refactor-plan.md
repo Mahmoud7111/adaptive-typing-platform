@@ -1,0 +1,102 @@
+# TypeFlow v2 Sequential Task List
+
+**Status:** Proposal & review baseline — no code, schema, or SRS changes have been applied yet.  
+Tasks are ordered strictly by dependency so each task can be completed and merged sequentially without conflicts.
+
+---
+
+## Conflicts Between Current Code / SRS and This Plan
+
+Review and confirm these differences before starting Task 1:
+
+1. **Google OAuth (`SYS-1–8`, SRS §2.2, `DESIGN.md` §1, `api-contract.md`):** Current docs and backend explicitly forbid Google sign-in and require `User.passwordHash` on every account. Adding Google OAuth 2.0 requires making `passwordHash` nullable, adding `googleId` and `authProvider`, defining verified-email account-linking rules, and supporting passwordless account deletion while preserving httpOnly JWT cookies, `AuthSession` revocation, and CSRF.
+2. **LLM Restricted to Practice & Review Only (`SYS-63`, SRS §9.6, `BE-14`):** Current backend runs course lessons through the shared cache/LLM/fallback pipeline (`server/src/modules/sessions/service.js`). Restricting LLM calls strictly to `practice` and `review` means courses must serve authored/deterministic lesson text only (zero LLM calls in courses).
+3. **Removing Forum & Timed Tests (`SYS-36`, `SYS-39`, `SYS-40`):** Current codebase has implemented Forum backend (`server/src/modules/forum/`), Prisma tables (`ForumThread`, `ForumPost`, `ForumReport`), Forum UI (`ForumView.jsx`), Admin Moderation tab, and Timed Test mode (`mode: 'timed'`, `TestsView.jsx`). Removing them requires dropping the tables, deleting routes/UI/translations, updating `users/deletion.js`, and updating unit/integration/E2E tests. *(Dictation check: confirms "form" = Community Forum and "test" = Timed Tests, not automated tests.)*
+4. **Typing Games & Contest Mode (SRS §2.2, `DESIGN.md` §1):** Current SRS lists games, multiplayer, and leaderboards as out of scope. Adding the Chicken-Invaders-style typing game and Contest mode requires deciding whether game scores stay separate from adaptive key mastery and whether to add a `GameScore` table for signed-in high scores.
+5. **Expanded Registration (`packages/shared/src/auth.js`, `AuthPages.jsx`):** Current `registerSchema` only collects `email`, `password`, and optional `confirmPassword` (not even `name`). Expanding registration requires schema/DTO updates and deciding which new fields are required vs optional.
+6. **Guest Mode (`Decision 0010`):** Approved conceptually in `DESIGN.md`, but not implemented in runtime routes or `router.jsx`. Allowing unauthenticated Practice & Games requires new guest routes/guards that block Dashboard, Courses, Progress, Achievements, and Profile without breaking existing auth redirects.
+7. **Unified User Progress (`GET /progress`, `ProgressView.jsx`):** Current `GET /progress` returns only practice/review sessions and `KeyStat`, while `CourseEnrollment` progress lives under `/users/me/enrollments`. Unifying them requires extending the progress DTO/UI to show Practice + Course progress together while keeping `KeyStat` shared.
+8. **Real-Product Admin Panel (`FE-18`, `FE-23`, `AdminView.jsx`):** Current Admin UI still relies partly on frontend development fixtures (Users, Content, Settings) even though backend APIs (`BE-12`, `BE-21`, `BE-22`) exist, and has a placeholder Moderation tab. Wiring Admin to live PostgreSQL APIs and adding a live Audit Log tab removes all fake fixtures.
+9. **Additional Public Pages & Landing Games Brief (`DESIGN.md` §9.3, `design-parity.test.js`):** Current `design-parity.test.js` enforces the exact 9-section order on `LandingPage.jsx`. Adding a Games preview section and new public pages (`About Us`, `Games`, `Privacy / How It Works`) requires updating the landing section parity test alongside `LandingPage.jsx` and `PublicHeader.jsx`. *(Dictation check: confirms "other badges other than the landing page" = additional public pages.)*
+10. **Diagrams & SDD (`docs/diagrams.md`):** Existing diagrams reflect the pre-v2 architecture (including Forum, Timed Tests, and LLM in courses, and missing Google OAuth, Games, and Guest Mode). They must be audited and regenerated after code changes before writing `docs/sdd.md`.
+
+---
+
+## Ordered Tasks
+
+### 1. Freeze Scope & Record Decisions
+- Confirm dictation clarifications (remove **Forum** and **Timed Tests**; add **public pages** like About Us; define required vs optional **registration fields**).
+- Record scope changes in `docs/decisions.md` and `docs/srs.md`: Google OAuth, LLM restricted to Practice & Review only, Typing Games & Contest mode, Guest Mode, Unified Progress, and removal of Forum & Timed Tests.
+
+### 2. Remove Forum & Timed Tests (Backend & Shared)
+- Remove `server/src/modules/forum/`, forum routes in `server/src/routes.js`, and forum cleanup branches in `server/src/modules/users/deletion.js`.
+- Remove `mode: 'timed'` from `packages/shared/src/enums.js`, `session.js`, `modeRules.js`, and `server/src/modules/sessions/`.
+- Update affected server unit and integration tests.
+
+### 3. Remove Forum & Timed Tests (Frontend)
+- Remove `client/src/features/forum/`, `client/src/api/forum.js`, `client/src/features/tests/`, `/forum` and `/tests` routes in `client/src/app/router.jsx`, sidebar items in `StudentShell.jsx`, and the Moderation tab in `AdminView.jsx`.
+- Remove unused forum/test translation keys from `en.json` and `ar.json`, and update affected E2E tests.
+
+### 4. Review Database Schema & Export Clean SQL
+- Audit every model, foreign key, index, cascade, and constraint in `server/prisma/schema.prisma`.
+- Drop `ForumThread`, `ForumPost`, and `ForumReport`.
+- Update `User` for expanded registration fields and Google OAuth (`googleId`, `authProvider`, nullable `passwordHash`).
+- Add `GameScore` table (if persisting signed-in game/contest high scores).
+- Verify `prisma migrate deploy` and `db:seed` on a fresh PostgreSQL database and export a clean reference SQL schema (`server/prisma/schema.sql`).
+
+### 5. Expand Registration (Backend & Shared)
+- Extend `registerSchema` (`packages/shared/src/auth.js`) and `server/src/modules/auth/service.js` to accept and validate fuller registration data (Full Name, Display Name/Username, Email, Password + Confirm, Timezone, Experience Level / Target WPM, Daily Goal).
+
+### 6. Implement Google OAuth 2.0 Authentication (Backend)
+- Add `/api/v1/auth/google` and `/api/v1/auth/google/callback` routes using official Google OAuth / OIDC verification.
+- Handle new user creation, safe verified-email account linking, revocable `AuthSession`, httpOnly JWT cookie, CSRF token issuance, and passwordless account deletion.
+
+### 7. Verify Real Email Delivery (Nodemailer)
+- Audit `server/src/integrations/mailer/index.js` and `templates.js`.
+- Configure and test real SMTP delivery (verification, password reset, and email change emails) alongside local Mailpit support.
+
+### 8. Verify Live LLM & Adaptive Engine + Restrict LLM to Practice & Review Only
+- Test live OpenAI-compatible LLM generation, validation, single retry, caching, and fallback end-to-end.
+- Verify adaptive focus selection, weakness scoring, mastery thresholds, and spaced review updates against real PostgreSQL data.
+- Update `server/src/modules/sessions/service.js` and starter course content so **LLM generation runs only in `practice` and `review`**, while **courses use authored/deterministic text only** (zero LLM calls in courses).
+
+### 9. Build Unified User Progress API (Practice + Courses)
+- Extend `GET /api/v1/progress` to return practice/review trends, shared QWERTY key evidence, and course enrollment/lesson completion progress together.
+
+### 10. Build Typing Games Module (Chicken-Invaders-Style + Contest Mode)
+- Create `client/src/features/games/` with a modular architecture so future game ideas plug in easily.
+- Implement a fast-typing Chicken-Invaders-style arcade game (descending word/letter targets, combo multiplier, escalating waves, lives/shield, score summary, reduced-motion support) and a Contest / Challenge mode (timed/seeded high-score challenge).
+- Keep game scores separate from adaptive key mastery.
+
+### 11. Build Guest Mode (Practice & Games Without Account)
+- Add unauthenticated guest flows for **Practice** and **Games** with instant attempt metrics (WPM, accuracy, game score) and no account required.
+- Gate Dashboard, Courses, Progress, Achievements, and Profile behind sign-in with clear register/login prompts.
+
+### 12. Add Public Pages & Update Landing Page
+- Add a **Games preview brief** section to `client/src/features/auth/LandingPage.jsx`.
+- Create additional public pages (`About Us`, `Games`, and `Privacy / How It Works`) under `client/src/features/public/` and link them in `PublicHeader.jsx` and the landing footer.
+- Wire expanded Registration fields and the **Continue with Google** button in `client/src/features/auth/AuthPages.jsx`, plus all new routes and `en.json`/`ar.json` translations.
+
+### 13. Build Unified User Progress UI
+- Update `client/src/features/progress/ProgressView.jsx` and `useProgress.js` to display combined Practice/Review trends, shared QWERTY key heat map, and Course progress/completions in one clear view.
+
+### 14. Clean & Wire Real-Product Admin Panel
+- Remove all remaining frontend development fixtures from `client/src/features/admin/`.
+- Wire every Admin tab to live PostgreSQL backend APIs: Overview (Analytics), Users, Courses, Content, Learning Settings, and Audit Log.
+- Clean up Admin UI layout, filters, confirmations, and error/empty states so it works as a real production tool.
+
+### 15. Global Frontend Design & Cleanliness Pass
+- Audit and polish all pages (`Landing`, `About`, `Games`, `Auth`, `Dashboard`, `Courses`, `Practice`, `Review`, `Progress`, `Achievements`, `Profile`, `Admin`) in Light & Dark modes and English & Arabic (RTL/LTR).
+- Remove dead styles/components and verify WCAG 2.2 AA contrast and mobile reflow.
+
+### 16. Audit & Update All Diagrams (`docs/diagrams.md`)
+- Review every Activity, Sequence, Class, and ERD Mermaid diagram against the final codebase and schema.
+- Remove Forum/Timed/Certificate leftovers and add Google OAuth, Guest Mode, Games, LLM-only-Practice/Review, and Unified Progress.
+
+### 17. Write the Formal SDD (`docs/sdd.md`)
+- Author the complete Software Design Document using the verified diagrams, clean SQL schema, v2 API contract, adaptive/LLM engine design, Games/Guest architecture, and security/OAuth design.
+
+### 18. Full QA & Production Deployment
+- Run full verification (`npm run lint`, `npm test`, `npm run content:validate`, `npm run test:integration`, `npm run build`, and Playwright E2E suite).
+- Deploy PostgreSQL, Express API, and React client with production env vars (`DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL`, `GOOGLE_*`, `SMTP_*`, `LLM_*`), HTTPS `Secure` cookies, CORS allowlist, and `prisma migrate deploy`.
+- Run a live production smoke test covering Google OAuth, real email delivery, live LLM practice, deterministic courses, guest games, unified progress, and Admin.
