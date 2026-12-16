@@ -308,8 +308,8 @@ test('BE-25 acceptance: concurrent result/reward updates, identical retries, and
     assert.equal(conflictRes.status, 409);
   }));
 
-test('BE-25 acceptance: LLM-outage fallback, immutable settings versioning, and forum deletion', async () =>
-  withAcceptanceServer(async ({ database, baseUrl, createVerifiedUser, threadIds, createdSettingIds }) => {
+test('BE-25 acceptance: LLM-outage fallback, immutable settings versioning, and account deletion', async () =>
+  withAcceptanceServer(async ({ database, baseUrl, createVerifiedUser, createdSettingIds }) => {
     const admin = await createVerifiedUser({ role: 'ADMIN', label: 'ver-admin' });
     const author = await createVerifiedUser({ role: 'STUDENT', label: 'author' });
     const peer = await createVerifiedUser({ role: 'STUDENT', label: 'peer' });
@@ -364,21 +364,6 @@ test('BE-25 acceptance: LLM-outage fallback, immutable settings versioning, and 
     assert.equal(oldRow.settingsId, currentSettings.currentVersion);
     assert.equal(newRow.settingsId, activated.currentVersion);
 
-    // Forum thread with peer reply survives author self-deletion as anonymous placeholder
-    const thread = await database.forumThread.create({
-      data: {
-        userId: author.user.id,
-        title: 'Question before deleting account',
-        posts: {
-          create: [
-            { userId: author.user.id, content: 'Author content to erase' },
-            { userId: peer.user.id, content: 'Helpful peer reply preserved' },
-          ],
-        },
-      },
-    });
-    threadIds.push(thread.id);
-
     const deleteSelf = await fetch(`${baseUrl}/api/v1/users/me`, {
       method: 'DELETE',
       headers: {
@@ -390,20 +375,13 @@ test('BE-25 acceptance: LLM-outage fallback, immutable settings versioning, and 
     });
     assert.equal(deleteSelf.status, 200);
 
-    // Author session revoked immediately
+    // Author session revoked immediately while peer remains active
     assert.equal(
       (await fetch(`${baseUrl}/api/v1/auth/me`, { headers: { Cookie: author.cookie } })).status,
       401,
     );
-
-    // Shared thread retains anonymous structure and peer reply only
-    const preserved = await database.forumThread.findUnique({
-      where: { id: thread.id },
-      include: { posts: true },
-    });
-    assert.ok(preserved);
-    assert.equal(preserved.userId, null);
-    assert.equal(preserved.title, null);
-    assert.equal(preserved.posts.length, 1);
-    assert.equal(preserved.posts[0].userId, peer.user.id);
+    assert.equal(
+      (await fetch(`${baseUrl}/api/v1/auth/me`, { headers: { Cookie: peer.cookie } })).status,
+      200,
+    );
   }));

@@ -7,7 +7,6 @@ import { createPathService } from './modules/path/service.js';
 import { getGamificationSummary } from './modules/gamification/service.js';
 import { courseRoutes } from './modules/courses/routes.js';
 import { adminCourseRoutes } from './modules/courses/adminRoutes.js';
-import { adminForumRoutes, forumRoutes } from './modules/forum/routes.js';
 import { adminRoutes } from './modules/admin/routes.js';
 import { createCourseService } from './modules/courses/service.js';
 import { idSchema } from '@typeflow/shared';
@@ -25,7 +24,6 @@ export function createRoutes(deps) {
   router.use('/users', userRoutes(deps));
   router.use('/sessions', sessionRoutes(deps));
   router.use('/courses', courseRoutes(deps));
-  router.use('/forum', forumRoutes(deps));
   router.get('/enrollments/:id/path', authenticate, requireRole('STUDENT'), async (req, res) => {
     res.json(await courses.ownedPath(req.user.id, parse(idSchema, req.params.id)));
   });
@@ -42,7 +40,6 @@ export function createRoutes(deps) {
     });
   }
   router.use('/admin/courses', adminCourseRoutes(deps));
-  router.use('/admin/forum', adminForumRoutes(deps));
   router.use('/admin', adminRoutes(deps));
   return router;
 }

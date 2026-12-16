@@ -73,14 +73,11 @@ test('typing sessions retain their captured settings version', async () => {
   }
 });
 
-test('account deletion anonymizes discussion threads needed by replies and removes authored forum text', async () => {
+test('account deletion removes the user record cleanly without affecting other users', async () => {
   const url = assertLocalDatabase(process.env.DATABASE_URL, 'typeflow_test');
   const database = createDatabase(url);
   const authorId = randomUUID();
-  const replierId = randomUUID();
-  const retainedThreadId = randomUUID();
-  const emptyThreadId = randomUUID();
-  const otherThreadId = randomUUID();
+  const peerId = randomUUID();
   const passwordHash = await bcrypt.hash('fixture-password', 4);
 
   try {
@@ -88,39 +85,13 @@ test('account deletion anonymizes discussion threads needed by replies and remov
       data: [
         {
           id: authorId,
-          email: `forum-author-${authorId}@example.test`,
+          email: `delete-owner-${authorId}@example.test`,
           passwordHash,
         },
         {
-          id: replierId,
-          email: `forum-replier-${replierId}@example.test`,
+          id: peerId,
+          email: `delete-peer-${peerId}@example.test`,
           passwordHash,
-        },
-      ],
-    });
-    await database.forumThread.createMany({
-      data: [
-        { id: retainedThreadId, userId: authorId, title: 'Private author title' },
-        { id: emptyThreadId, userId: authorId, title: 'Thread with no replies' },
-        { id: otherThreadId, userId: replierId, title: 'Another discussion' },
-      ],
-    });
-    await database.forumPost.createMany({
-      data: [
-        {
-          threadId: retainedThreadId,
-          userId: authorId,
-          content: 'Private original post',
-        },
-        {
-          threadId: retainedThreadId,
-          userId: replierId,
-          content: 'Reply that must remain',
-        },
-        {
-          threadId: otherThreadId,
-          userId: authorId,
-          content: 'Private reply in another thread',
         },
       ],
     });
@@ -135,31 +106,11 @@ test('account deletion anonymizes discussion threads needed by replies and remov
       { password: 'fixture-password' },
     );
 
-    const retainedThread = await database.forumThread.findUnique({
-      where: { id: retainedThreadId },
-      include: { posts: true },
-    });
-    assert.equal(retainedThread.userId, null);
-    assert.equal(retainedThread.title, null);
-    assert.deepEqual(
-      retainedThread.posts.map(post => post.content),
-      ['Reply that must remain'],
-    );
-    assert.equal(
-      await database.forumThread.findUnique({ where: { id: emptyThreadId } }),
-      null,
-    );
-    assert.equal(
-      await database.forumPost.count({ where: { userId: authorId } }),
-      0,
-    );
     assert.equal(await database.user.findUnique({ where: { id: authorId } }), null);
+    assert.ok(await database.user.findUnique({ where: { id: peerId } }));
   } finally {
-    await database.forumThread.deleteMany({
-      where: { id: { in: [retainedThreadId, emptyThreadId, otherThreadId] } },
-    });
     await database.user.deleteMany({
-      where: { id: { in: [authorId, replierId] } },
+      where: { id: { in: [authorId, peerId] } },
     });
     await database.$disconnect();
   }

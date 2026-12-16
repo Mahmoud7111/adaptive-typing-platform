@@ -80,7 +80,7 @@ test('queryKeys.progressFiltered isolates accounts and filters and clears on own
   );
   assert.notDeepEqual(
     queryKeys.progressFiltered('one', { mode: 'practice' }),
-    queryKeys.progressFiltered('one', { mode: 'timed' }),
+    queryKeys.progressFiltered('one', { mode: 'placement' }),
   );
   assert.throws(() => queryKeys.progressFiltered('one', { bad: true }));
 
@@ -124,7 +124,7 @@ test('filterProgressSessions, pagination and mode-group summaries separate learn
     {
       ...completedSessions[0],
       id: '22222222-2222-4222-8222-222222222222',
-      mode: 'timed',
+      mode: 'placement',
       difficulty: 2,
       netWpm: 50,
       rawAccuracy: 98,

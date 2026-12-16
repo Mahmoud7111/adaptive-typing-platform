@@ -33,13 +33,9 @@ import { evaluateCourseSessionEffect } from '../courses/service.js';
 import {
   CONTENT_VALIDATION_VERSION,
   GENERATION_SPEC_VERSION,
-  LENGTH_TOLERANCE,
   modePolicyFor,
   SESSION_MODE_POLICY_VERSION,
 } from '@typeflow/shared';
-
-const TIMED_TEXT_MARGIN = 1.15;
-const MAX_SESSION_KEYSTROKES = 10_000;
 
 const policySchema = z.object({
   accuracyGate: z.number().min(0).max(100),
@@ -249,7 +245,6 @@ export function createSessionService({
       let selectedKeys = startState.allKeys;
       let modeFields = {};
       let text;
-      let durationMs;
       let generation = null;
       let sessionSource = 'fallback';
       let generatedAttempts = [];
@@ -296,8 +291,6 @@ export function createSessionService({
             ? { enrollmentId: input.enrollmentId, lessonId: input.lessonId }
             : {}),
         };
-      } else if (input.mode === 'timed') {
-        durationMs = input.durationSeconds * 1000;
       }
       if (input.mode !== 'placement' && !selectedKeys.length) {
         throw new HttpError(503, 'CONTENT_NOT_READY', 'No unlocked curriculum is available');
@@ -320,19 +313,6 @@ export function createSessionService({
       } else if (input.mode === 'placement') {
         text = 'abcdefghijklmnopqrstuvwxyz'.repeat(10);
       } else {
-        const requiredChars = durationMs
-          ? Math.ceil((durationMs / 60_000) * parsed.data.maxWpm * 5 * TIMED_TEXT_MARGIN)
-          : undefined;
-        // Timed passages must reach the duration-derived minimum, so the window
-        // is asymmetric: no downward tolerance and a small upward margin.
-        const length = requiredChars
-          ? {
-            target: requiredChars,
-            min: requiredChars,
-            max: Math.ceil(requiredChars * (1 + LENGTH_TOLERANCE)),
-            tolerance: LENGTH_TOLERANCE,
-          }
-          : undefined;
         const allowedCharacters = [...new Set([
           ...selectedKeys.map(row => row.key),
           ' ',
@@ -347,7 +327,7 @@ export function createSessionService({
           allowedCharacters,
           focusKeys: modeFields.focusKeys ?? [],
           difficulty: adaptive.difficulty,
-          length: length ?? buildLengthWindow(adaptive.targetLength),
+          length: buildLengthWindow(adaptive.targetLength),
           wordListIds: contentBundle.wordLists.map(list => list.id),
           course: startState.courseInfo?.context ?? null,
           settingsVersion: settings.id,
@@ -439,8 +419,7 @@ export function createSessionService({
         targetWpm: startState.targetWpm,
         timezone: startState.timezone,
         modePolicyVersion: SESSION_MODE_POLICY_VERSION,
-        maxKeystrokes: durationMs ? MAX_SESSION_KEYSTROKES : parsed.data.maxKeystrokes,
-        ...(durationMs ? { durationMs } : {}),
+        maxKeystrokes: parsed.data.maxKeystrokes,
         ...modeFields,
         ...(startState.courseInfo ? { courseContext: startState.courseInfo.courseContext } : {}),
         ...(generation ? { generation } : {}),
@@ -459,7 +438,6 @@ export function createSessionService({
           targetWpm: rules.targetWpm,
           timezone: rules.timezone,
           maxKeystrokes: rules.maxKeystrokes,
-          ...(rules.durationMs ? { durationMs: rules.durationMs } : {}),
           ...modeFields,
         } };
     },

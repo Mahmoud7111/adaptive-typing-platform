@@ -26,7 +26,6 @@ const CANONICAL_MODE_ORDER = [
   'lesson',
   'practice',
   'review',
-  'timed',
 ];
 
 const MS_PER_DAY = 86_400_000;

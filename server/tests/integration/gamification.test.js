@@ -145,7 +145,7 @@ test('concurrent submissions, retries, conflicts, and one-time badges preserve e
     assert.ok(summary.badges.some((b) => b.id === 'first_session' && b.earned === true));
   }));
 
-test('placement earns no rewards, timed earns XP without mastery, and timezone change assigns localDate', async () =>
+test('placement earns no rewards, practice earns XP, and timezone change assigns localDate', async () =>
   withGamificationFixture(async ({ database, createStudent, loginStudent, advance, setTime }) => {
     const student = await createStudent({ timezone: 'America/New_York' });
     const { agent, csrfToken } = await loginStudent(student);
@@ -170,20 +170,16 @@ test('placement earns no rewards, timed earns XP without mastery, and timezone c
       .expect(200);
     setTime(new Date('2026-12-10T23:30:00.000Z'));
 
-    const timedStart = (await agent.post('/api/v1/sessions').set('x-csrf-token', csrfToken).send({ mode: 'timed', durationSeconds: 60 }).expect(201)).body;
-    const timedPayload = {
-      events: eventsFor(timedStart.text.slice(0, 60), 250).events,
-      finishTimeMs: timedStart.rules.durationMs,
-    };
-    advance(timedStart.rules.durationMs + 1000);
-    const timedRes = await agent
-      .post(`/api/v1/sessions/${timedStart.sessionId}/submit`)
+    const practiceStart = (await agent.post('/api/v1/sessions').set('x-csrf-token', csrfToken).send({ mode: 'practice' }).expect(201)).body;
+    const practicePayload = eventsFor(practiceStart.text, 250);
+    advance(practicePayload.finishTimeMs + 1000);
+    const practiceRes = await agent
+      .post(`/api/v1/sessions/${practiceStart.sessionId}/submit`)
       .set('x-csrf-token', csrfToken)
-      .send(timedPayload)
+      .send(practicePayload)
       .expect(200);
 
-    assert.ok(timedRes.body.xpEarned > 0);
-    assert.deepEqual(timedRes.body.masteredKeys, []);
+    assert.ok(practiceRes.body.xpEarned > 0);
 
     const activity = await database.dailyActivity.findUnique({
       where: { userId_localDate: { userId: student.id, localDate: '2026-12-11' } },

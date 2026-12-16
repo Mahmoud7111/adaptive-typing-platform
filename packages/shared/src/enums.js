@@ -10,7 +10,6 @@ export const sessionModeSchema = z.enum([
   'lesson',
   'practice',
   'review',
-  'timed',
 ]);
 export const sessionSourceSchema = z.enum(['cache', 'llm', 'fallback']);
 export const sessionStatusSchema = z.enum(['created', 'completed', 'abandoned']);
