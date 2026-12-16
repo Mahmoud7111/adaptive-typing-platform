@@ -219,3 +219,26 @@ Adopt the six team-authored starter groups in [content-guide.md](content-guide.m
 Blocked text matching uses whole tokens after compatibility normalization, diacritic removal and case folding. Apostrophes are removed during normalization; punctuation otherwise separates tokens. A blocked token such as `ass` must not reject innocent substrings such as `class`, `pass` or `lass`.
 
 All session text, including fixed placement/review text and fallback assignments, passes the shared validator before session creation. Fallback first attempts compatible curated words and then constrained drills. If focus items cannot fit, permitted reductions are recorded; locked characters and blocked-content constraints are never relaxed. Persist spec/content/validation versions and relaxations in the session's stored rules without changing the assignment response. The root `content:validate` command must prove schema/reference integrity and a usable fallback for every group before content is activated.
+
+<a id="0014"></a>
+## 0014 — TypeFlow v2 scope freeze (OAuth, LLM boundaries, Games, Guest Mode, Unified Progress & Forum/Timed removal)
+
+- Status: Accepted by the project owner
+- Date: 2026-12-16
+- Decision authority: project owner (Dev 4 recorded)
+- Affected requirements/contracts: SRS §2.2, §5, §6, SYS-1–8, SYS-24–29, SYS-36, SYS-39–40, SYS-63, SYS-65–69; decisions 0008, 0010, 0012; Prisma schema & API contracts
+
+Freeze the TypeFlow v2 product scope before sequential implementation:
+
+1. **Remove Community Forum & Timed Tests:** Retire `SYS-36` (Timed Test mode `mode: 'timed'`), `SYS-39`, and `SYS-40` (Forum threads, posts, reports, and Admin Moderation tab). Drop `ForumThread`, `ForumPost`, and `ForumReport` tables, delete forum/test routes, UI views, and translation keys, and remove forum cleanup branches from account deletion. Retain historical `SYS-*` IDs as retired for traceability.
+2. **Expanded Registration:** Extend registration beyond bare email/password:
+   - **Required:** `name` (Full Name), `email`, `password`, and `confirmPassword` (for local accounts).
+   - **Optional (with safe defaults):** `username` (nullable unique display handle), `timezone` (default `"UTC"`), `experienceLevel` (default `"beginner"`), `targetWpm` (default `40`), and `dailyGoalMinutes` (default `10`).
+3. **Google OAuth 2.0 Authentication:** Supersede the earlier "no Google sign-in" boundary. Add Google OAuth 2.0 (`/api/v1/auth/google` and callback) using nullable `User.passwordHash`, unique nullable `googleId`, and `authProvider` (`"local"` / `"google"`). Link accounts only by verified email, preserve revocable `AuthSession` + httpOnly JWT cookies + CSRF protection, and allow passwordless account deletion for OAuth-only accounts.
+4. **LLM Restricted Strictly to Practice & Review:** Restrict external LLM text generation exclusively to `practice` and `review` sessions. Course lessons (`mode: 'lesson'` or course-linked practice) serve authored/deterministic text only with zero LLM calls, updating `SYS-63`.
+5. **Typing Games & Contest Mode:** Add a modular typing games feature (`client/src/features/games/`) including a Chicken-Invaders-style arcade game and a Contest/Challenge mode. Persist signed-in high scores in a dedicated `GameScore` table (`onDelete: Cascade` on `User`), kept strictly separate from adaptive `KeyStat` mastery and course progression.
+6. **Guest Mode (Practice & Games):** Operationalize Decision 0010 so unauthenticated visitors can play Practice and Typing Games with instant attempt metrics (WPM, accuracy, game score) while Dashboard, Courses, Progress, Achievements, and Profile remain gated behind sign-in.
+7. **Unified User Progress:** Extend `GET /api/v1/progress` and `ProgressView.jsx` to present Practice/Review trends, shared QWERTY key evidence, and Course enrollment/lesson progress together while preserving one shared `KeyStat` profile.
+8. **Additional Public Pages & Production Admin Panel:** Add public pages (`About Us`, `Games`, and `Privacy / How It Works`) plus a Games preview brief on the landing page, and remove remaining frontend development fixtures from the Admin panel in favor of live PostgreSQL APIs and a live Audit Log tab.
+
+Tradeoffs: removing Forum and Timed Tests simplifies the schema and UI focus around adaptive typing, courses, and engaging games; introducing Google OAuth and `GameScore` requires careful schema auditing and migration verification in v2 Task 4 before feature implementation.
