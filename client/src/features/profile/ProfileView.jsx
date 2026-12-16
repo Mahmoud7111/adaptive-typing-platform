@@ -136,15 +136,21 @@ export function ProfileView({ user, onAccountDeleted, onPasswordChanged }) {
 
   return (
     <div className="max-w-195 my-0 mx-auto">
-      <h1 className="font-display rtl:font-arabic text-[32px] leading-[44px] font-bold max-md:text-[24px] max-md:leading-[32px] mb-2">
-        {t('profile.title')}
-      </h1>
-      <p className="text-[16px] leading-[26px] font-normal text-muted mb-8">
-        {t('profile.description')}
-      </p>
+      <header className="mb-7 border-b border-border-subtle pb-5">
+        <h1 className="font-display rtl:font-arabic text-[32px] leading-[44px] font-bold max-md:text-[24px] max-md:leading-[32px] mb-1.5">
+          {t('profile.title')}
+        </h1>
+        <p className="text-[16px] leading-[26px] font-normal text-muted">
+          {t('profile.description')}
+        </p>
+      </header>
 
       {/* Account Info Card */}
-      <div className="bg-surface border border-border-subtle rounded-card p-4 shadow-card [transition:translate_var(--motion-fast),_box-shadow_var(--motion-fast),_border-color_var(--motion-fast)] mb-6 sm:p-6">
+      <div className="tf-panel relative overflow-hidden bg-surface border border-border-subtle rounded-card p-4 shadow-card mb-6 sm:p-6">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-learning-accent via-learning-accent/50 to-transparent"
+        />
         <h2 className="font-display rtl:font-arabic text-[20px] leading-[30px] font-bold mb-4">{t('profile.account')}</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>

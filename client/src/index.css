@@ -2277,8 +2277,32 @@ textarea {
   border-color: color-mix(in srgb, var(--tf-color-learning-accent) 45%, var(--tf-color-border-subtle));
 }
 
+/* Subtle workspace entrance animation for authenticated dashboard views */
+.tf-page-enter {
+  animation: tf-fade-in 260ms var(--motion-ease-out) both;
+}
+
+/* Tactile dashboard surface with subtle top accent line on hover */
+.tf-panel {
+  border: 1px solid var(--tf-color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--tf-color-bg-surface);
+  box-shadow: var(--tf-shadow-card);
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.tf-panel:hover {
+  border-color: color-mix(in srgb, var(--tf-color-learning-accent) 32%, var(--tf-color-border-subtle));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tf-card-interactive:hover {
     transform: none;
+  }
+
+  .tf-page-enter {
+    animation: none;
   }
 }

@@ -110,12 +110,16 @@ export function Dashboard({
         </header>
 
         <section
-          className="relative overflow-hidden rounded-card border border-border-subtle bg-surface p-5 text-ink shadow-card sm:p-8"
+          className="tf-panel relative overflow-hidden rounded-card border border-border-subtle bg-surface p-5 text-ink shadow-card sm:p-8"
           aria-labelledby="recommendation-title"
         >
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-learning-accent via-learning-accent/60 to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -end-16 -top-16 size-56 rounded-full bg-learning-accent/8 blur-2xl"
           />
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-learning-accent/25 bg-learning-soft px-3 py-1 text-xs font-bold text-learning-strong">
             <span
@@ -184,16 +188,21 @@ export function Dashboard({
         </section>
 
         <section
-          className="overflow-hidden rounded-card border border-border-subtle bg-surface shadow-card"
+          className="tf-panel overflow-hidden rounded-card border border-border-subtle bg-surface shadow-card"
           aria-labelledby="recent-sessions-title"
         >
-          <div className="border-b border-border-subtle px-4 py-4 sm:px-6 sm:py-5">
+          <div className="flex items-center justify-between gap-3 border-b border-border-subtle bg-subtle/30 px-4 py-4 sm:px-6 sm:py-5">
             <h2
               id="recent-sessions-title"
               className="font-display text-xl font-bold"
             >
               {t('dashboard.recentSessions')}
             </h2>
+            {recentSessions.length > 0 && (
+              <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-bold tabular-nums text-muted border border-border-subtle">
+                {recentSessions.length}
+              </span>
+            )}
           </div>
           {recentSessions.length === 0 ? (
             <EmptyState description={t('dashboard.emptySessions')} />
@@ -258,7 +267,7 @@ export function Dashboard({
 
       <aside className="flex min-w-0 flex-col gap-5">
         <section
-          className="rounded-card border border-border-subtle bg-surface p-4 shadow-card sm:p-6"
+          className="tf-panel rounded-card border border-border-subtle bg-surface p-4 shadow-card sm:p-6"
           aria-labelledby="daily-goal-title"
         >
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -294,7 +303,7 @@ export function Dashboard({
         </section>
 
         <section
-          className="rounded-card border border-border-subtle bg-surface p-4 shadow-card sm:p-6"
+          className="tf-panel rounded-card border border-border-subtle bg-surface p-4 shadow-card sm:p-6"
           aria-labelledby="account-level-title"
         >
           <div className="mb-4 flex items-center gap-2">

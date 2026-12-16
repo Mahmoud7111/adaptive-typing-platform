@@ -1,4 +1,4 @@
-﻿// Existing admin sections; shared navigation reflows without removing actions.
+// Existing admin sections; shared navigation reflows without removing actions.
 import { useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation.js";
 import { useAdminPing } from "./hooks/useAdmin.js";
@@ -15,7 +15,7 @@ export function AdminView() {
 
   return (
     <div className="max-w-270 my-0 mx-auto">
-      <div className="mb-6 flex min-w-0 flex-col items-start justify-between gap-5 xl:flex-row">
+      <div className="mb-7 flex min-w-0 flex-col items-start justify-between gap-5 border-b border-border-subtle pb-6 xl:flex-row xl:items-end">
         <div>
           <h1 className="font-display rtl:font-arabic text-[32px] leading-[44px] font-bold max-md:text-[24px] max-md:leading-[32px] mb-1">
             Platform Administration
@@ -83,7 +83,11 @@ export function AdminView() {
       {activeTab === "overview" && (
         <div className="flex flex-col gap-6">
           {/* Live analytics panel (GET /admin/analytics, BE-22) */}
-          <div className="bg-surface border border-border-subtle rounded-card p-6 shadow-card [transition:translate_var(--motion-fast),_box-shadow_var(--motion-fast),_border-color_var(--motion-fast)]">
+          <div className="tf-panel relative overflow-hidden bg-surface border border-border-subtle rounded-card p-6 shadow-card">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-learning-accent via-learning-accent/50 to-transparent"
+            />
             <h2 className="font-display rtl:font-arabic text-[20px] leading-[30px] font-bold mb-5">
               Platform Analytics
             </h2>

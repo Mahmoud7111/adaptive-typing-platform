@@ -74,12 +74,12 @@ export function CourseLibraryPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
       {/* Page Header */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-7 flex flex-col gap-4 border-b border-border-subtle pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+          <h1 className="font-display text-[32px] font-bold leading-[44px] tracking-tight text-ink max-md:text-[24px] max-md:leading-[32px]">
             {t('courses.catalogTitle')}
           </h1>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1.5 text-base text-muted">
             {t('courses.catalogSubtitle')}
           </p>
         </div>
@@ -87,7 +87,7 @@ export function CourseLibraryPage() {
         <button
           type="button"
           onClick={() => navigate('/my-courses')}
-          className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface px-4 py-2 text-sm font-semibold text-ink shadow-sm transition-colors hover:bg-subtle focus:outline-none focus:ring-2 focus:ring-learning-accent"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-control bg-surface px-5 py-2 text-sm font-bold text-ink shadow-xs transition-colors hover:border-learning-accent hover:bg-learning-soft hover:text-learning-strong"
         >
           <span>{t('courses.myCoursesAction')}</span>
           {enrollments.length > 0 && (

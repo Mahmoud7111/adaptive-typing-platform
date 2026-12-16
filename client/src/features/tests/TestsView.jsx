@@ -25,12 +25,14 @@ export function TestsView({ onStartTimed } = {}) {
 
   return (
     <div className="max-w-220 my-0 mx-auto">
-      <h1 className="font-display rtl:font-arabic text-[32px] leading-[44px] font-bold max-md:text-[24px] max-md:leading-[32px] mb-2">
-        {t('test.title')}
-      </h1>
-      <p className="text-[16px] leading-[26px] font-normal text-muted mb-8">
-        {t('test.description')}
-      </p>
+      <header className="mb-7 border-b border-border-subtle pb-5">
+        <h1 className="font-display rtl:font-arabic text-[32px] leading-[44px] font-bold max-md:text-[24px] max-md:leading-[32px] mb-1.5">
+          {t('test.title')}
+        </h1>
+        <p className="text-[16px] leading-[26px] font-normal text-muted">
+          {t('test.description')}
+        </p>
+      </header>
 
       <div className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_340px),_1fr))] gap-6">
 

@@ -78,7 +78,7 @@ export function AchievementsView() {
         </div>
       )}
 
-      <header>
+      <header className="border-b border-border-subtle pb-5">
         <h1 className="mb-1.5 font-display text-[32px] font-bold leading-[44px] max-md:text-[24px] max-md:leading-[32px]">
           {t('achievements.title')}
         </h1>
@@ -88,8 +88,12 @@ export function AchievementsView() {
       {/* Level & XP Progress Card */}
       <section
         aria-labelledby="level-progress-heading"
-        className="rounded-card border border-border-subtle bg-surface p-7 shadow-card"
+        className="tf-panel relative overflow-hidden rounded-card border border-border-subtle bg-surface p-6 shadow-card sm:p-7"
       >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-reward-accent via-learning-accent/60 to-transparent"
+        />
         <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className="text-xs font-bold uppercase tracking-wide text-reward-text">
@@ -154,7 +158,7 @@ export function AchievementsView() {
         aria-labelledby="goal-streak-heading"
         className="grid grid-cols-1 gap-5 md:grid-cols-2"
       >
-        <div className="rounded-card border border-border-subtle bg-surface p-6 shadow-card">
+        <div className="tf-panel rounded-card border border-border-subtle bg-surface p-6 shadow-card">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h2
               id="goal-streak-heading"

@@ -280,8 +280,8 @@ export function ProgressView() {
         </div>
       )}
 
-      <header>
-        <h1 className="mb-1 font-display text-[32px] font-bold leading-tight max-md:text-2xl">
+      <header className="border-b border-border-subtle pb-5">
+        <h1 className="mb-1.5 font-display text-[32px] font-bold leading-tight max-md:text-2xl">
           {t('progress.title')}
         </h1>
         <p className="text-muted">{t('progress.description')}</p>
@@ -314,7 +314,11 @@ export function ProgressView() {
 
         <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
           {/* Learning group card */}
-          <article className="rounded-card border border-border-subtle bg-surface p-6 shadow-card">
+          <article className="tf-panel relative overflow-hidden rounded-card border border-border-subtle bg-surface p-6 shadow-card">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-learning-accent via-learning-accent/50 to-transparent"
+            />
             <h3 className="font-display text-lg font-bold text-learning-strong">
               {t('progress.learningTrendTitle')}
             </h3>

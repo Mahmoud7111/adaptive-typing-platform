@@ -84,7 +84,7 @@ export function ForumView({ api }) {
 
   return (
     <div ref={viewRef} className="mx-auto my-0 max-w-240 min-w-0 wrap-anywhere" data-forum>
-      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-6">
         <div className="min-w-0">
           <h1 className="mb-1 font-display text-[32px] font-bold leading-[44px] rtl:font-arabic max-md:text-[24px] max-md:leading-[32px]">{t('forum.title')}</h1>
           <p className="text-base leading-[26px] text-muted">{t('forum.description')}</p>

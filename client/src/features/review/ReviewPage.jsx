@@ -113,12 +113,12 @@ export function ReviewPage({ onStartReview }) {
       </aside>
 
       {/* Header */}
-      <div className="mb-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="mb-7 flex flex-col items-start justify-between gap-4 border-b border-border-subtle pb-6 sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+          <h1 className="font-display text-[32px] font-extrabold leading-[44px] tracking-tight text-ink max-md:text-[24px] max-md:leading-[32px]">
             {t('review.title') || 'Spaced Review Queue'}
           </h1>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1.5 text-base text-muted">
             {queue?.reason ||
               t('review.description') ||
               'Reinforce weak or due keys selected from your shared server evidence.'}
@@ -128,7 +128,7 @@ export function ReviewPage({ onStartReview }) {
         <button
           type="button"
           onClick={() => navigate('/courses')}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-4 text-xs font-bold text-ink hover:bg-subtle"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-control bg-surface px-5 text-sm font-bold text-ink transition-colors hover:border-learning-accent hover:bg-learning-soft hover:text-learning-strong"
         >
           <span>{t('review.viewKeyboardMap') || 'Inspect Keyboard Map'}</span>
           <ArrowRightIcon size={14} className="rtl:rotate-180" aria-hidden="true" />
