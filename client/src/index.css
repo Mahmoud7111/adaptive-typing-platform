@@ -338,7 +338,6 @@
 
 .site-header {
   background: var(--tf-color-bg-surface);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--tf-color-border-subtle) 72%, transparent);
 }
 
 .public-site-header {
