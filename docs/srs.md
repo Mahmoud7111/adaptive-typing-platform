@@ -6,7 +6,7 @@ Prepared by: [Team member names]
 Course: [Course name and code]  
 Supervisor: [Instructor name]  
 Misr International University  
-Version: 1.4 — 16 October 2026
+Version: 1.5 (v2 Scope Freeze) — 16 December 2026
 
 ## 1. Preface and document status
 
@@ -14,7 +14,9 @@ This document defines what TypeFlow must do and how its behaviour will be tested
 
 This SRS is the requirements baseline. [Decisions](decisions.md) preserves rationale and open questions. [Architecture](architecture.md) describes the target implementation structure; it does not add requirements. Start at the [README](../README.md#quick-start) for onboarding and everyday commands.
 
-**Course expansion approved (16 October 2026):** version 1.4 adds an adaptive course library and admin course authoring, with shared typing skills and separate course progress. Section 9.6 and SYS-57–64 extend the earlier single-curriculum baseline; all other agreed features remain in scope. See [decision 0008](decisions.md#0008). Only documentation and structural placeholders are authorized so far; no course functionality is claimed implemented.
+**Course expansion approved (16 October 2026):** version 1.4 adds an adaptive course library and admin course authoring, with shared typing skills and separate course progress. Section 9.6 and SYS-57–64 extend the earlier single-curriculum baseline. See [decision 0008](decisions.md#0008).
+
+**v2 scope freeze approved (16 December 2026):** version 1.5 records [decision 0014](decisions.md#0014): retires Community Forum (`SYS-39–40`) and Timed Tests (`SYS-36`), adds Google OAuth 2.0 and expanded registration (`SYS-65`), restricts LLM text generation strictly to `practice` and `review` (updating `SYS-63`), adds Typing Games & Contest Mode (`SYS-66`) with `GameScore` persistence separate from adaptive mastery, operationalizes Guest Mode for Practice & Games (`SYS-67`), unifies Practice + Course progress (`SYS-68`), and adds public pages (`About Us`, `Games`, `Privacy / How It Works`) (`SYS-69`).
 
 Numerical engine parameters are initial engineering defaults, not experimentally established learning thresholds. Items explicitly marked **TBD** require team or course confirmation. New behavioural defaults in this revision are documented design choices and may be changed through a recorded decision.
 
@@ -29,15 +31,15 @@ The objectives are to:
 - Provide structured lessons, adaptive practice and spaced review.
 - Use an accuracy gate before increasing difficulty.
 - Generate varied practice through a validated LLM service with a dependable local fallback.
-- Track progress and encourage regular practice through XP, levels, goals, streaks and badges.
-- Provide a forum and administration tools.
+- Track unified progress (practice and courses) and encourage regular practice through XP, levels, goals, streaks, badges and typing games.
+- Provide live administration tools and audit logging.
 - Evaluate the adaptive rules honestly using simulations and a small volunteer pilot where feasible.
 
 ### 2.2 Scope
 
-**In scope:** email/password accounts, verification and reset; placement; key-group lessons; adaptive practice; spaced review; timed tests; progress and gamification; forum moderation; content, user and settings administration; Light/Dark appearance; English/Arabic interface switching; desktop and mobile layouts for non-typing pages.
+**In scope:** email/password accounts (with expanded registration), verification, reset and Google OAuth 2.0 sign-in; placement; deterministic/authored course lessons; adaptive practice and spaced review (with LLM-assisted generation + fallback); Typing Games & Contest mode (separate from adaptive mastery); Guest Mode for Practice & Games; unified progress and gamification; public informational pages (`About Us`, `Games`, `Privacy / How It Works`); live content, user, course, settings and audit administration; Light/Dark appearance; English/Arabic interface switching; desktop and mobile layouts for non-typing pages.
 
-**Out of scope:** mobile typing, touch keyboards, layouts other than QWERTY, typing/curriculum languages other than English, automatic translation of authored/user content, interface languages beyond English/Arabic, instructor accounts, classes, multiplayer, payments, native apps, Google sign-in, leaderboards, CSV export and AI coaching notes. Optional additions require a scope decision; they are not hidden requirements.
+**Out of scope:** mobile typing, touch keyboards, layouts other than QWERTY, typing/curriculum languages other than English, automatic translation of authored/user content, interface languages beyond English/Arabic, Community Forum (`SYS-39–40`, retired in v2), Timed Tests (`SYS-36`, retired in v2), certificates (removed), instructor accounts, classes, multiplayer, payments, native apps, CSV export and AI coaching notes. Optional additions require a scope decision; they are not hidden requirements.
 
 Student and Admin are the only account roles. Guest describes an unauthenticated visitor, not a stored role. Non-typing pages should remain usable on narrow screens; the typing experience targets desktop screens at least 1024 CSS pixels wide.
 
@@ -89,9 +91,9 @@ These formulas are project conventions. The result screen must label gross WPM, 
 
 | User class | Privileges |
 | --- | --- |
-| Guest | Explore public pages and courses; try guest typing, view the attempt result and replay; register, verify email, log in and reset password |
-| Student | Practise, take tests, view own progress, earn rewards, use the forum and manage own account |
-| Admin | Manage users, content, settings, moderation and platform statistics |
+| Guest | Explore public pages (`About Us`, `Games`, `Privacy / How It Works`) and courses; try guest practice and typing games with instant results; register, verify email, log in (email/password or Google OAuth) and reset password |
+| Student | Practise, take placement/courses/reviews, play typing games & contests, view unified progress, earn rewards and manage own account |
+| Admin | Manage users, courses, content, settings, audit logs and platform statistics |
 
 The external systems are the LLM API and email service. An Admin account does not automatically imply ownership of a student's private session data; administrative access is explicitly authorised and audited.
 
@@ -101,10 +103,10 @@ The external systems are the LLM API and email service. An Admin account does no
 2. Students can type assigned text with accessible character feedback, a next-key keyboard guide and live provisional metrics.
 3. Students can take or skip placement, follow the keyboard path, practise weak keys and review previously mastered keys.
 4. Practice remains available when the LLM fails or cannot satisfy a generation request.
-5. Students can view progress, session history, explanations, XP, levels, daily goals, streaks and badges.
-6. Students can take timed tests.
-7. Students can create forum threads, reply, accept answers on their own threads and report posts.
-8. Admins can manage users, content, thresholds and forum moderation, and view platform health and usage.
+5. Students can view unified progress (practice + courses), session history, explanations, XP, levels, daily goals, streaks and badges.
+6. Visitors and students can play Typing Games (Chicken-Invaders-style arcade) and Contest mode; signed-in high scores persist separately from adaptive key mastery.
+7. Visitors can explore public pages (`About Us`, `Games`, `Privacy / How It Works`) and use Guest Mode for Practice and Games before creating an account.
+8. Admins can manage users, courses, content, thresholds and audit logs, and view platform health and usage through live backend APIs.
 9. Visitors and signed-in users can select Light, Dark or System appearance and English or Arabic interface language independently of English typing content and timezone.
 10. Non-typing pages remain usable on desktop and mobile phones in both themes/languages; preferences persist without changing scoring or active assignments.
 
@@ -177,18 +179,18 @@ Original SYS-1 through SYS-45 identifiers are retained so existing references re
 | SYS-34 | Award accuracy-scaled XP and maintain levels, daily goals and streaks using a validated student timezone. Reward formulas and minimum qualifying activity must be versioned configuration. |
 | SYS-35 | Award each badge once and return reward events with the official result. Retries must not duplicate rewards. |
 
-### 7.7 Tests
+### 7.7 Tests *(Retired in v2 — see Decision 0014)*
 
 | ID | Requirement |
 | --- | --- |
-| SYS-36 | Offer timed tests of 1, 3 and 5 minutes with enough assigned text to sustain the test. |
+| SYS-36 | *(Retired in v2)* Timed tests of 1, 3 and 5 minutes are removed in v2 per [decision 0014](decisions.md#0014). |
 
-### 7.8 Forum
+### 7.8 Forum *(Retired in v2 — see Decision 0014)*
 
 | ID | Requirement |
 | --- | --- |
-| SYS-39 | Allow threads, replies, one accepted answer per thread and post reports; enforce ownership for accepting an answer. |
-| SYS-40 | Allow admins to pin threads and hide or delete posts; prevent hidden/deleted content from appearing in ordinary public responses. |
+| SYS-39 | *(Retired in v2)* Community forum threads, replies, accepted answers and reports are removed in v2 per [decision 0014](decisions.md#0014). |
+| SYS-40 | *(Retired in v2)* Admin forum moderation is removed in v2 per [decision 0014](decisions.md#0014). |
 
 ### 7.9 Administration
 
@@ -231,8 +233,18 @@ Original SYS-1 through SYS-45 identifiers are retained so existing references re
 | SYS-60 | Offer optional placement on first learning entry; reuse compatible evidence on later enrollments and offer targeted checks for gaps. Do not repeat placement on each visit or award mastery, XP or course completion from placement alone. |
 | SYS-61 | Preserve one compatible per-user skill/review profile and separate version-owned enrollment progress. Transfer evidence without falsely completing unrelated objectives, expanding an assignment's alphabet or duplicating session rewards. |
 | SYS-62 | Allow authorized admins to draft, edit, preview, validate, publish successor versions and archive courses with audit records. Published versions are immutable; preserve existing enrollments/history and require explicit policy for migration. |
-| SYS-63 | Apply course constraints to the existing validated cache/LLM/fallback pipeline; LLM output cannot decide progression. Capture course version/lesson context and effective constraints with course sessions. |
+| SYS-63 | Enforce course constraints using authored/deterministic lesson text only (zero external LLM calls in courses; LLM generation is restricted strictly to `practice` and `review` per [decision 0014](decisions.md#0014)). Capture course version/lesson context and effective constraints with course sessions. |
 | SYS-64 | Atomically persist applicable course progress with official results, shared evidence and rewards; preserve identical-retry and concurrency guarantees. Course completion requires approved objectives/checkpoints. |
+
+### 7.13 TypeFlow v2 Scope Additions (Decision 0014)
+
+| ID | Requirement |
+| --- | --- |
+| SYS-65 | Support expanded registration (required: `name`, `email`, `password` + `confirmPassword`; optional with defaults: unique `username`, `timezone`, `experienceLevel`, `targetWpm`, `dailyGoalMinutes`) and Google OAuth 2.0 sign-in (`googleId`, `authProvider`, nullable `passwordHash`, verified-email account linking, passwordless deletion) while preserving revocable `AuthSession`, httpOnly JWT cookies and CSRF protection. |
+| SYS-66 | Provide a modular Typing Games subsystem (Chicken-Invaders-style arcade and Contest mode) with signed-in high scores persisted in `GameScore` strictly separate from adaptive `KeyStat` mastery and course progression. |
+| SYS-67 | Provide unauthenticated Guest Mode for Practice and Typing Games with instant attempt metrics (WPM, accuracy, game score) while gating Dashboard, Courses, Progress, Achievements and Profile behind sign-in. |
+| SYS-68 | Unify Practice/Review trends, shared QWERTY key evidence and Course enrollment/lesson progress in `GET /api/v1/progress` and `ProgressView.jsx` without duplicating `KeyStat` records. |
+| SYS-69 | Provide public informational pages (`About Us`, `Games`, `Privacy / How It Works`), a Games preview brief on the landing page, and a live PostgreSQL-backed Admin panel including an Audit Log tab with zero frontend development fixtures. |
 
 ## 8. Typing, scoring and mode contract
 

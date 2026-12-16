@@ -1,6 +1,7 @@
 # TypeFlow v2 Sequential Task List
 
-**Status:** Proposal & review baseline — no code, schema, or SRS changes have been applied yet.  
+**Status:** Scope frozen via [Decision 0014](decisions.md#0014) (16 December 2026) — Task 1 complete; Tasks 2–18 proceed sequentially without conflicts.
+
 Tasks are ordered strictly by dependency so each task can be completed and merged sequentially without conflicts.
 
 ---
@@ -24,9 +25,9 @@ Review and confirm these differences before starting Task 1:
 
 ## Ordered Tasks
 
-### 1. Freeze Scope & Record Decisions
-- Confirm dictation clarifications (remove **Forum** and **Timed Tests**; add **public pages** like About Us; define required vs optional **registration fields**).
-- Record scope changes in `docs/decisions.md` and `docs/srs.md`: Google OAuth, LLM restricted to Practice & Review only, Typing Games & Contest mode, Guest Mode, Unified Progress, and removal of Forum & Timed Tests.
+### 1. Freeze Scope & Record Decisions — ✅ Completed (2026-12-16)
+- Confirmed dictation clarifications: remove **Community Forum** (`SYS-39–40`) and **Timed Tests** (`SYS-36`); add public pages (**About Us**, **Games**, **Privacy / How It Works**); persist signed-in game/contest high scores in **`GameScore`** (separate from adaptive `KeyStat`); confirmed registration fields (**Required:** `name`, `email`, `password` + `confirmPassword`; **Optional with defaults:** unique `username`, `timezone`, `experienceLevel`, `targetWpm`, `dailyGoalMinutes`).
+- Recorded all v2 scope changes in [docs/decisions.md](decisions.md#0014) (`Decision 0014`) and [docs/srs.md](srs.md) (v1.5, `SYS-65–69`, updated `SYS-63`, retired `SYS-36`/`SYS-39`/`SYS-40`).
 
 ### 2. Remove Forum & Timed Tests (Backend & Shared)
 - Remove `server/src/modules/forum/`, forum routes in `server/src/routes.js`, and forum cleanup branches in `server/src/modules/users/deletion.js`.
