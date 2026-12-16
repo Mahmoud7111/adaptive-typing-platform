@@ -32,7 +32,9 @@ jobs:
     # -------------------------------------------------------------------------
     services:
       postgres:
-        image: postgres:16.10
+        # Use Google's official Docker Hub mirror so shared GitHub Actions runners
+        # do not fail Initialize containers with Docker Hub pull rate limits (429).
+        image: mirror.gcr.io/library/postgres:16.10
         env:
           POSTGRES_USER: typeflow
           POSTGRES_PASSWORD: typeflow_ci_only
