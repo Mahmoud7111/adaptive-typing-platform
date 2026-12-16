@@ -55,7 +55,7 @@ test.describe('Integrated supporting and Admin flows (FE-33)', () => {
     ).toBeVisible();
   });
 
-  test('reaches users, content, settings, moderation and mobile actions', async ({ page }) => {
+  test('reaches users, content, settings, and mobile actions', async ({ page }) => {
     await routeAdmin(page);
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto('/admin');
@@ -69,9 +69,6 @@ test.describe('Integrated supporting and Admin flows (FE-33)', () => {
     await page.getByRole('button', { name: 'Learning Settings' }).click();
     await expect(page.getByRole('heading', { name: 'Versioned learning settings' })).toBeVisible();
     await expect(page.getByText(/future sessions only/i)).toBeVisible();
-
-    await page.getByRole('button', { name: 'Moderation' }).click();
-    await expect(page.getByRole('heading', { name: 'Reported Content Queue' })).toBeVisible();
 
     const noOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

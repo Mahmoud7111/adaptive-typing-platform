@@ -272,14 +272,6 @@ export function createSessionController({
         null,
       );
     },
-    /** Start one server-assigned timed test attempt with an approved duration in seconds. */
-    async startTimed({ durationSeconds }) {
-      return startAssignment(
-        () => api.startTimedSession(csrfToken, durationSeconds),
-        null,
-        { durationSeconds },
-      );
-    },
     /** Freeze the first wire payload. Rendering/pause/retry cannot change it afterward. */
     async submit(payload) {
       if (
@@ -369,19 +361,11 @@ export function createSessionController({
         state.result?.courseEffect?.lessonId ??
         state.courseContext?.lessonId ??
         state.assignment?.rules?.lessonId;
-      const timedDurationSeconds =
-        state.timedContext?.durationSeconds ??
-        (state.assignment?.mode === 'timed' && state.assignment?.rules?.durationMs
-          ? Math.round(state.assignment.rules.durationMs / 1000)
-          : null);
       if (!(await controller.abandon())) {
         return false;
       }
       if (enrollmentId && lessonId) {
         return controller.startCourse({ enrollmentId, lessonId });
-      }
-      if (timedDurationSeconds) {
-        return controller.startTimed({ durationSeconds: timedDurationSeconds });
       }
       return controller.startPractice();
     },

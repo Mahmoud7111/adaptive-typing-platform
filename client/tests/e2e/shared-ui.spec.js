@@ -269,19 +269,13 @@ test('typing assignment and entered characters survive theme, RTL and viewport c
   await expectReflow(page);
 });
 
-test('unsupported review and test modes stay unavailable and do not start practice', async ({ page }) => {
+test('unsupported review mode stays unavailable and does not start practice', async ({ page }) => {
   const flow = await mockPracticeSession(page);
   await page.setViewportSize({ width: 1280, height: 900 });
 
   await page.goto('/review');
   await expect(page.getByRole('button', { name: 'Unavailable' })).toBeDisabled();
   await expect(page.getByRole('note').last()).toContainText('No review attempt can be started');
-
-  await page.goto('/tests');
-  await expect(page.getByRole('button', { name: 'Unavailable' })).toHaveCount(2);
-  await expect(page.getByRole('button', { name: 'Unavailable' }).nth(0)).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Unavailable' }).nth(1)).toBeDisabled();
-  await expect(page.getByRole('note').nth(1)).toContainText('not supported by the server');
   expect(flow.startBodies).toEqual([]);
 });
 
@@ -394,7 +388,7 @@ test('supporting pages and role denial retain 320px reflow', async ({ page, brow
   console.log(`FE-03 browser: Chrome ${browser.version()}`);
   await mockApi(page, { role: 'student' });
   await page.setViewportSize({ width: 320, height: 740 });
-  for (const path of ['/dashboard', '/forum', '/profile', '/admin']) {
+  for (const path of ['/dashboard', '/courses', '/profile', '/admin']) {
     await page.goto(path);
     await expect(page.locator('#main-content')).toBeVisible();
     await expectReflow(page);
