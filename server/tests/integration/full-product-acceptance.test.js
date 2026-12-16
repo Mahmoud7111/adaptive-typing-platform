@@ -40,7 +40,6 @@ async function withAcceptanceServer(run) {
   const database = createDatabase(assertLocalDatabase(process.env.DATABASE_URL, 'typeflow_test'));
   const prefix = `be25-${stamp}-${seq++}`;
   const emails = [];
-  const threadIds = [];
   const createdSettingIds = [];
   // Start the synthetic clock strictly after seedStarter's DB NOW() so newly
   // activated immutable SettingVersion rows always sort newer on fresh CI databases.
@@ -110,14 +109,10 @@ async function withAcceptanceServer(run) {
       now,
       advanceClock,
       createVerifiedUser,
-      threadIds,
       createdSettingIds,
     });
   } finally {
     await new Promise((resolve) => server.close(resolve));
-    if (threadIds.length > 0) {
-      await database.forumThread.deleteMany({ where: { id: { in: threadIds } } });
-    }
     if (emails.length > 0) {
       const users = await database.user.findMany({
         where: { email: { in: emails } },

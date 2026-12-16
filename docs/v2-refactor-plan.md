@@ -29,21 +29,21 @@ Review and confirm these differences before starting Task 1:
 - Confirmed dictation clarifications: remove **Community Forum** (`SYS-39–40`) and **Timed Tests** (`SYS-36`); add public pages (**About Us**, **Games**, **Privacy / How It Works**); persist signed-in game/contest high scores in **`GameScore`** (separate from adaptive `KeyStat`); confirmed registration fields (**Required:** `name`, `email`, `password` + `confirmPassword`; **Optional with defaults:** unique `username`, `timezone`, `experienceLevel`, `targetWpm`, `dailyGoalMinutes`).
 - Recorded all v2 scope changes in [docs/decisions.md](decisions.md#0014) (`Decision 0014`) and [docs/srs.md](srs.md) (v1.5, `SYS-65–69`, updated `SYS-63`, retired `SYS-36`/`SYS-39`/`SYS-40`).
 
-### 2. Remove Forum & Timed Tests (Backend & Shared)
-- Remove `server/src/modules/forum/`, forum routes in `server/src/routes.js`, and forum cleanup branches in `server/src/modules/users/deletion.js`.
-- Remove `mode: 'timed'` from `packages/shared/src/enums.js`, `session.js`, `modeRules.js`, and `server/src/modules/sessions/`.
-- Update affected server unit and integration tests.
+### 2. Remove Forum & Timed Tests (Backend & Shared) — ✅ Completed (PR #53)
+- Removed `server/src/modules/forum/`, forum routes in `server/src/routes.js`, `forumWriteLimiter`, forum seeding, and forum cleanup branches in `server/src/modules/users/deletion.js`.
+- Removed `mode: 'timed'` from `packages/shared/src/enums.js`, `session.js`, `modeRules.js`, `analytics.js`, `dashboard.js`, `stats.js`, and `server/src/modules/sessions/`.
+- Updated affected server unit and PostgreSQL integration tests.
 
-### 3. Remove Forum & Timed Tests (Frontend)
-- Remove `client/src/features/forum/`, `client/src/api/forum.js`, `client/src/features/tests/`, `/forum` and `/tests` routes in `client/src/app/router.jsx`, sidebar items in `StudentShell.jsx`, and the Moderation tab in `AdminView.jsx`.
-- Remove unused forum/test translation keys from `en.json` and `ar.json`, and update affected E2E tests.
+### 3. Remove Forum & Timed Tests (Frontend) — ✅ Completed (PR #54)
+- Removed `client/src/features/forum/`, `client/src/api/forum.js`, `client/src/features/tests/`, `/forum` and `/tests` routes in `client/src/app/router.jsx`, sidebar items in `StudentShell.jsx`, and the Moderation tab in `AdminView.jsx`.
+- Removed unused forum/test translation keys from `en.json` and `ar.json` with 100% EN/AR leaf-key parity, and updated affected E2E tests.
 
-### 4. Review Database Schema & Export Clean SQL
-- Audit every model, foreign key, index, cascade, and constraint in `server/prisma/schema.prisma`.
-- Drop `ForumThread`, `ForumPost`, and `ForumReport`.
-- Update `User` for expanded registration fields and Google OAuth (`googleId`, `authProvider`, nullable `passwordHash`).
-- Add `GameScore` table (if persisting signed-in game/contest high scores).
-- Verify `prisma migrate deploy` and `db:seed` on a fresh PostgreSQL database and export a clean reference SQL schema (`server/prisma/schema.sql`).
+### 4. Review Database Schema & Export Clean SQL — ✅ Completed (2026-12-17)
+- Audited every model, foreign key, index, cascade, and constraint in `server/prisma/schema.prisma` (added supporting indexes on `KeystrokeLog(expiresAt)` and `AdminAuditLog(createdAt / adminId, createdAt)`).
+- Dropped `ForumThread`, `ForumPost`, and `ForumReport` (and removed `packages/shared/src/forum.js`).
+- Updated `User` for expanded registration fields (`username`, `experienceLevel`) and Google OAuth (`googleId`, `authProvider`, nullable `passwordHash`).
+- Added `GameScore` table (`onDelete: Cascade` on `User`, indexed by `(userId, gameType, createdAt)` and `(gameType, mode, score)`).
+- Created additive migration `server/prisma/migrations/20261217000000_v2_schema_oauth_games_drop_forum/migration.sql` and exported clean reference SQL schema to `server/prisma/schema.sql` (fresh PostgreSQL `prisma migrate deploy` & `db:seed` verified via GitHub Actions CI).
 
 ### 5. Expand Registration (Backend & Shared)
 - Extend `registerSchema` (`packages/shared/src/auth.js`) and `server/src/modules/auth/service.js` to accept and validate fuller registration data (Full Name, Display Name/Username, Email, Password + Confirm, Timezone, Experience Level / Target WPM, Daily Goal).
