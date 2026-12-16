@@ -94,7 +94,11 @@ const BASE_KEY_BY_SHIFTED_CHARACTER = {
   '?': '/',
 };
 
-export function KeyboardGuide({ nextChar = '', masteredKeys = new Set() }) {
+export function KeyboardGuide({
+  nextChar = '',
+  masteredKeys = new Set(),
+  overlay = null,
+}) {
   const { t } = useTranslation();
   // Determine if next character requires Shift
   const isShiftNeeded = useMemo(() => {
@@ -117,7 +121,7 @@ export function KeyboardGuide({ nextChar = '', masteredKeys = new Set() }) {
   return (
     <div
       role="group"
-      className="max-md:hidden [direction:ltr]! text-left! [unicode-bidi:isolate] font-mono! mt-6 mx-auto mb-0 p-4 bg-subtle border border-border-subtle rounded-card max-w-195 select-none"
+      className="max-md:hidden [direction:ltr]! text-left! [unicode-bidi:isolate] font-mono! mt-6 mx-auto mb-0 p-4 bg-keyboard-case border border-border-subtle rounded-card max-w-195 select-none"
       aria-label={t('typing.keyboardGuideDescription')}
     >
       <div className="flex justify-between items-center mb-3 text-[13px] text-muted">
@@ -139,7 +143,8 @@ export function KeyboardGuide({ nextChar = '', masteredKeys = new Set() }) {
         <span className="text-[12px]">{t('typing.keyboardGuide')}</span>
       </div>
 
-      {KEYBOARD_ROWS.map((row, rowIdx) => (
+      <div className="relative pb-2">
+        {KEYBOARD_ROWS.map((row, rowIdx) => (
         <div key={rowIdx} className="flex justify-center gap-1.5 mb-1.5">
           {row.map((item) => {
             const isTarget = item.isSpace
@@ -150,8 +155,11 @@ export function KeyboardGuide({ nextChar = '', masteredKeys = new Set() }) {
             const isMastered = masteredKeys.has(item.key.toLowerCase());
 
             let keyClass = "relative flex flex-col items-center justify-center min-w-11 h-11 p-1 bg-surface border-2 border-border-control rounded-control font-mono text-[15px] font-medium text-ink shadow-[0_2px_0_var(--tf-color-border-control)] select-none";
-            if (isTarget || isShiftActive) keyClass += " bg-learning-soft! border-learning-accent! text-learning-strong! shadow-[0_4px_0_var(--tf-color-learning-lip)]!";
-            else if (isMastered) keyClass += " border-success-accent! bg-success-soft! text-success-text!";
+            if (isTarget || isShiftActive) {
+              keyClass += " bg-learning-accent! border-learning-lip! text-learning-foreground! shadow-[0_4px_0_var(--tf-color-learning-lip)]!";
+            } else if (isMastered) {
+              keyClass += " border-success-accent! bg-success-soft! text-success-text!";
+            }
 
             return (
               <div
@@ -178,6 +186,8 @@ export function KeyboardGuide({ nextChar = '', masteredKeys = new Set() }) {
           })}
         </div>
       ))}
+        {overlay}
+      </div>
     </div>
   );
 }

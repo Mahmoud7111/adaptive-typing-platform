@@ -68,19 +68,24 @@ test('reset starts a fresh event sequence and clock origin', () => {
   });
 });
 
-test('unimplemented session modes are rejected before any API request', async () => {
+test('invalid session start requests are rejected before any API request', async () => {
   let fetchCount = 0;
   const fetchImpl = async () => {
     fetchCount += 1;
-    throw new Error('Unsupported modes must not reach the API.');
+    throw new Error('Invalid requests must not reach the API.');
   };
 
-  for (const mode of ['placement', 'lesson', 'review', 'timed', 'certified']) {
+  const invalidBodies = [
+    { mode: 'bogus' },
+    { mode: 'timed', durationSeconds: 90 },
+  ];
+
+  for (const body of invalidBodies) {
     await assert.rejects(
       request('/sessions', {
         method: 'POST',
         csrfToken: 'a'.repeat(64),
-        body: { mode },
+        body,
         fetchImpl,
       }),
       (error) => error.code === 'INVALID_REQUEST',
@@ -88,3 +93,4 @@ test('unimplemented session modes are rejected before any API request', async ()
   }
   assert.equal(fetchCount, 0);
 });
+

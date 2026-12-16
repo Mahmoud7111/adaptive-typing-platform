@@ -3,12 +3,21 @@
  * Handles course drafts, metadata editing, ordered unit authoring,
  * versioning, stale-edit concurrency conflicts, and immutable publications (SYS-58, SYS-62).
  */
+import { z } from 'zod';
 import { request, ApiError } from './client.js';
 import { mockAdminCourses } from '../mocks/courses.js';
 import {
   adminCourseDetailSchema,
+  adminCourseListQuerySchema,
   adminCourseListResponseSchema,
+  createAdminCourseRequestSchema,
+  emptyRequestSchema,
+  publishCourseRequestSchema,
+  updateAdminCourseRequestSchema,
+  validateCourseGraph,
 } from '@typeflow/shared';
+
+const looseObjectSchema = z.record(z.string(), z.unknown());
 
 // In-memory working state for development fixtures to allow full interactive testing
 let localAdminCourses = JSON.parse(JSON.stringify(mockAdminCourses));
@@ -41,10 +50,31 @@ export function resetAdminCourseFixtureState() {
  */
 export async function fetchAdminCourses(filters = {}, signal) {
   try {
-    const data = await request('/admin/courses', { available: false, signal });
+    if (activeAdminScenario !== 'default') {
+      throw new ApiError('Using reviewer fixture scenario.', {
+        code: 'FEATURE_UNAVAILABLE',
+      });
+    }
+    const query = {};
+    if (filters.status && filters.status !== 'all') query.status = filters.status;
+    if (filters.level && filters.level !== 'all') query.level = filters.level;
+    if (filters.topic && filters.topic !== 'all') query.topic = filters.topic;
+    if (filters.search && filters.search.trim()) query.search = filters.search.trim();
+    const data = await request('/admin/courses', {
+      query: Object.keys(query).length > 0 ? query : undefined,
+      querySchema: adminCourseListQuerySchema,
+      signal,
+    });
     return { courses: data.courses, isFixture: false };
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
+    if (
+      activeAdminScenario === 'default' &&
+      err?.code !== 'NETWORK_ERROR' &&
+      err?.code !== 'FEATURE_UNAVAILABLE'
+    ) {
+      throw err;
+    }
 
     if (activeAdminScenario === 'serverError') {
       throw new ApiError('Failed to load admin courses from server.', {
@@ -125,13 +155,24 @@ export async function fetchAdminCourses(filters = {}, signal) {
  */
 export async function fetchAdminCourseById(courseId, signal) {
   try {
+    if (activeAdminScenario !== 'default') {
+      throw new ApiError('Using reviewer fixture scenario.', {
+        code: 'FEATURE_UNAVAILABLE',
+      });
+    }
     const data = await request(`/admin/courses/${encodeURIComponent(courseId)}`, {
-      available: false,
       signal,
     });
     return { course: data, isFixture: false };
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
+    if (
+      activeAdminScenario === 'default' &&
+      err?.code !== 'NETWORK_ERROR' &&
+      err?.code !== 'FEATURE_UNAVAILABLE'
+    ) {
+      throw err;
+    }
 
     if (activeAdminScenario === 'serverError') {
       throw new ApiError('Failed to load course details from server.', {
@@ -185,14 +226,33 @@ export async function fetchAdminCourseById(courseId, signal) {
  */
 export async function saveAdminCourseDraft(courseData, csrfToken, options = {}) {
   try {
-    const data = await request('/admin/courses', {
-      method: courseData.id ? 'PUT' : 'POST',
+    if (activeAdminScenario !== 'default' || !/^[a-f0-9]{64}$/.test(csrfToken ?? '')) {
+      throw new ApiError('Using reviewer fixture scenario.', {
+        code: 'FEATURE_UNAVAILABLE',
+      });
+    }
+    const isUpdate = Boolean(courseData.id);
+    const endpoint = isUpdate
+      ? `/admin/courses/${encodeURIComponent(courseData.id)}`
+      : '/admin/courses';
+    const data = await request(endpoint, {
+      method: isUpdate ? 'PUT' : 'POST',
       body: courseData,
       csrfToken,
-      available: false,
+      authenticated: true,
+      requestSchema: isUpdate
+        ? updateAdminCourseRequestSchema
+        : createAdminCourseRequestSchema,
     });
     return { course: data, isFixture: false };
-  } catch {
+  } catch (err) {
+    if (
+      activeAdminScenario === 'default' &&
+      err?.code !== 'NETWORK_ERROR' &&
+      err?.code !== 'FEATURE_UNAVAILABLE'
+    ) {
+      throw err;
+    }
     if (activeAdminScenario === 'serverError') {
       throw new ApiError('Server error while saving course draft. Please retry.', {
         status: 500,
@@ -300,13 +360,27 @@ export async function saveAdminCourseDraft(courseData, csrfToken, options = {}) 
  */
 export async function createSuccessorDraft(courseId, csrfToken) {
   try {
+    if (activeAdminScenario !== 'default' || !/^[a-f0-9]{64}$/.test(csrfToken ?? '')) {
+      throw new ApiError('Using reviewer fixture scenario.', {
+        code: 'FEATURE_UNAVAILABLE',
+      });
+    }
     const data = await request(`/admin/courses/${encodeURIComponent(courseId)}/successor`, {
       method: 'POST',
       csrfToken,
-      available: false,
+      authenticated: true,
+      requestSchema: emptyRequestSchema,
+      body: {},
     });
     return { course: data, isFixture: false };
-  } catch {
+  } catch (err) {
+    if (
+      activeAdminScenario === 'default' &&
+      err?.code !== 'NETWORK_ERROR' &&
+      err?.code !== 'FEATURE_UNAVAILABLE'
+    ) {
+      throw err;
+    }
     if (activeAdminScenario === 'serverError') {
       throw new ApiError('Failed to create successor draft on server.', {
         status: 500,
@@ -358,13 +432,27 @@ export async function createSuccessorDraft(courseId, csrfToken) {
  */
 export async function archiveCourse(courseId, csrfToken) {
   try {
+    if (activeAdminScenario !== 'default' || !/^[a-f0-9]{64}$/.test(csrfToken ?? '')) {
+      throw new ApiError('Using reviewer fixture scenario.', {
+        code: 'FEATURE_UNAVAILABLE',
+      });
+    }
     const data = await request(`/admin/courses/${encodeURIComponent(courseId)}/archive`, {
       method: 'POST',
       csrfToken,
-      available: false,
+      authenticated: true,
+      requestSchema: emptyRequestSchema,
+      body: {},
     });
     return { course: data, isFixture: false };
-  } catch {
+  } catch (err) {
+    if (
+      activeAdminScenario === 'default' &&
+      err?.code !== 'NETWORK_ERROR' &&
+      err?.code !== 'FEATURE_UNAVAILABLE'
+    ) {
+      throw err;
+    }
     const found = localAdminCourses.find((c) => c.id === courseId || c.slug === courseId);
     if (!found) {
       throw new ApiError('Course not found to archive.', {
@@ -376,5 +464,147 @@ export async function archiveCourse(courseId, csrfToken) {
     found.status = 'archived';
     found.updatedAt = new Date().toISOString();
     return { course: found, isFixture: true };
+  }
+}
+
+/**
+ * Validate a course draft's prerequisite DAG, reachability, and fallback feasibility (SYS-58, SYS-63).
+ *
+ * @param {string} courseId
+ * @param {object} [courseOverride] Optional unsaved draft state to validate live before saving
+ * @returns {Promise<{ valid: boolean, issues: Array<object>, isFixture: boolean }>}
+ */
+export async function validateAdminCourse(courseId, courseOverride = null, csrfToken = null) {
+  try {
+    if (activeAdminScenario !== 'default' || !csrfToken) {
+      throw new ApiError('Using reviewer fixture scenario.', {
+        code: 'FEATURE_UNAVAILABLE',
+      });
+    }
+    const data = await request(`/admin/courses/${encodeURIComponent(courseId)}/validate`, {
+      method: 'POST',
+      csrfToken,
+      authenticated: true,
+      requestSchema: looseObjectSchema,
+      body: courseOverride || {},
+    });
+    return { ...data, isFixture: false };
+  } catch (err) {
+    if (
+      activeAdminScenario === 'default' &&
+      csrfToken &&
+      err?.code !== 'NETWORK_ERROR' &&
+      err?.code !== 'FEATURE_UNAVAILABLE'
+    ) {
+      throw err;
+    }
+    const target =
+      courseOverride ||
+      localAdminCourses.find((c) => c.id === courseId || c.slug === courseId);
+    if (!target) {
+      throw new ApiError('Course not found for validation.', {
+        status: 404,
+        code: 'NOT_FOUND',
+      });
+    }
+
+    const result = validateCourseGraph(target);
+    return { ...result, isFixture: true };
+  }
+}
+
+/**
+ * Publish a validated course draft, creating an immutable version (SYS-62).
+ * Enforces graph validation and optimistic concurrency revision checks.
+ *
+ * @param {string} courseId
+ * @param {object} payload
+ * @param {string} [payload.versionLabel]
+ * @param {number} [payload.revision]
+ * @param {string} [csrfToken]
+ * @returns {Promise<{ course: object, isFixture: boolean }>}
+ */
+export async function publishAdminCourse(courseId, payload = {}, csrfToken) {
+  try {
+    if (activeAdminScenario !== 'default' || !/^[a-f0-9]{64}$/.test(csrfToken ?? '')) {
+      throw new ApiError('Using reviewer fixture scenario.', {
+        code: 'FEATURE_UNAVAILABLE',
+      });
+    }
+    const data = await request(`/admin/courses/${encodeURIComponent(courseId)}/publish`, {
+      method: 'POST',
+      csrfToken,
+      authenticated: true,
+      requestSchema: publishCourseRequestSchema,
+      body: payload,
+    });
+    return { course: data, isFixture: false };
+  } catch (err) {
+    if (
+      activeAdminScenario === 'default' &&
+      err?.code !== 'NETWORK_ERROR' &&
+      err?.code !== 'FEATURE_UNAVAILABLE'
+    ) {
+      throw err;
+    }
+    if (activeAdminScenario === 'serverError') {
+      throw new ApiError('Failed to publish course on server.', {
+        status: 500,
+        code: 'SERVER_ERROR',
+      });
+    }
+
+    if (activeAdminScenario === 'conflict') {
+      throw new ApiError(
+        'Stale-edit/publication conflict: another administrator modified or published this course version.',
+        {
+          status: 409,
+          code: 'STALE_EDIT_CONFLICT',
+        }
+      );
+    }
+
+    const index = localAdminCourses.findIndex(
+      (c) => c.id === courseId || c.slug === courseId
+    );
+    if (index === -1) {
+      throw new ApiError('Course draft not found to publish.', {
+        status: 404,
+        code: 'NOT_FOUND',
+      });
+    }
+
+    const draft = localAdminCourses[index];
+    if (draft.status === 'published') {
+      throw new ApiError('Course version is already published and immutable.', {
+        status: 409,
+        code: 'ALREADY_PUBLISHED',
+      });
+    }
+
+    const validation = validateCourseGraph(draft);
+    if (!validation.valid) {
+      throw new ApiError('Course draft failed validation checks before publication.', {
+        status: 422,
+        code: 'VALIDATION_FAILED',
+        details: { issues: validation.issues },
+      });
+    }
+
+    const publishedVersionLabel =
+      payload.versionLabel ||
+      (draft.versionLabel ? draft.versionLabel.replace(/-draft$/i, '') : 'v1.0.0');
+
+    const publishedCourse = {
+      ...draft,
+      status: 'published',
+      versionLabel: publishedVersionLabel,
+      revision: (draft.revision || 1) + 1,
+      publishedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    localAdminCourses[index] = publishedCourse;
+    return { course: publishedCourse, isFixture: true };
   }
 }

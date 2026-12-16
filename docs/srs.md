@@ -30,15 +30,14 @@ The objectives are to:
 - Use an accuracy gate before increasing difficulty.
 - Generate varied practice through a validated LLM service with a dependable local fallback.
 - Track progress and encourage regular practice through XP, levels, goals, streaks and badges.
-- Offer unproctored performance certificates with public verification.
 - Provide a forum and administration tools.
 - Evaluate the adaptive rules honestly using simulations and a small volunteer pilot where feasible.
 
 ### 2.2 Scope
 
-**In scope:** email/password accounts, verification and reset; placement; key-group lessons; adaptive practice; spaced review; timed and certified tests; progress and gamification; certificate PDFs and public verification; forum moderation; content, user and settings administration; Light/Dark appearance; English/Arabic interface switching; desktop and mobile layouts for non-typing pages.
+**In scope:** email/password accounts, verification and reset; placement; key-group lessons; adaptive practice; spaced review; timed tests; progress and gamification; forum moderation; content, user and settings administration; Light/Dark appearance; English/Arabic interface switching; desktop and mobile layouts for non-typing pages.
 
-**Out of scope:** mobile typing, touch keyboards, layouts other than QWERTY, typing/curriculum languages other than English, automatic translation of authored/user content or certificate PDFs, interface languages beyond English/Arabic, instructor accounts, classes, multiplayer, payments, native apps, Google sign-in, leaderboards, CSV export and AI coaching notes. Optional additions require a scope decision; they are not hidden requirements.
+**Out of scope:** mobile typing, touch keyboards, layouts other than QWERTY, typing/curriculum languages other than English, automatic translation of authored/user content, interface languages beyond English/Arabic, instructor accounts, classes, multiplayer, payments, native apps, Google sign-in, leaderboards, CSV export and AI coaching notes. Optional additions require a scope decision; they are not hidden requirements.
 
 Student and Admin are the only account roles. Guest describes an unauthenticated visitor, not a stored role. Non-typing pages should remain usable on narrow screens; the typing experience targets desktop screens at least 1024 CSS pixels wide.
 
@@ -46,7 +45,7 @@ Arabic localisation applies to interface controls and system-authored explanatio
 
 ### 2.3 System overview
 
-The React browser application captures exercise input and displays provisional metrics. The Express server replays the input against the assigned text, computes official metrics, updates learning state and persists the result in PostgreSQL. A pure adaptive engine selects the next exercise specification. A generation service supplies validated cached, LLM or fallback text. Email and PDF services support accounts and certificates.
+The React browser application captures exercise input and displays provisional metrics. The Express server replays the input against the assigned text, computes official metrics, updates learning state and persists the result in PostgreSQL. A pure adaptive engine selects the next exercise specification. A generation service supplies validated cached, LLM or fallback text. An email service supports accounts.
 
 ```mermaid
 flowchart LR
@@ -57,7 +56,6 @@ flowchart LR
     API --> Gen[Text generation service]
     Gen --> LLM[External LLM API]
     API --> Mail[Email service]
-    API --> PDF[Certificate renderer]
 ```
 
 Figure 1. System overview. External service calls do not run inside the result-saving database transaction.
@@ -84,7 +82,6 @@ Detailed claims about competitors' current capabilities must be checked before t
 | Accuracy gate | Minimum raw accuracy required to increase difficulty |
 | Letter pair | Two adjacent expected letters assessed from eligible consecutive typing events |
 | Generation spec | Validated settings describing allowed characters, focus, difficulty and length |
-| Certified test | An unproctored TypeFlow performance test using server-assigned text |
 
 These formulas are project conventions. The result screen must label gross WPM, net WPM, raw accuracy and final accuracy separately.
 
@@ -92,9 +89,9 @@ These formulas are project conventions. The result screen must label gross WPM, 
 
 | User class | Privileges |
 | --- | --- |
-| Guest | Explore public pages and courses; try guest typing, view the attempt result and replay; register, verify email, log in, reset password and verify a certificate |
-| Student | Practise, take tests, view own progress, earn rewards/certificates, use the forum and manage own account |
-| Admin | Manage users, content, settings, moderation, certificates and platform statistics |
+| Guest | Explore public pages and courses; try guest typing, view the attempt result and replay; register, verify email, log in and reset password |
+| Student | Practise, take tests, view own progress, earn rewards, use the forum and manage own account |
+| Admin | Manage users, content, settings, moderation and platform statistics |
 
 The external systems are the LLM API and email service. An Admin account does not automatically imply ownership of a student's private session data; administrative access is explicitly authorised and audited.
 
@@ -105,9 +102,9 @@ The external systems are the LLM API and email service. An Admin account does no
 3. Students can take or skip placement, follow the keyboard path, practise weak keys and review previously mastered keys.
 4. Practice remains available when the LLM fails or cannot satisfy a generation request.
 5. Students can view progress, session history, explanations, XP, levels, daily goals, streaks and badges.
-6. Students can take timed tests and qualifying certified tests, download certificates and share verification codes.
+6. Students can take timed tests.
 7. Students can create forum threads, reply, accept answers on their own threads and report posts.
-8. Admins can manage users, content, thresholds, forum moderation and certificate status, and view platform health and usage.
+8. Admins can manage users, content, thresholds and forum moderation, and view platform health and usage.
 9. Visitors and signed-in users can select Light, Dark or System appearance and English or Arabic interface language independently of English typing content and timezone.
 10. Non-typing pages remain usable on desktop and mobile phones in both themes/languages; preferences persist without changing scoring or active assignments.
 
@@ -170,7 +167,7 @@ Original SYS-1 through SYS-45 identifiers are retained so existing references re
 | --- | --- |
 | SYS-30 | Replay the log against the stored assigned text and recompute metrics. Ignore client scores and client claims about expected characters or correctness. |
 | SYS-31 | Reject malformed, out-of-order, unauthorised, expired or conflicting submissions and logs violating configured integrity rules. Ordinary wrong characters are scored, not rejected as text mismatches. |
-| SYS-32 | Atomically save the official result, raw log, applicable statistics, adaptive event, rewards and certificate record. |
+| SYS-32 | Atomically save the official result, raw log, applicable statistics, adaptive event and rewards. |
 
 ### 7.6 Progress and rewards
 
@@ -180,13 +177,11 @@ Original SYS-1 through SYS-45 identifiers are retained so existing references re
 | SYS-34 | Award accuracy-scaled XP and maintain levels, daily goals and streaks using a validated student timezone. Reward formulas and minimum qualifying activity must be versioned configuration. |
 | SYS-35 | Award each badge once and return reward events with the official result. Retries must not duplicate rewards. |
 
-### 7.7 Tests and certificates
+### 7.7 Tests
 
 | ID | Requirement |
 | --- | --- |
 | SYS-36 | Offer timed tests of 1, 3 and 5 minutes with enough assigned text to sustain the test. |
-| SYS-37 | Use server-assigned certified-test text and issue a certificate only for a valid completed test meeting configured net WPM and raw accuracy requirements. |
-| SYS-38 | Give each certificate a unique unguessable verification code, downloadable PDF and public verification page with valid/revoked status. Label it an unproctored TypeFlow performance certificate. |
 
 ### 7.8 Forum
 
@@ -233,11 +228,11 @@ Original SYS-1 through SYS-45 identifiers are retained so existing references re
 | SYS-57 | Provide a searchable published course library with objectives/prerequisites/path previews, owned enrollments and resumable per-course progress; hide drafts from students. |
 | SYS-58 | Represent course versions as ordered units and lessons with validated prerequisites, skill objectives, permitted activity/content bounds and completion rules. |
 | SYS-59 | Use the shared adaptive engine and session lifecycle to personalize exercises/reviews within course constraints; keep placement exemptions, exercise results, lesson completion and mastery distinct. |
-| SYS-60 | Offer optional placement on first learning entry; reuse compatible evidence on later enrollments and offer targeted checks for gaps. Do not repeat placement on each visit or award mastery, XP, certificates or course completion from placement alone. |
+| SYS-60 | Offer optional placement on first learning entry; reuse compatible evidence on later enrollments and offer targeted checks for gaps. Do not repeat placement on each visit or award mastery, XP or course completion from placement alone. |
 | SYS-61 | Preserve one compatible per-user skill/review profile and separate version-owned enrollment progress. Transfer evidence without falsely completing unrelated objectives, expanding an assignment's alphabet or duplicating session rewards. |
 | SYS-62 | Allow authorized admins to draft, edit, preview, validate, publish successor versions and archive courses with audit records. Published versions are immutable; preserve existing enrollments/history and require explicit policy for migration. |
 | SYS-63 | Apply course constraints to the existing validated cache/LLM/fallback pipeline; LLM output cannot decide progression. Capture course version/lesson context and effective constraints with course sessions. |
-| SYS-64 | Atomically persist applicable course progress with official results, shared evidence and rewards; preserve identical-retry and concurrency guarantees. Course completion requires approved objectives/checkpoints and remains distinct from performance certification. |
+| SYS-64 | Atomically persist applicable course progress with official results, shared evidence and rewards; preserve identical-retry and concurrency guarantees. Course completion requires approved objectives/checkpoints. |
 
 ## 8. Typing, scoring and mode contract
 
@@ -256,23 +251,22 @@ Let `I` be all printable inserts, `C` correct inserts at the time of insertion, 
 - Raw accuracy = `100 × C / I`.
 - Final accuracy = `100 × F / B`.
 
-Backspace and modifier keys do not add characters to `I` or `B`. Spaces do. Corrected errors remain in `I`. Retyping produces new attempts. A zero denominator produces “not available”, not a perfect score. Sessions with no meaningful positive duration or no printable attempts cannot earn rewards or certificates. Threshold comparisons use unrounded values; display rounding is separate.
+Backspace and modifier keys do not add characters to `I` or `B`. Spaces do. Corrected errors remain in `I`. Retyping produces new attempts. A zero denominator produces “not available”, not a perfect score. Sessions with no meaningful positive duration or no printable attempts cannot earn rewards. Threshold comparisons use unrounded values; display rounding is separate.
 
 For a completed practice passage, duration runs from first insert to the final completing insert, excluding valid pause spans. For a timed test, duration is the entire selected time limit from first insert, including idle time. The unattempted suffix of a timed passage is not counted as incorrect. Events after the deadline do not contribute. A partial or abandoned untimed session has no official learning result.
 
 ### 8.3 Session mode rules
 
-| Mode | Pause/focus loss | Restart | Learning updates | Rewards/certificate |
+| Mode | Pause/focus loss | Restart | Learning updates | Rewards |
 | --- | --- | --- | --- | --- |
-| Placement | No pause; focus loss continues time | Abandon and create a new attempt | Establish provisional baseline and starting groups | No XP or certificate |
+| Placement | No pause; focus loss continues time | Abandon and create a new attempt | Establish provisional baseline and starting groups | No XP |
 | Lesson/adaptive practice | Pause allowed; focus loss pauses | Abandon and create a new attempt | Update stats, difficulty and mastery | Qualifying XP, goals, streaks and badges |
 | Spaced review | Pause allowed; focus loss pauses | Abandon and create a new attempt | Update stats and review/mastery state | Qualifying XP, goals, streaks and badges |
 | Timed test | No pause; focus loss continues time | Abandon and create a new attempt | Save test history; no curriculum/mastery updates | Qualifying XP, goals, streaks and badges |
-| Certified test | No pause; focus loss continues time and is recorded | Abandon and create a new attempt | Save test history; no curriculum/mastery updates | Same qualifying rewards; certificate if eligible |
 
-Abandoned attempts cannot award rewards. Hiding the timer in reduced-pressure mode does not change scoring time. Certified tests use a pre-start countdown after the text is ready; scored timing still begins at the first insert. Server-side expiry and elapsed-time checks supplement client timing but do not prove honest input.
+Abandoned attempts cannot award rewards. Hiding the timer in reduced-pressure mode does not change scoring time. Server-side expiry and elapsed-time checks supplement client timing but do not prove honest input.
 
-Timed assignments must contain enough text for the configured maximum accepted speed and duration, plus a margin. If an assignment is exhausted prematurely, flag a content failure and offer a fresh attempt; do not treat a shorter run as a full-length certified result.
+Timed assignments must contain enough text for the configured maximum accepted speed and duration, plus a margin. If an assignment is exhausted prematurely, flag a content failure and offer a fresh attempt; do not treat a shorter run as a full-length timed result.
 
 ## 9. Adaptive engine and content rules
 
@@ -304,7 +298,7 @@ Difficulty is separate from unlocking. Levels are: (1) key drills/short words; (
 
 Below 90% raw accuracy, move down one level. From 90% to below the gate, hold. At/above the gate and at/above the effective target net WPM, move up one feasible level. Otherwise hold. Bound changes to the available levels. Record when a content feasibility limit prevents an increase.
 
-The effective target WPM is captured when a session starts. Changing a profile target applies to later sessions and does not revoke prior mastery or certificates. Later reviews use their own captured target. The team's initial default target and permitted target range are **TBD** before engine implementation.
+The effective target WPM is captured when a session starts. Changing a profile target applies to later sessions and does not revoke prior mastery. Later reviews use their own captured target. The team's initial default target and permitted target range are **TBD** before engine implementation.
 
 Placement uses a broad text to estimate initial ability, not to award mastery from a few letters. A group can be skipped when each prerequisite letter has at least 3 attempts, no observed errors and at least 2 eligible latency samples within 1.2 × target. Unlock groups only in prerequisite order. Mark skipped groups in progress until ordinary mastery evidence is met. These provisional placement rules must be tested with simulated novices and experienced typists.
 
@@ -318,13 +312,11 @@ The generator first checks whether the requested alphabet, length and focus cove
 
 Fallback order: compatible curated words, then constrained key/pair drills. Theme and natural-prose preference may relax. Locked-character restrictions, blocked-content rules and the selected feasible coverage/length constraints may not silently relax. If the requested focus set is impossible, rebuild the spec with fewer focus items before generation and record why. Content validation must guarantee an initial usable drill for each active group.
 
-### 9.5 Integrity and certificates
+### 9.5 Integrity
 
-Server replay, limits and plausibility checks deter straightforward score tampering; plausible fabricated logs remain possible. A certificate records a claimed account performance in an unproctored test, not verified identity, employability or independently observed human input.
+Server replay, limits and plausibility checks deter straightforward score tampering; plausible fabricated logs remain possible.
 
 The earlier proposed 250 WPM maximum and intervals under 15 ms are calibration candidates, not universal human limits. Final rejection rules, timing tolerances and flagging thresholds are **TBD** and must avoid treating one short interval as proof of cheating.
-
-The proposed certified-test starting policy is 3 minutes, at least 30 net WPM and 95% raw accuracy. Duration, thresholds, cooldown/attempt limits and displayed certificate name are **TBD** for team approval before certificate implementation.
 
 <a id="course-proposal"></a>
 ### 9.6 Course library and adaptive paths — approved model
@@ -339,13 +331,13 @@ The owner approved multiple courses, each with its own learning path, and admin 
 
 **Guest entry.** Landing and account pages offer Continue as a guest. Allow public course exploration, desktop practice, attempt-level speed/accuracy, replay and return to browsing before registration. Mobile visitors can browse and receive device guidance. Guest status is unauthenticated. Saved account history, enrollment, mastery, rewards and official results belong to the authenticated learner. The guest result offers account creation for future history. Guest progress transfer has no approved contract.
 
-**Placement recommendation.** Present a provisional starting level, recommended course and eligible first lesson with a readable reason. Lead with placement on first verified entry and keep Skip to the home row available. The adaptive walkthrough uses repeated D-for-F substitutions as an example of prior evidence informing a drill. Offer one optional broad placement at the student's first learning entry, not on every website visit/login. Skipping starts at the selected course's beginner entry without fabricated evidence. On joining another course, reuse compatible evidence and show a suggested starting point; offer a targeted entry check only for missing/insufficient evidence. Students can decline and start at an available beginner entry; advanced courses with unmet safety/skill prerequisites remain locked and direct them to suitable beginner work. Reassessment is optional and rate-limited under a policy still to agree. Placement exemptions are distinct from mastery and completed learning, award no XP/certificate, preserve prerequisite order and use section 9.2 evidence rules. Reassessment does not erase earned progress or replace established learning evidence with sparse test samples. Stale/contradictory evidence can trigger a recommended check; its freshness policy is TBD.
+**Placement recommendation.** Present a provisional starting level, recommended course and eligible first lesson with a readable reason. Lead with placement on first verified entry and keep Skip to the home row available. The adaptive walkthrough uses repeated D-for-F substitutions as an example of prior evidence informing a drill. Offer one optional broad placement at the student's first learning entry, not on every website visit/login. Skipping starts at the selected course's beginner entry without fabricated evidence. On joining another course, reuse compatible evidence and show a suggested starting point; offer a targeted entry check only for missing/insufficient evidence. Students can decline and start at an available beginner entry; advanced courses with unmet safety/skill prerequisites remain locked and direct them to suitable beginner work. Reassessment is optional and rate-limited under a policy still to agree. Placement exemptions are distinct from mastery and completed learning, award no XP, preserve prerequisite order and use section 9.2 evidence rules. Reassessment does not erase earned progress or replace established learning evidence with sparse test samples. Stale/contradictory evidence can trigger a recommended check; its freshness policy is TBD.
 
 **LLM and fallback.** Build the generation spec from the course-version lesson constraints plus the student's eligible skill state and captured settings. Reuse the existing validated cache/LLM/fallback pipeline, bounded retries and feasibility rules. Cache compatibility includes effective constraints and content/validation versions; never reuse text solely because two lessons have the same title. LLM output supplies practice text, not curriculum structure, prerequisite policy or official results. Curated introductory text and constrained drills remain valid when a narrow alphabet cannot support themed prose. Unavailable LLM service must not block an otherwise feasible course.
 
 **Admin lifecycle.** Admins create drafts, edit metadata/units/lessons/prerequisites/content references, preview sample learner paths, validate and publish versions, and archive courses. Publication checks references, cycles, achievable completion, allowed characters, focus coverage and a usable fallback for every learning node; an LLM outage alone is not a publication failure. Drafts are hidden from students. Editing a published course creates a draft successor; active enrollments remain on their captured version unless an explicit reviewed migration is chosen. Archiving prevents new enrollments and preserves existing learners' access/history by default. Never hard-delete a referenced version or silently rewrite in-flight assignments/results. Changes use existing Admin permissions, CSRF protection and audit records. LLM-assisted authoring is optional future work; admin review remains mandatory.
 
-**Completion and existing features.** Recommend completion only when required objectives/checkpoints are satisfied through completed work or explicitly permitted exemptions, with at least the course's required final learning/checkpoint evidence. Placement alone cannot complete a course. Exact completion/checkpoint policy is an approval gate. A course-completion label is distinct from the existing unproctored performance certificate; enrollment or completion does not issue a certificate automatically. XP/streaks/badges still apply once to qualifying sessions, not again for every course that references the same evidence. Timed/certified tests remain assessment modes, not a shortcut for curriculum mastery. English/Arabic UI, English/LTR exercises, appearance and mobile non-typing behavior remain unchanged.
+**Completion and existing features.** Recommend completion only when required objectives/checkpoints are satisfied through completed work or explicitly permitted exemptions, with at least the course's required final learning/checkpoint evidence. Placement alone cannot complete a course. Exact completion/checkpoint policy is an approval gate. XP/streaks/badges still apply once to qualifying sessions, not again for every course that references the same evidence. Timed tests remain assessment modes, not a shortcut for curriculum mastery. English/Arabic UI, English/LTR exercises, appearance and mobile non-typing behavior remain unchanged.
 
 **Scope and implementation gates.** Suggested first rollout: one complete foundational course, then a fluency or themed course to demonstrate transferable skills and independent progress. Additional courses do not imply new layouts, typing languages, video/game authoring, payments, instructor accounts or a general LMS. The overall placement, transfer/exemption, objective-based completion and version/archival policies are approved. Agree concrete course objectives/checkpoints, numerical freshness/reattempt policies, exact API/data contracts and any future enrollment-migration mapping before implementing them. Current authorization covers folders, comment-only placeholders and docs; no runtime code, migrations or Figma edits.
 
@@ -377,9 +369,9 @@ Use JavaScript ES modules, JSX for React components, pure scoring/adaptive funct
 
 Keep raw exercise logs for 30 days by default, then delete them through a verifiable retention job. Retain derived session metrics and learning statistics while the account exists. Keep a submission payload hash with the result so identical retries remain recognisable after log expiry. Operational append-only records remain subject to retention and deletion rules.
 
-Account deletion revokes authentication and removes profile data, tokens, logs, learning history and reward records. Delete authored forum text and retain only an anonymous structural placeholder where required for replies. Remove certificate identity and PDF availability; a retained unguessable code may report only “revoked/unavailable”, without personal data. Audit records retain only necessary non-content action metadata and pseudonymise the deleted user. Remove personal data from caches and generated artifacts too.
+Account deletion revokes authentication and removes profile data, tokens, logs, learning history and reward records. Delete authored forum text and retain only an anonymous structural placeholder where required for replies. Audit records retain only necessary non-content action metadata and pseudonymise the deleted user. Remove personal data from caches and generated artifacts too.
 
-Public certificate verification exposes only the consented certificate display name, issue date, test duration, metrics, status and verification code; never email or keystroke data. Explain these fields before issuing a certificate. Backup expiry, non-raw operational retention and audit retention durations are **TBD** before production use.
+Backup expiry, non-raw operational retention and audit retention durations are **TBD** before production use.
 
 Timezone changes affect future activity-day assignment, not previously awarded days. Record timezone and local date with qualifying activity. Define XP, level thresholds, daily-goal units, minimum session activity and timezone-change handling in versioned reward configuration before gamification implementation.
 
@@ -387,7 +379,7 @@ Timezone changes affect future activity-day assignment, not previously awarded d
 
 Default appearance is System, resolved to Light/Dark from the device with Light fallback. Default interface is English; users explicitly choose Arabic. Visitors retain only allowlisted appearance/locale choices locally. At sign-in, confirmed account preferences take precedence; absent account values use the defaults. Guest choices are not silently written to an account. Account updates are owner-only, survive later sign-ins/devices and merge only submitted fields. Pending or failed saves must not be presented as persisted; on failure restore the last confirmed value and offer Retry. On logout, remove the account-scoped preference cache and resolve the visitor's own choice/default so shared devices do not inherit another account's settings.
 
-Appearance/locale are presentation preferences, separate from versioned learning settings, content themes and the student's timezone. Changing them must not remount/reset the recorder, alter assignments/events, unlock characters, recompute old results, move streak days or change certificate issuance. Opening controls still obeys the mode's ordinary focus-loss rules. UI dates may be locale-formatted using the existing saved timezone; exercise/test numbers, durations and verification codes use Western digits with explicit units. Certificate/PDF and user-authored content remain in their existing language; surrounding UI/disclaimers can be localised.
+Appearance/locale are presentation preferences, separate from versioned learning settings, content themes and the student's timezone. Changing them must not remount/reset the recorder, alter assignments/events, unlock characters, recompute old results or move streak days. Opening controls still obeys the mode's ordinary focus-loss rules. UI dates may be locale-formatted using the existing saved timezone; exercise/test numbers and durations use Western digits with explicit units. User-authored content remains in its existing language; surrounding UI can be localised.
 
 Use reviewed translation dictionaries with stable message/error/reason codes and parameters rather than translating LLM exercise text. Missing interface messages fall back to English without hiding essential information; translation completeness must be checked before release. Language/direction markup distinguishes the Arabic shell from English typing regions. Locale dictionaries are presentation assets and do not belong in generation specifications. Account deletion removes persisted preferences with the profile.
 
@@ -399,7 +391,7 @@ Use reviewed translation dictionaries with stable message/error/reason codes and
 | Forms/contracts | React Hook Form, Zod; shared runtime schemas, JSON contracts and metric functions |
 | Back end | Node.js, Express, JavaScript, cookie JWT authentication, bcrypt |
 | Database | PostgreSQL with Prisma; parameterised SQL where appropriate |
-| Integrations | Server-only OpenAI-compatible LLM API, SMTP, PDF renderer |
+| Integrations | Server-only OpenAI-compatible LLM API, SMTP |
 | Development | npm workspaces, Docker for PostgreSQL and Mailpit, GitHub Actions, Vitest |
 
 The planning assumption is five students and 6–8 weeks; confirm the actual deadline and assessment deliverables. Provider/model, hosting and dependency versions are **TBD** and must be verified when selected. Redis, distributed queues and microservices are not required by this design.
@@ -413,17 +405,16 @@ flowchart LR
     Guest --> Accounts[Register / verify / login / reset]
     Guest --> Browse[Browse public courses]
     Browse --> Try[Desktop guest practice and result]
-    Guest --> Verify[Verify certificate]
     Student --> Placement[Placement and keyboard path]
     Student --> Learn[Lessons / adaptive practice / review]
-    Student --> Tests[Timed and certified tests]
+    Student --> Tests[Timed tests]
     Student --> Progress[Progress and rewards]
     Student --> Forum[Forum and profile]
     Learn --> Score[Score session]
     Tests --> Score
     Placement --> Score
     Admin --> Manage[Users / content / settings]
-    Admin --> Moderate[Moderation / certificates / audit]
+    Admin --> Moderate[Moderation / audit]
     Admin --> Analytics[Platform analytics]
 ```
 
@@ -434,7 +425,6 @@ classDiagram
     User "1" --> "0..*" TypingSession
     User "1" --> "0..*" KeyStat
     User "1" --> "0..*" PairStat
-    User "1" --> "0..*" Certificate
     TypingSession "0..*" --> "1" PracticeText
     TypingSession "1" --> "0..1" KeystrokeLog
     TypingSession "1" --> "0..1" AdaptiveEvent
@@ -452,12 +442,11 @@ Figure 3. Core conceptual relationships, not a complete database schema. A sessi
 | Placement and keyboard map | Initial estimate, skip option, groups, mastery and due reviews |
 | Typing and review | Passage, accessible feedback, keyboard guide and allowed controls |
 | Result | Four labelled metrics, key feedback, rewards and next recommendation |
-| Timed/certified tests | Rules, duration choice where allowed, attempt, results |
+| Timed tests | Rules, duration choice, attempt, results |
 | Progress and achievements | Comparable trends, heat map, history, badges and levels |
-| Certificates and public verification | List, PDF, status and public verification |
 | Forum | Threads, replies, accepted answer, reports |
 | Profile/settings | Name, timezone, target, daily goal, accessibility, Appearance & language, deletion |
-| Admin | Analytics, users, content, settings, moderation, certificates and audit |
+| Admin | Analytics, users, content, settings, moderation and audit |
 
 This is a page inventory, not a prototype. Use [DESIGN.md](../DESIGN.md) for the ten existing Figma reference screens and required responsive, theme and locale coverage. Prototype links illustrate navigation; implementation and accessibility require browser verification.
 
@@ -476,7 +465,7 @@ This is a page inventory, not a prototype. Use [DESIGN.md](../DESIGN.md) for the
 | UC-05 | View keyboard map and recommendation | Student |
 | UC-06 | Practise weaknesses / review keys | Student |
 | UC-07 | Complete typing session | Student |
-| UC-08 | Take timed/certified test | Student |
+| UC-08 | Take timed test | Student |
 | UC-09 | View progress and rewards | Student |
 | UC-10 | Use forum | Student |
 | UC-11 | Manage users | Admin |
@@ -484,7 +473,6 @@ This is a page inventory, not a prototype. Use [DESIGN.md](../DESIGN.md) for the
 | UC-13 | View analytics and moderate | Admin |
 | UC-14 | Generate practice text | Internal service, external LLM |
 | UC-15 | Manage profile/delete account | Student |
-| UC-16 | Download or verify certificate | Student, Guest |
 
 ### UC-07: Complete a typing session
 
@@ -499,7 +487,7 @@ Precondition: a feasible spec. Check compatible validated cache, otherwise call 
 | Function | Inputs | Output/postcondition |
 | --- | --- | --- |
 | Login | Email, password | Verified active account receives a revocable cookie session and role; failures give a safe error |
-| Submit | Session ID, ordered events, finish time | Official result saved once with applicable learning/reward/certificate records |
+| Submit | Session ID, ordered events, finish time | Official result saved once with applicable learning/reward records |
 | Change settings | Validated settings, expected current version | New immutable version and audit entry; current sessions unchanged |
 
 | Submit condition | Action |
@@ -526,9 +514,9 @@ Simulation shows behaviour under stated assumptions, not proof that humans learn
 
 ## 16. Open decisions and release gates
 
-Before engine work: confirm the course's trained-model requirement, target WPM defaults/range and curriculum groups. Before integration: agree exact API schemas, configuration validation, reward rules and integrity tolerances. Before certificate work: approve certificate policy. Before deployment: confirm providers, hosting, retention, reference performance environment and backup procedure. Confirm deadline, project name and required prototypes/diagrams with the team.
+Before engine work: confirm the course's trained-model requirement, target WPM defaults/range and curriculum groups. Before integration: agree exact API schemas, configuration validation, reward rules and integrity tolerances. Before deployment: confirm providers, hosting, retention, reference performance environment and backup procedure. Confirm deadline, project name and required prototypes/diagrams with the team.
 
-Core adaptive behaviour, validated fallback and evaluation take priority. Forum, certificates and basic admin remain required in this baseline; reducing them requires an explicit SRS revision.
+Core adaptive behaviour, validated fallback and evaluation take priority. Forum and basic admin remain required in this baseline; reducing them requires an explicit SRS revision.
 
 ## 17. Future enhancements
 

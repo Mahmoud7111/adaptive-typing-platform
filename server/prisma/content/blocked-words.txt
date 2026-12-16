@@ -1,0 +1,8 @@
+# content-v1 — team-authored starter moderation list.
+# Matching is whole-token and case-folded, so innocent substrings are not blocked.
+ass
+bastard
+bitch
+damn
+fuck
+shit

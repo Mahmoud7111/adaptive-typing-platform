@@ -14,12 +14,35 @@ import { z } from 'zod';
 /** Allowed reporting windows. Each maps to a fixed calendar range on the server. */
 export const analyticsWindowSchema = z.enum(['7d', '30d', '90d']);
 
+/** Allowed sort fields for problem-key reporting (explicit allowlist; never interpolated). */
+export const analyticsProblemKeySortBySchema = z.enum([
+  'errorRate',
+  'errorCount',
+  'attemptCount',
+  'key',
+]);
+
+/** Allowed sort directions for analytics tables. */
+export const analyticsSortOrderSchema = z.enum(['asc', 'desc']);
+
+/** Allowed session modes for optional mode-scoped filtering. */
+export const analyticsModeFilterSchema = z.enum([
+  'placement',
+  'lesson',
+  'practice',
+  'review',
+  'timed',
+]);
+
 /**
- * Draft filter schema for GET /admin/analytics query parameters.
- * Pagination is kept separate so each rate-breakdown page shares one window key.
+ * Filter schema for GET /admin/analytics query parameters.
+ * Pagination and allowlisted sort/filter fields are validated strictly at the boundary.
  */
 export const analyticsFiltersSchema = z.object({
   window: analyticsWindowSchema.default('7d'),
+  mode: analyticsModeFilterSchema.optional(),
+  sortBy: analyticsProblemKeySortBySchema.default('errorRate'),
+  sortOrder: analyticsSortOrderSchema.default('desc'),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });

@@ -53,9 +53,10 @@ The active server is `server/src/server.js`. Preserve the migrated feature servi
 | Profile/preferences, password change and account deletion | Frontend persistence, preference precedence, failure recovery and deletion across future features | FE-14, FE-19, BE-22 |
 | Server-assigned practice; start, submit, abandon, history and owned result | Other modes and owned course/lesson context | FE-05, FE-10, BE-04, BE-14 |
 | Server replay, corrections, pause handling and SRS metrics | Mode-specific timing and key/pair evidence cases | BE-03, BE-04 |
-| Atomic save, identical retries, conflicting-retry rejection and concurrency protection | Apply the same guarantees to course progress, badges and certificates | BE-14, BE-18, BE-20 |
+| Atomic save, identical retries, conflicting-retry rejection and concurrency protection | Apply the same guarantees to course progress and badges | BE-14, BE-18 |
 | Per-key evidence, mastery and prerequisite unlocking | Pair statistics, difficulty progression, placement and reviews | BE-06, BE-07, BE-08 |
-| Constrained local fallback | Complete validation, curated content, cache and LLM integration | BE-05, BE-16 |
+| Student course catalog, detail, enrollment and owned snapshot endpoints | Course authoring, session-linked lesson progress, objective/checkpoint evaluation and reviewed content | BE-11 through BE-15 |
+| Validated constrained fallback and reviewed starter content | Version-aware cache and LLM integration | BE-05, BE-16 |
 | Basic dashboard/progress, XP, levels, goals and streak calculations | Approved final policies, badges, reporting and UI connections | FE-06, FE-11, FE-16, BE-18, BE-22 |
 | Raw-log expiry cleanup at startup and hourly | Durable generation/job coordination, catch-up and safe failure diagnostics | BE-17 |
 | Admin protection, admin check endpoint and last-active-admin safeguard | Actual user/content/settings/analytics/moderation workflows | BE-19, BE-21, BE-22 |
@@ -64,7 +65,7 @@ Supporting tables for a feature do not establish that its API or workflow is imp
 
 ### 1.3 Existing frontend screens should be integrated in place
 
-The teammate's landing/auth, dashboard, learning path/keyboard map, typing, recorder, keyboard guide, results, tests, progress, achievements, certificates, forum, profile and admin views are preserved. Appearance preferences, English/Arabic dictionaries and device guidance also exist.
+The teammate's landing/auth, dashboard, learning path/keyboard map, typing, recorder, keyboard guide, results, tests, progress, achievements, forum, profile and admin views are preserved. Appearance preferences, English/Arabic dictionaries and device guidance also exist.
 
 Much of the application still uses demonstration data. Finishing the frontend means making these adjustments, not rebuilding those screens:
 
@@ -86,18 +87,17 @@ Lint and build success do not establish that these integrations work.
 
 These areas have reserved paths or supporting concepts; comment-only files supply no runtime behavior:
 
-- Course library, enrollment, separate course progress and resumable paths.
+- Student course catalog/detail/enrollment APIs and client hooks are now connected; course session progress and resumable lesson paths still need BE-11/13/14 completion.
 - Admin course authoring, preview, validation, publication, versioning and archival.
-- Exact shared course/enrollment contracts and reviewed Prisma models.
+- Dev 4 review of the implemented course/enrollment contract and version uniqueness choice; lesson-progress schemas remain draft.
 - Placement, targeted entry checks, complete adaptive difficulty, pair statistics and spaced reviews.
-- Full generation validation, curated content, LLM integration and compatible cache.
-- Timed and certified session modes.
-- Certificate eligibility, PDF generation, verification and revocation.
+- LLM integration and compatible generation cache; validated fallback and reviewed starter content are implemented by BE-05.
+- Timed session mode.
 - Forum backend workflows and moderation, badge awards, and complete administration.
-- Frontend transport, routing/providers, guards and remote-data hooks.
-- Simulation, content-validation commands and executable browser-test infrastructure.
+- Course catalog/enrollment client wiring is connected; other frontend transport, routing/providers and guard work remains.
+- Simulation and broader executable browser acceptance infrastructure.
 
-Course model approval does not mean course implementation is finished. One shared skill profile/session engine must support separate course enrollments and progress. Course completion remains distinct from a performance certificate.
+Course model approval does not mean course implementation is finished. One shared skill profile/session engine must support separate course enrollments and progress.
 
 ### 1.5 Verification is partial and dated
 
@@ -106,13 +106,14 @@ Course model approval does not mean course implementation is finished. One share
 | Latest frontend lint and production build passed | Preserve that baseline; rerun after implementation changes |
 | Earlier setup/backend run: 17 tests passed after environment fixes | Historical evidence for that run, not a new result from this plan |
 | Earlier database verification: five integration tests passed | Preserve covered migration behaviors and expand cases for new work |
+| BE-05 local verification: 128 unit tests, 10 guarded PostgreSQL integration tests, content validation, lint and build passed | See [BE-05 evidence](testing.md#be-05-content-schemas-and-dependable-fallback); remote CI remains unverified |
 | Fresh-clone onboarding and latest remote CI pass are not established | Verify them explicitly; local checks cannot establish remote CI status |
 | Browser journeys, courses, deployment and accessibility/performance acceptance are not established | Keep these as planned acceptance work |
 | Last recorded audit: four high-severity Prisma-tooling findings | Review actual locked versions and remediation before release |
 
-The development guide records earlier test snapshots with different counts. Do not add those counts together or present them as one current full-product test run. This documentation task does not rerun the application or database tests.
+The development guide records earlier test snapshots with different counts. Do not add those counts together or present them as one current full-product test run. BE-05 checks are scoped to this task and do not establish full-product acceptance.
 
-**Curriculum issue to resolve:** `server/src/modules/settings/starter.js` currently seeds punctuation including `; , . /`. Reconcile that with the SRS introductory alphabet before adopting the starter curriculum as final. Preserve existing assignments, results and learner history; changing content is a reviewed transition, not permission to reset progress.
+The BE-05 starter groups separate punctuation from the letter groups as recorded in [decision 0013](decisions.md#0013). Seed updates preserve existing learner key evidence and do not rewrite assigned text. Future curriculum changes still require review and a safe transition.
 
 Some status documents describe an earlier phase. This section is the consolidated planning baseline. Preserve `docs/context/current-state.md`, `DESIGN.md` and teammate-owned documentation until their separately coordinated integration.
 
@@ -124,15 +125,15 @@ Some status documents describe an earlier phase. This section is the consolidate
 | Complete remaining frontend | End of Sprint 1 | The remaining screens, interactions and failure states pass; existing APIs connect and missing APIs fail closed |
 | Finish backend learning loop | After frontend acceptance | Real placement/learning/review/tests with correct server scoring and persistence |
 | Finish real course loop | After agreed schema, objectives and shared engine boundaries | Register/login, enroll, start lesson, submit, save official result and course progress, resume |
-| Complete required supporting features | Following core/course integration | Generation, rewards/badges, forum, certificates and full administration |
+| Complete required supporting features | Following core/course integration | Generation, rewards/badges, forum and full administration |
 | Accept and release the product | After full-system verification | Real-service journeys, privacy/security checks, measured performance, evaluation and recovery evidence |
 
 At each sprint end, record two statuses separately:
 
 - **Frontend complete:** screens, forms, navigation, loading/empty/error/retry states, Light/Dark, English/Arabic and required responsive/accessibility behavior pass review. Existing endpoints are used; missing endpoints remain unavailable rather than falling back to mock data.
-- **Backend integration complete:** the same flow passes against real API/database services. Course/forum/certificate/admin workflows cannot claim this until those services exist.
+- **Backend integration complete:** the same flow passes against real API/database services. Course/forum/admin workflows cannot claim this until those services exist.
 
-The first full course demonstration is the report's proposed common goal: **register/login → enroll in one course → start a lesson → submit typing → save the official result and course progress**. Until the course backend is implemented, the earlier real practice loop is the integration baseline. Forum and certificates remain required later phases.
+The first full course demonstration is the report's proposed common goal: **register/login → enroll in one course → start a lesson → submit typing → save the official result and course progress**. Until the course backend is implemented, the earlier real practice loop is the integration baseline. Forum remains a required later phase.
 
 ## 3. Five-developer allocation
 
@@ -144,7 +145,7 @@ Developer numbers are planning labels, not assignments to named teammates. Match
 | Dev 2 | Typing, session hooks, test modes and official results | Replay, evidence, adaptation, placement/review and simulation | Dev 3 |
 | Dev 3 | Transport/contracts, dashboard, progress, rewards and analytics UI | Content/generation, cache/LLM/fallback, rewards and jobs | Dev 2 |
 | Dev 4 | Student courses/path and admin course editor | Course model, enrollments, publication and course/session integration | Dev 1 |
-| Dev 5 | Shared shells, forum, certificates and remaining admin screens | Forum, certificates/PDF, release verification and operations | Dev 4 |
+| Dev 5 | Shared shells, forum and remaining admin screens | Forum, release verification and operations | Dev 4 |
 
 Every developer writes meaningful tests and supplies verification for their own work. Dev 5 coordinates common acceptance; that does not make them responsible for all testing.
 
@@ -182,7 +183,6 @@ In the tasks below, a **contract** is an agreed request/response or function sha
 | `client/src/api/client.js`, `lib/queryKeys.js`, shared DTO exports | Dev 3, reviewed by Dev 1 | One transport; coordinated contracts; export only implemented modules |
 | `client/src/index.css`, shared shells and icons | Dev 5 | Reuse semantic utilities; keep one styling entry point |
 | Existing dictionaries and preference Context | Dev 1 | Feature owners provide message keys and reviewed Arabic wording; preserve existing implementation |
-| `client/src/features/auth/AuthPages.jsx` | Dev 1 | Coordinate public certificate UI with Dev 5 |
 | `server/prisma/schema.prisma`, migrations and server route assembly | Dev 1 plus affected domain owner | Review compatibility and serialize conflicting changes |
 | `server/src/modules/sessions/service.js`, `stats/service.js` | Dev 2 with Dev 4 for course effects | One authoritative lifecycle and transaction for all participating updates |
 
@@ -218,7 +218,7 @@ No additional FE or BE task ID is missing from the sprint plan. Already complete
 | Dev 2 | FE-34 | BE-06, BE-07, BE-13 | Dev 3 |
 | Dev 3 | FE-11, FE-16, FE-21, FE-31 | BE-17, BE-18 | Dev 2 |
 | Dev 4 | FE-22, FE-27, FE-35 | BE-14, BE-15 | Dev 1 |
-| Dev 5 | FE-18, FE-23, FE-33 | BE-20, BE-24 | Dev 4 |
+| Dev 5 | FE-18, FE-23, FE-33 | BE-24 | Dev 4 |
 
 Week-one dependencies:
 
@@ -237,7 +237,7 @@ Week-one dependencies:
 | Dev 2 | FE-30 | BE-03, BE-08, BE-23 | Dev 3 |
 | Dev 3 | None | BE-05, BE-16 | Dev 2 |
 | Dev 4 | FE-17, FE-32 | BE-11, BE-12 | Dev 1 |
-| Dev 5 | FE-13, FE-26, FE-28 | BE-10, BE-19, BE-25 | Dev 4 |
+| Dev 5 | FE-26, FE-28 | BE-10, BE-19, BE-25 | Dev 4 |
 
 This matrix completes the backend catalog across the two sprints. Shared course/transaction tasks may have an implementation owner and a named integration reviewer.
 
@@ -415,13 +415,13 @@ Every feature owner supplies loading, empty, error, retry and permission states;
 
 **Contract/schema note:** existing preference enums/DTO; no new learning settings.
 
-#### FE-24 — Finish public landing/navigation and certificate-verification host
+#### FE-24 — Finish public landing and navigation
 
 - **Owner:** Dev 1
 - **Reviewer:** Dev 5
 - **Estimate:** 3 h
-- **Dependencies:** FE-03, FE-04, FE-13 props agreement.
-- **Requirements:** SYS-38, 53–55.
+- **Dependencies:** FE-03, FE-04.
+- **Requirements:** SYS-53–55.
 
 **Files to work in**
 
@@ -430,18 +430,16 @@ Every feature owner supplies loading, empty, error, retry and permission states;
 
 **Steps**
 
-1. Implement the [current landing composition](../DESIGN.md#93-landing-page-show-the-learning-experience) and split account frames. Reuse existing feature wiring for auth-aware calls to action, recovery/verification links and certificate lookup.
-2. Host Dev 5's verification data/actions through agreed props/hooks without a second public verification implementation.
-3. Confirm phone navigation and anonymous states.
+1. Implement the [current landing composition](../DESIGN.md#93-landing-page-show-the-learning-experience) and split account frames. Reuse existing feature wiring for auth-aware calls to action and recovery/verification links.
+2. Confirm phone navigation and anonymous states.
 
 **Done when**
 
 - Public pages work without a fake user
-- Certificate links open directly
 - Auth redirects preserve safe return targets
 - English/Arabic navigation and both themes work.
 
-**Contract/schema note:** consume current auth and proposed public certificate DTOs.
+**Contract/schema note:** consume current auth DTOs.
 
 #### FE-29 — Accept account/public/preferences frontend flows
 
@@ -559,13 +557,13 @@ Every feature owner supplies loading, empty, error, retry and permission states;
 
 **Contract/schema note:** event compatibility preserved; no extra wire fields.
 
-#### FE-20 — Complete timed/certified test setup and mode controls
+#### FE-20 — Complete timed test setup and mode controls
 
 - **Owner:** Dev 2
 - **Reviewer:** Dev 4
 - **Estimate:** 5 h
 - **Dependencies:** FE-10, FE-15; approved/draft mode contract explicitly labelled.
-- **Requirements:** SYS-13, 31, 36–38, 50.
+- **Requirements:** SYS-13, 31, 36, 50.
 
 **Files to work in**
 
@@ -575,8 +573,8 @@ Every feature owner supplies loading, empty, error, retry and permission states;
 
 **Steps**
 
-1. Timed durations from SRS; certified duration/eligibility supplied by server policy, not hardcoded candidates.
-2. No pause in assessment modes; focus loss continues time; certified focus loss follows the agreed integrity-event contract.
+1. Timed durations from SRS.
+2. No pause in assessment modes; focus loss continues time.
 3. Countdown waits for assigned text.
 4. Exhausted text is a content error; restart abandons and requests a new assignment.
 
@@ -611,7 +609,7 @@ Every feature owner supplies loading, empty, error, retry and permission states;
 **Done when**
 
 - Corrected error retains lower raw accuracy
-- No local calculation awards mastery/certificate
+- No local calculation awards mastery
 - Repeated response does not repeat notifications
 - Retry preserves frozen events/finish time.
 
@@ -1022,7 +1020,7 @@ Every feature owner supplies loading, empty, error, retry and permission states;
 **Steps**
 
 1. Demo library → enroll → optional entry check → lesson → returned progress, plus admin draft → preview → validate → publish → archive.
-2. Check separate enrollments/shared skills, current vs successor version, no duplicate reward and no certificate from course completion using reviewed fixtures.
+2. Check separate enrollments/shared skills, current vs successor version and no duplicate reward using reviewed fixtures.
 3. Assemble all five owners' acceptance/defect/API-blocked lists.
 
 **Done when**
@@ -1033,7 +1031,11 @@ Every feature owner supplies loading, empty, error, retry and permission states;
 
 **Contract/schema note:** freeze the frontend contract revision for BE-01; later changes follow section 8.
 
-### Giovanni - Shared UI, forum, certificates and administration
+**Acceptance status (25 November 2026):** the project owner confirms the FE-35 handoff and Dev 4/Dev 5 review are complete. The accepted handoff feeds the agreed current-runtime BE-01 contract revision; future backend feature endpoints remain Draft until their owning tasks review those boundaries.
+
+**Status note (FE-07, FE-12, FE-22, FE-27, FE-35):** Implemented on `client` using shared Zod schemas (`packages/shared/src/courses.js`), pure graph validator (`validateCourseGraph`), unit/contract tests (`courses.test.js`, `admin-courses.test.js`), and Playwright E2E specs (`courses.spec.js`, `course-authoring.spec.js`). Student/admin course flows run against explicit development fixtures until `BE-11`/`BE-12`/`BE-14` land on `Server`. Remaining Dev 4 Sprint 2 frontend polish tasks: `FE-17` (placement & review entry UI) and `FE-32` (responsive & Arabic review).
+
+### Giovanni - Shared UI, forum and administration
 
 #### FE-03 — Complete reusable shells and common interface states
 
@@ -1090,33 +1092,6 @@ Every feature owner supplies loading, empty, error, retry and permission states;
 - Mobile/RTL actions remain reachable.
 
 **Contract/schema note:** draft forum DTOs; public reading policy remains a team gate; no browser-only moderation policy.
-
-#### FE-13 — Complete certificate list, download and verification UI
-
-- **Owner:** Dev 5
-- **Reviewer:** Dev 1
-- **Estimate:** 4 h
-- **Dependencies:** FE-02, FE-03; certificate consent/policy review.
-- **Requirements:** SYS-37–38; SRS 10.4.
-
-**Files to work in**
-
-- Extend `client/src/features/certificates/CertificatesView.jsx`
-- Implement `client/src/features/certificates/hooks/useCertificates.js`, `client/src/api/certificates.js`
-- Coordinate `PublicCertificateVerification` in `client/src/features/auth/AuthPages.jsx` with Dev 1 under FE-24.
-
-**Steps**
-
-1. List owned records, eligible/not-issued/revoked statuses, PDF loading/failure/retry and public code lookup.
-2. Explain consented public fields and the unproctored label.
-3. Do not create a certificate from local test metrics or course completion.
-
-**Done when**
-
-- Invalid code, revoked/unavailable code, privacy-safe valid record and failed PDF are demonstrated
-- Mobile download/verification remain usable.
-
-**Contract/schema note:** candidate certificate DTO; duration/threshold/name policy and storage finalized in BE-01/20.
 
 #### FE-18 — Complete administration user-management UI
 
@@ -1204,23 +1179,23 @@ Every feature owner supplies loading, empty, error, retry and permission states;
 
 **Contract/schema note:** design work consumes implemented/live contracts and explicitly unavailable states; visual examples and policy TBD values remain non-authoritative.
 
-#### FE-28 — Complete admin moderation, certificate revocation and audit UI
+#### FE-28 — Complete admin moderation and audit UI
 
 - **Owner:** Dev 5
 - **Reviewer:** Dev 1
 - **Estimate:** 4 h
-- **Dependencies:** FE-08, FE-13, FE-18.
-- **Requirements:** SYS-38, 40, 45.
+- **Dependencies:** FE-08, FE-18.
+- **Requirements:** SYS-40, 45.
 
 **Files to work in**
 
-- Implement `client/src/features/admin/components/ForumModeration.jsx`, `client/src/features/admin/components/CertificateManagement.jsx`
+- Implement `client/src/features/admin/components/ForumModeration.jsx`
 - Extend `client/src/features/admin/AdminView.jsx`, `client/src/features/admin/hooks/useAdmin.js`, `client/src/api/admin.js`. Add a feature-local audit panel if needed under `client/src/features/admin/components/`.
 
 **Steps**
 
-1. Report queue, pin/hide/delete actions, certificate revoke confirmation and paginated minimal audit records.
-2. Permission failures, stale actions and already-revoked results are explicit.
+1. Report queue, pin/hide/delete actions and paginated minimal audit records.
+2. Permission failures and stale actions are explicit.
 3. Keep authored text escaped and audit data minimal.
 
 **Done when**
@@ -1230,24 +1205,24 @@ Every feature owner supplies loading, empty, error, retry and permission states;
 - No raw keystroke/token data appears
 - All required actions remain usable on phones.
 
-**Contract/schema note:** draft moderation/revocation/audit DTOs.
+**Contract/schema note:** draft moderation/audit DTOs.
 
 #### FE-33 — Accept supporting/admin frontend flows
 
 - **Owner:** Dev 5
 - **Reviewer:** Dev 1
 - **Estimate:** 6 h
-- **Dependencies:** FE-03, FE-08, FE-13, FE-18, FE-23, FE-26, FE-28.
-- **Requirements:** SYS-38–45, 53–55.
+- **Dependencies:** FE-03, FE-08, FE-18, FE-23, FE-26, FE-28.
+- **Requirements:** SYS-39–45, 53–55.
 
 **Files to work in**
 
-- Add `client/tests/e2e/forum.spec.js`, `client/tests/e2e/certificates.spec.js`, `client/tests/e2e/admin.spec.js`
+- Add `client/tests/e2e/forum.spec.js`, `client/tests/e2e/admin.spec.js`
 - Update `docs/testing.md`.
 
 **Steps**
 
-1. Complete forum/report/accepted answer, public verification/PDF failure, admin user/content/settings/moderation/revocation/audit journeys.
+1. Complete forum/report/accepted answer and admin user/content/settings/moderation/audit journeys.
 2. Validate role-based navigation and errors, safe user content, required mobile controls and theme/locale variants.
 3. Record unfinished backend routes individually.
 4. Verify one fresh teammate clone using the README and inspect the latest remote GitHub Actions run. Record the commit, commands, results and any blocker; do not treat earlier local passes as this evidence.
@@ -1268,7 +1243,7 @@ The backend delivery has been compressed into the two-sprint plan in section 5. 
 
 The two-sprint backend forecast is conditional, especially on approved course objectives, trained-model requirements and available providers. If the rubric needs model training, add an explicit approved workstream and re-estimate before Sprint 2; an LLM API call is not model training.
 
-Backend primary estimates total 74 developer-days: Dev 1 has 17, Dev 2 has 18, Dev 3 has 12, Dev 4 has 11 and Dev 5 has 16. Remaining slots within the 125-day team capacity cover contract/schema review, real frontend API reconnection, cross-feature acceptance, evaluation support, defects and contingency. Dev 3 supports performance/jobs and reward/certificate integration; Dev 4 supports evidence-transfer tests, reviewed course content and frontend reconnection. Every owner reconnects their own frontend area as its APIs become available; FE-accepted tasks are not substitutes for these real-service checks. Unused contingency does not justify extra scope or delaying a finished phase.
+Backend primary estimates total 74 developer-days: Dev 1 has 17, Dev 2 has 18, Dev 3 has 12, Dev 4 has 11 and Dev 5 has 16. Remaining slots within the 125-day team capacity cover contract/schema review, real frontend API reconnection, cross-feature acceptance, evaluation support, defects and contingency. Dev 3 supports performance/jobs and reward integration; Dev 4 supports evidence-transfer tests, reviewed course content and frontend reconnection. Every owner reconnects their own frontend area as its APIs become available; FE-accepted tasks are not substitutes for these real-service checks. Unused contingency does not justify extra scope or delaying a finished phase.
 
 ### Shared contracts, data and test foundation
 
@@ -1283,7 +1258,7 @@ Backend primary estimates total 74 developer-days: Dev 1 has 17, Dev 2 has 18, D
 **Files to work in**
 
 - `docs/api-contract.md`, `docs/decisions.md`, affected `docs/srs.md` only for authorized policy decisions
-- Shared `packages/shared/src/auth.js`, `packages/shared/src/session.js`, and new `packages/shared/src/enums.js`, `packages/shared/src/user.js`, `packages/shared/src/keystroke.js`, `packages/shared/src/modeRules.js`, `packages/shared/src/settings.js`, `packages/shared/src/spec.js`, `packages/shared/src/path.js`, `packages/shared/src/stats.js`, `client/src/api/gamification.js`, `client/src/api/certificates.js`, `client/src/api/forum.js`, `client/src/api/admin.js`, existing course/enrollment placeholders as their contracts become agreed.
+- Shared `packages/shared/src/auth.js`, `packages/shared/src/session.js`, and new `packages/shared/src/enums.js`, `packages/shared/src/user.js`, `packages/shared/src/keystroke.js`, `packages/shared/src/modeRules.js`, `packages/shared/src/settings.js`, `packages/shared/src/spec.js`, `packages/shared/src/path.js`, `packages/shared/src/stats.js`, `client/src/api/gamification.js`, `client/src/api/forum.js`, `client/src/api/admin.js`, existing course/enrollment placeholders as their contracts become agreed.
 
 **Steps**
 
@@ -1298,6 +1273,8 @@ Backend primary estimates total 74 developer-days: Dev 1 has 17, Dev 2 has 18, D
 - Existing practice/auth contracts remain supported or have an explicit transition plan.
 
 **Contract/schema note:** contracts drive candidate data changes, never the reverse.
+
+**Coordination status (25 November 2026):** the project owner confirmed FE-35 handoff, Dev 4 review and applicable contract agreements are complete. The current auth/practice and implemented progress/dashboard/path/gamification/Admin-probe boundary is recorded as Agreed in the [API contract phase record](api-contract.md#phase-agreement-record), with passing fixture evidence. Non-implemented feature endpoints remain explicitly Draft and are deferred to their named feature tasks; unresolved numerical SRS policies remain TBD there. BE-01's current-runtime contract phase is complete; later feature phases must update their own contract rows before implementation.
 
 #### BE-02 — Review and evolve Prisma additively
 
@@ -1403,8 +1380,7 @@ Backend primary estimates total 74 developer-days: Dev 1 has 17, Dev 2 has 18, D
 
 1. Preserve correction/raw/final metric semantics; validate mode-specific timing, pauses, sequence, empty denominators, deadline and text exhaustion.
 2. Compute independent expected-key accuracy and eligible key/pair latency/error evidence.
-3. Record certified focus loss through an agreed contract rather than inventing unsupported events.
-4. Keep pure explicit inputs.
+3. Keep pure explicit inputs.
 
 **Done when**
 
@@ -1414,11 +1390,13 @@ Backend primary estimates total 74 developer-days: Dev 1 has 17, Dev 2 has 18, D
 
 #### BE-04 — Extend one session lifecycle across all modes
 
+**Status:** Implementation complete; BE-04 automated checks passed. Dev 2 review/sign-off and non-practice frontend wiring remain separate.
+
 - **Owner:** Dev 1
 - **Reviewer:** Dev 2
 - **Estimate:** 3 d
 - **Dependencies:** BE-01, BE-03, captured mode policy
-- **Requirements:** SYS-13, 15–16, 31–32, 36–37, 46–50.
+- **Requirements:** SYS-13, 15–16, 31–32, 36, 46–50.
 
 **Files to work in**
 
@@ -1427,7 +1405,7 @@ Backend primary estimates total 74 developer-days: Dev 1 has 17, Dev 2 has 18, D
 
 **Steps**
 
-1. Placement/lesson/practice/review/timed/certified start/submit/abandon/history use one service.
+1. Placement/lesson/practice/review/timed start/submit/abandon/history use one service.
 2. Capture text, target/timezone, mode settings/scoring/engine versions and expiry.
 3. Re-read state under existing database row-lock/serializable retry strategy; keep canonical hashing, identical saved response and conflicting-retry rejection.
 4. Mode-specific learning/reward eligibility must not leak into unrelated modes.
@@ -1436,9 +1414,11 @@ Backend primary estimates total 74 developer-days: Dev 1 has 17, Dev 2 has 18, D
 
 - All mode success/failure/restart/deadline cases pass
 - Same/different payload and concurrent submissions are safe
-- No LLM/mail/PDF calls inside save transactions.
+- No LLM/mail calls inside save transactions.
 
 **Contract/schema note:** captured policy/version metadata and agreed status fields through BE-02.
+
+**Current implementation status (26 November 2026):** one owned service now starts, submits, abandons and lists placement, standalone key-group lesson, practice, due review and timed test sessions. Starts re-read the active account, target/timezone, key groups and due reviews under the per-user lock. Assignments capture mode-policy/event/scoring/settings versions, target, timezone, duration/lesson/review/focus/threshold parameters and expiry; the session row captures the engine version. Placement covers the alphabet, records assessment evidence and its one-time completion, and can put prerequisite-qualified groups in progress without granting mastery or rewards. Practice text covers every key currently unlocked for that learner and adds at least three occurrences for a small focus set chosen from least-sampled, overdue and weak keys. The path recommendation uses the same per-user evidence ranking and refreshes after submitted results. Reviews apply SRS coverage/pass rules and persist review stages/dates through the additive `KeyStat` migration. Timed assignments offer 1/3/5-minute durations and size text for the configured speed ceiling plus 15%. Learning and reward effects remain mode-specific. Integration fixtures exercise public starts and persisted submissions, history/detail, deadlines, retries, conflicts, expiry, concurrency and terminal races. Course enrollment linkage and human Dev 2 review remain separate or pending. Implementation checks are listed in `docs/testing.md`.
 
 #### BE-06 — Complete shared statistics and adaptive selection/difficulty
 
@@ -1675,6 +1655,7 @@ Backend primary estimates total 74 developer-days: Dev 1 has 17, Dev 2 has 18, D
 
 #### BE-05 — Implement content schemas, validator and dependable fallback
 
+- **Status:** Implemented and locally verified 30 November 2026; see [test evidence](testing.md#be-05-content-schemas-and-dependable-fallback).
 - **Owner:** Dev 3
 - **Reviewer:** Dev 2
 - **Estimate:** 4 d
@@ -1700,7 +1681,7 @@ Backend primary estimates total 74 developer-days: Dev 1 has 17, Dev 2 has 18, D
 
 - Tiny alphabets/impossible pairs/blocked content/coverage cases pass
 - Each active lesson/group has a usable validated fallback without locked characters
-- Invalid content prevents activation. Add a real root `content:validate` script only when implemented.
+- Invalid content prevents activation; root `npm run content:validate` validates the bundle and fallback for every starter group.
 - The starter alphabet is reconciled with the approved curriculum without resetting existing learner records or silently changing assignments.
 
 **Contract/schema note:** content/spec/validation versions and optional source records.
@@ -1791,7 +1772,7 @@ Backend primary estimates total 74 developer-days: Dev 1 has 17, Dev 2 has 18, D
 
 **Contract/schema note:** XpEvent/award uniqueness and activity metadata, approved backfill for existing aggregate-only XP.
 
-### Forum, certificates, administration and privacy
+### Forum, administration and privacy
 
 #### BE-19 — Implement forum and moderation services
 
@@ -1821,36 +1802,6 @@ Backend primary estimates total 74 developer-days: Dev 1 has 17, Dev 2 has 18, D
 - Wrong owner/role denied, concurrent accept operations obey one-answer rule, hidden content inaccessible, XSS strings safely rendered and moderation audited.
 
 **Contract/schema note:** nullable/anonymized authors or structural deletion placeholders reviewed so account deletion preserves others' replies appropriately.
-
-#### BE-20 — Implement performance certificates, public verification and PDF
-
-- **Owner:** Dev 5
-- **Reviewer:** Dev 2
-- **Estimate:** 4 d
-- **Dependencies:** BE-01/02/04, approved certification/consent policy
-- **Requirements:** SYS-32, 37–38.
-
-**Files to work in**
-
-- Implement `server/src/modules/certificates/eligibility.js`, `server/src/modules/certificates/service.js`, `server/src/modules/certificates/routes.js`, `server/src/integrations/pdf/certificate.js`
-- Integrate record issuance in session save through Dev 2
-- Shared certificate DTOs
-- Certificate/PDF/privacy tests.
-
-**Steps**
-
-1. Pure captured-policy eligibility for completed certified mode only; unique unguessable code and one record per qualifying session saved atomically.
-2. Public verification exposes only consented allowlisted fields/status.
-3. Generate/download retryable PDF after commit, with unproctored wording and stable print layout.
-4. Revocation is protected/audited.
-
-**Done when**
-
-- Below threshold/wrong mode/short or invalid assignment gets no certificate
-- Retries/PDF failure never duplicate issuance
-- Valid/revoked/deleted-account verification leaks no email/logs.
-
-**Contract/schema note:** captured policy, consented name/duration/status/artifact lifecycle beyond existing prototype fields; deletion rules reviewed.
 
 #### BE-21 — Implement required admin user/content/settings APIs
 
@@ -1887,13 +1838,13 @@ Backend primary estimates total 74 developer-days: Dev 1 has 17, Dev 2 has 18, D
 - **Owner:** Dev 1
 - **Reviewer:** Dev 5
 - **Estimate:** 3 d
-- **Dependencies:** BE-11/18/19/20/21, approved retention policies
+- **Dependencies:** BE-11/18/19/21, approved retention policies
 - **Requirements:** SYS-9, 33, 44–45, 48, 52.
 
 **Files to work in**
 
 - Implement `server/src/modules/analytics/service.js`
-- Extend users/admin/forum/certificate/course repositories and deletion coordination
+- Extend users/admin/forum/course repositories and deletion coordination
 - Jobs
 - Shared analytics DTOs
 - Integration deletion/report tests
@@ -1902,7 +1853,7 @@ Backend primary estimates total 74 developer-days: Dev 1 has 17, Dev 2 has 18, D
 **Steps**
 
 1. Parameterized reporting with explicit windows, denominators, allowed sort/filter fields and numeric serialization.
-2. Coordinate account deletion of tokens/session/skill/course/reward data, authored forum text, certificate identity/PDF/private caches and audit pseudonymization.
+2. Coordinate account deletion of tokens/session/skill/course/reward data, authored forum text, private caches and audit pseudonymization.
 3. Preserve anonymous structural placeholders when needed, without deleting others' contributions; use recoverable artifact cleanup outside transactions.
 
 **Done when**
@@ -1988,7 +1939,7 @@ Backend primary estimates total 74 developer-days: Dev 1 has 17, Dev 2 has 18, D
 **Steps**
 
 1. Replace fixture demonstrations with real API/database proof for every claimed implemented workflow.
-2. Re-run cross-user/role/CSRF/revocation/deletion, concurrent result/course/reward updates, certificate privacy and content outage/versioning cases.
+2. Re-run cross-user/role/CSRF/revocation/deletion, concurrent result/course/reward updates and content outage/versioning cases.
 3. Complete requirement matrix, demo script, setup walkthrough, measured limits and academic deliverables.
 4. Review translated UI and desktop browsers/mobile non-typing behavior.
 
@@ -2001,26 +1952,27 @@ Backend primary estimates total 74 developer-days: Dev 1 has 17, Dev 2 has 18, D
 
 **Contract/schema note:** final fresh/upgrade checks and retained-history compatibility; no unreviewed last-minute redesign.
 
+**BE-25 acceptance record (13 December 2026):** Live PostgreSQL full-product acceptance suite (`server/tests/integration/full-product-acceptance.test.js`), full `SYS-1`–`SYS-64` traceability matrix, 5-reviewer demo script, EN/AR parity audit, and explicit unresolved release-blocker register completed in [acceptance-handoff.md](acceptance-handoff.md) and [testing.md](testing.md#be-25-full-product-acceptance-and-academic-handoff--13-december-2026).
+
 ## 8. Schema-change plan
 
 ### Candidate model work, subject to review
 
-This table is a design worklist, **not a final schema or instruction to generate migrations now**. The existing schema contains account/session/key-stat/basic reward/certificate/forum/content records, but concept names in architecture do not prove matching runtime tables exist.
+This table is a design worklist, **not a final schema or instruction to generate migrations now**. The existing schema contains account/session/key-stat/basic reward/forum/content records, but concept names in architecture do not prove matching runtime tables exist.
 
 | Area | Existing starting point | Candidate evolution / questions | Owner / first task |
 | --- | --- | --- | --- |
 | Identity | User, AuthSession, EmailToken | Preserve auth contracts/revocation; review first-admin creation and privacy metadata | Dev 1 / BE-02, 09 |
 | Keyboard curriculum | KeyGroup with one `prerequisiteId` and string keys | Decide how multiple prerequisites/stable skill IDs are represented; preserve old progress and unique membership | Dev 2 + Dev 1 / BE-02, 06 |
 | Shared skill | KeyStat; no PairStat model | Separate evidence counts, contributing sessions, review scheduling and tracked pair stats; accuracy units stay explicit | Dev 2 / BE-06, 08 |
-| Session record | TypingSession with text/rules/settingsId/result/hash | Preserve exact assignment and retry result; review explicit scoring/config/content references and optional course context; `settingsId` currently is not a Prisma relation | Dev 1 + Dev 2 / BE-02, 04 |
+| Session record | TypingSession with text/rules/settingsId/result/hash; `settingsId` now references immutable SettingVersion via BE-02 | Preserve exact assignment and retry result; review explicit scoring/config/content references and optional course context | Dev 1 + Dev 2 / BE-02, 04 |
 | Adaptive state | Some logic exists, no dedicated adaptive-event model | Explainable decisions, effective versions, difficulty/review state and safe reason parameters | Dev 2 / BE-06 |
-| Courses | Comment-only files; no course models | Stable Course, immutable published Version, ordered Unit/Lesson, same-version DAG prerequisites, Enrollment, lesson progress/exemption/evidence | Dev 4 / BE-11–14 |
-| Enrollment uniqueness | No existing constraint | Define one active enrollment per user/course or reviewed alternative; version/reenrollment/retry behavior before choosing a unique key | Dev 4 + Dev 1 / BE-01, 11 |
+| Courses | Stable Course, version snapshots stored as validated JSON, and CourseEnrollment persistence added in migration `20261126130000_course_catalog_enrollments`; student APIs are connected | Admin authoring, ordered prerequisite graph, lesson progress/exemption/evidence, and course-linked session save | Dev 4 / BE-11–14 |
+| Enrollment uniqueness | Unique per user/course version; retries return the existing row | Review simultaneous active versions and re-enrollment policy before treating the current key as final | Dev 4 + Dev 1 / BE-11 |
 | Evidence transfer | Existing user-key aggregates | One shared skill profile, distinct enrollment objectives/provenance; no per-course copies or reward duplication | Dev 2 + Dev 4 / BE-13 |
 | Generation | Theme/Word/BlockedWord; no full cache/attempt pipeline | PracticeText/GenerationAttempt or equivalent, spec/content/validation compatibility, limits and cleanup | Dev 3 / BE-05, 16 |
 | Settings | Immutable SettingVersion values; hardcoded prototype ID used at start | Validated active-version selection, retained references and expected-version changes | Dev 1 / BE-09 |
 | Rewards | User totals, DailyActivity, Badge/UserBadge | Unique session reward event ledger and policy provenance; do not invent historical events from aggregate XP without an explicit migration rule | Dev 3 / BE-18 |
-| Certificates | Code/session uniqueness and basic metrics | Captured policy/consented identity/duration/revocation and PDF cleanup; account deletion removes identity and availability | Dev 5 / BE-20 |
 | Forum | Thread/Post/Report; accepted-answer SQL partial index | Ownership, safe moderation/read filtering, anonymous structural placeholder and retained replies on author deletion | Dev 5 / BE-19, 22 |
 | Audit/operations | AdminAuditLog; purge scans expiry | Minimal audit retention/pseudonymization; durable job claims/checkpoints/artifact cleanup only as needed | Dev 1 + Dev 3 / BE-17, 22 |
 
@@ -2031,8 +1983,8 @@ This table is a design worklist, **not a final schema or instruction to generate
 - One user-level compatible key/pair/review profile; independent version-owned enrollment progress. Placement exemption, exercise completion, mastery, lesson completion and course completion remain separate.
 - Server resolves enrollment/version/lesson ownership and constraints; optional context preserves standalone practice/tests and legacy session rows.
 - Referenced published versions/settings/results remain stable. Editing a published course produces a successor; archival preserves existing access/history by default.
-- No locked-character expansion through course transfer, LLM text or fallback. Timed/certified results do not update curriculum mastery.
-- One badge award per user/badge, deduplicated qualifying reward events, unique unguessable certificate code and at most one certificate per qualifying session.
+- No locked-character expansion through course transfer, LLM text or fallback. Timed results do not update curriculum mastery.
+- One badge award per user/badge and deduplicated qualifying reward events.
 - Raw logs have expiring retention independent of results/hash. Privacy deletion still removes personal course/learning/reward/artifact data; append-only records are not a privacy exemption.
 
 ### Required change workflow
@@ -2073,7 +2025,6 @@ Policy choices belong in the [single decision log](decisions.md#open-decisions).
 | Actual deadline/rubric, trained-model requirement | Owner + Dev 2 | Backend engine/evaluation commitment | Frontend against explicit draft contracts; existing behavior regression |
 | Default target/range/curriculum, reward/integrity settings | Owner + Dev 1, Dev 2 and Dev 3 | BE-04/06/18 acceptance | Pure test harnesses and current-policy compatibility |
 | Concrete course objectives/final checkpoint, freshness/reattempt, enrollment uniqueness/edit conflicts and initial outlines | Owner + Dev 4 | Course contracts/model/publication/completion | Draft UI states and reviewed candidate graph validator design |
-| Certification duration/thresholds/attempts/name/consent | Owner + Dev 5 | Real certificate issuance | UI states, PDF layout proposal and privacy contract |
 | Public forum reading/limits, blocked-content normalization | Owner + Dev 5 and Dev 3 | Forum/content activation | Authenticated UI fixtures and safe rendering |
 | Provider/model/budget/timeout, hosting/email | Owner + Dev 3 and Dev 5 | Live generation/deployment | Validated fallback, SMTP-local tests and deployment-neutral runbook |
 | Operational/audit/backup retention, restore/deletion ownership, performance environment | Owner + Dev 1 and Dev 5 | Production data/release acceptance | Local synthetic acceptance/evaluation |
@@ -2116,9 +2067,9 @@ Requirement allocation for issue/evidence tracking (each ID still needs a specif
 | SYS-10–15 | FE-05/10/15/20/25/30/34; BE-03/04 |
 | SYS-16–23 | FE-06/11/12/17; BE-06/07/08/13 |
 | SYS-24–29, 51 | FE-23/27 contract states; BE-05/16/17 |
-| SYS-30–32, 46–47, 50 | FE-05/10/25/34; BE-03/04/10/14/18/20 |
+| SYS-30–32, 46–47, 50 | FE-05/10/25/34; BE-03/04/10/14/18 |
 | SYS-33–35 | FE-06/11/16/31; BE-18/22 |
-| SYS-36–38 | FE-13/20/24/25/33; BE-04/20 |
+| SYS-36 | FE-20/25; BE-04 |
 | SYS-39–40 | FE-08/28/33; BE-19 |
 | SYS-41–45 | FE-18/21/23/28/33; BE-09/12/21/22 |
 | SYS-48–49 | FE-02/04/14/29; BE-04/09/10/21/22 |
@@ -2134,7 +2085,7 @@ Requirement allocation for issue/evidence tracking (each ID still needs a specif
 3. Start a valid lesson/practice assignment, submit recorded typing, and see the official result and applicable rewards.
 4. Resume the saved course path and show a second course sharing skills while retaining separate progress.
 5. Complete a due review and show the correct insufficient-evidence/pass/fail behavior.
-6. Take a timed/certified test; verify eligible certificate issuance, privacy-safe public verification and PDF retrieval.
+6. Take a timed test and verify the official result.
 7. Use the forum and protected admin authoring, publication, settings and moderation flows.
 8. Sign out and prove revocation; demonstrate account deletion through its linked records/artifacts.
 

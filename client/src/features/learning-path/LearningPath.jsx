@@ -11,6 +11,7 @@ import { Loading } from '../../components/Loading.jsx';
 
 function EnrolledCoursePathSection({ onStartExercise }) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { data: myCoursesData, isPending: isMyCoursesPending } = useMyCourses();
   const enrollments = myCoursesData?.enrollments ?? [];
 
@@ -21,24 +22,25 @@ function EnrolledCoursePathSection({ onStartExercise }) {
   const { path, isPending: isPathPending } = useCoursePath(activeCourseId);
 
   if (isMyCoursesPending) {
-    return <Loading message="Loading enrolled course paths…" size="md" />;
+    return <Loading message={t('learningPath.loadingCourses') || 'Loading enrolled course paths…'} size="md" />;
   }
 
   if (enrollments.length === 0) {
     return (
-      <div className="rounded-card border border-border-subtle bg-surface p-8 text-center shadow-card">
+      <div className="rounded-card border border-border-subtle bg-surface p-6 sm:p-8 text-center shadow-card">
         <h3 className="font-display text-lg font-bold mb-2 text-ink">
-          No Enrolled Courses
+          {t('courses.emptyMyCoursesTitle') || 'No Enrolled Courses'}
         </h3>
         <p className="text-muted text-sm mb-6 max-w-md mx-auto">
-          Enroll in structured curricula to follow dedicated unit and lesson paths alongside your global typing progress.
+          {t('courses.emptyMyCoursesDescription') ||
+            'Enroll in structured curricula to follow dedicated unit and lesson paths alongside your global typing progress.'}
         </p>
         <button
           type="button"
           onClick={() => navigate('/courses')}
           className="rounded-full bg-action-primary text-action-foreground font-bold px-6 py-2.5 shadow-primary hover:bg-action-hover"
         >
-          Browse Course Library
+          {t('courses.browseCatalogAction') || 'Browse Course Library'}
         </button>
       </div>
     );
@@ -50,25 +52,29 @@ function EnrolledCoursePathSection({ onStartExercise }) {
       <div className="flex flex-wrap items-center justify-between gap-3 bg-surface border border-border-subtle rounded-card p-4 shadow-xs">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-muted uppercase tracking-wider">
-            Course:
+            {t('learningPath.courseLabel') || 'Course'}:
           </span>
           {enrollments.map((enr) => (
             <button
               key={enr.id}
               type="button"
               onClick={() => setSelectedCourseId(enr.courseId)}
-              className={`rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
+              className={`rounded-full px-4 py-1.5 text-xs font-bold transition-all break-words ${
                 activeCourseId === enr.courseId
                   ? 'bg-learning-accent text-learning-foreground shadow-xs'
                   : 'bg-subtle text-ink hover:bg-surface border border-border-subtle'
               }`}
             >
-              {enr.courseId === 'c-foundations-01'
-                ? 'Touch Typing Foundations'
-                : enr.courseId === 'c-speed-02'
-                  ? 'Speed & Fluency'
-                  : enr.courseId}{' '}
-              ({enr.progressPercent}%)
+              <span dir="auto">
+                {enr.courseId === 'c-foundations-01'
+                  ? 'Touch Typing Foundations'
+                  : enr.courseId === 'c-speed-02'
+                    ? 'Speed & Fluency'
+                    : enr.courseId}
+              </span>{' '}
+              <span dir="ltr" className="font-mono [unicode-bidi:isolate]">
+                ({enr.progressPercent}%)
+              </span>
             </button>
           ))}
         </div>
@@ -78,13 +84,13 @@ function EnrolledCoursePathSection({ onStartExercise }) {
           onClick={() => navigate(`/courses/${activeCourseId}/path`)}
           className="inline-flex items-center gap-1.5 text-xs font-bold text-learning-strong hover:underline"
         >
-          <span>Open Dedicated Course Path Page</span>
+          <span>{t('learningPath.openDedicatedPath') || 'Open Dedicated Course Path Page'}</span>
           <ArrowRightIcon size={14} className="rtl:rotate-180" />
         </button>
       </div>
 
       {isPathPending ? (
-        <Loading message="Loading course path…" size="md" />
+        <Loading message={t('courses.loadingPath') || 'Loading course path…'} size="md" />
       ) : (
         <CoursePath
           units={path?.units ?? []}
@@ -105,6 +111,7 @@ function EnrolledCoursePathSection({ onStartExercise }) {
 
 export function LearningPath({ onStartExercise }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('path'); // 'path' | 'map' | 'courses'
   const [selectedKey, setSelectedKey] = useState('f');
 
@@ -188,6 +195,24 @@ export function LearningPath({ onStartExercise }) {
           <p className="text-[16px] leading-[26px] font-normal text-muted">
             {t('learningPath.description')}
           </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/placement')}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border-control bg-surface px-3.5 text-xs font-bold text-ink transition hover:border-learning-accent hover:text-learning-strong"
+            >
+              <span>{t('placement.entryAction') || 'Diagnostic Placement'}</span>
+              <ArrowRightIcon size={12} className="rtl:rotate-180" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/review')}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border-control bg-surface px-3.5 text-xs font-bold text-ink transition hover:border-learning-accent hover:text-learning-strong"
+            >
+              <span>{t('review.entryAction') || 'Due Reviews'}</span>
+              <ArrowRightIcon size={12} className="rtl:rotate-180" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         <div
@@ -197,7 +222,7 @@ export function LearningPath({ onStartExercise }) {
             type="button"
             onClick={() => setActiveTab('path')}
             className={[
-                "py-2 px-4.5 rounded-full border-0 cursor-pointer font-bold text-[14px]",
+              "min-h-11 py-2 px-4.5 rounded-full border-0 cursor-pointer font-bold text-[14px]",
               activeTab === 'path' ? 'bg-surface text-ink shadow-card' : 'bg-transparent text-muted shadow-none',
             ].filter(Boolean).join(' ')}
           >
@@ -207,7 +232,7 @@ export function LearningPath({ onStartExercise }) {
             type="button"
             onClick={() => setActiveTab('map')}
             className={[
-                "py-2 px-4.5 rounded-full border-0 cursor-pointer font-bold text-[14px]",
+              "min-h-11 py-2 px-4.5 rounded-full border-0 cursor-pointer font-bold text-[14px]",
               activeTab === 'map' ? 'bg-surface text-ink shadow-card' : 'bg-transparent text-muted shadow-none',
             ].filter(Boolean).join(' ')}
           >
@@ -217,11 +242,11 @@ export function LearningPath({ onStartExercise }) {
             type="button"
             onClick={() => setActiveTab('courses')}
             className={[
-              "py-2 px-4.5 rounded-full border-0 cursor-pointer font-bold text-[14px]",
+              "min-h-11 py-2 px-4.5 rounded-full border-0 cursor-pointer font-bold text-[14px]",
               activeTab === 'courses' ? 'bg-surface text-ink shadow-card' : 'bg-transparent text-muted shadow-none',
             ].filter(Boolean).join(' ')}
           >
-            Course Paths
+            {t('learningPath.coursePathsTab') || 'Course Paths'}
           </button>
         </div>
       </div>

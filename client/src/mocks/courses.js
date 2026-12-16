@@ -580,7 +580,7 @@ export const mockCourses = [
           {
             id: 'l-coding-404',
             lessonIndex: 14,
-            title: 'Final Code Certification Exam',
+            title: 'Final Code Checkpoint',
             type: 'checkpoint',
             keysIntroduced: [],
           },

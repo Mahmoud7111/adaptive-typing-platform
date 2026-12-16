@@ -7,6 +7,8 @@ import {
   computeLiveMetrics,
   computeOfficialResults,
 } from '../engine/liveMetrics.js';
+import { useViewportGuard } from '../hooks/useViewportGuard.js';
+import { DeviceGuidance } from '../../../components/layout/DeviceGuidance.jsx';
 import { TypingStage } from '../components/TypingStage.jsx';
 import { KeyboardGuide } from '../components/KeyboardGuide.jsx';
 import { HandGuide } from '../components/HandGuide.jsx';
@@ -27,9 +29,11 @@ export function TypingSessionPage({
   sessionId = 'session-101',
   mode = 'Adaptive Practice',
   assignedText = 'asdf jkl; asdf jkl; fdsa ;lkj asdf jkl; reed feed seek keel free',
+  durationMs = null,
   isFixture = true,
   controller,
   onRetrySession,
+  onNextLesson,
   isActive = true,
   onExit,
   onViewProgress,
@@ -38,6 +42,11 @@ export function TypingSessionPage({
   const { largeText, setLargeText, reducedPressure, setReducedPressure } =
     usePreferences();
   const { t, isRTL } = useTranslation();
+
+  // FE-30: viewport guard — tracks narrow viewports (< 1024px) and touch-primary devices.
+  // The recorder stays mounted; this only controls initiation blocking, guidance, and mode pause rules.
+  const { showGuidance, canInitiateSession, pauseAllowed, isAssessmentMode } =
+    useViewportGuard({ mode });
   const modeLabel =
     mode === 'practice' || mode === 'Adaptive Practice'
       ? t('practice.cardTitle')
@@ -63,6 +72,8 @@ export function TypingSessionPage({
           durationMs: submission.result.metrics.activeDurationMs,
           xpEarned: submission.result.xpEarned,
           streakDays: submission.result.streak,
+          passed: submission.result.passed,
+          courseEffect: submission.result.courseEffect ?? null,
         }
       : null;
   const inputLocked = !isFixture && submission.inputLocked;
@@ -77,10 +88,13 @@ export function TypingSessionPage({
   const timerIntervalRef = useRef(null);
   const [elapsedMs, setElapsedMs] = useState(0);
 
+  const timedAutoSubmittedRef = useRef(false);
+
   // Initialise recorder once per session
   useEffect(() => {
     recorderRef.current = new KeystrokeRecorder();
     autoPausedRef.current = false;
+    timedAutoSubmittedRef.current = false;
     return () => {
       if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
     };
@@ -88,6 +102,7 @@ export function TypingSessionPage({
 
   useEffect(() => {
     if (
+      pauseAllowed &&
       !isActive &&
       buffer.length > 0 &&
       !isPaused &&
@@ -96,7 +111,8 @@ export function TypingSessionPage({
     ) {
       recorderRef.current?.recordPause();
       autoPausedRef.current = true;
-      // Pause the recorder when navigation hides the active session.
+      // Pause the recorder when navigation or narrow-viewport guidance hides a learning session.
+      // Assessment modes (placement/timed) must continue timing without pausing (SRS 8.3).
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsPaused(true);
     } else if (isActive && autoPausedRef.current && isPaused) {
@@ -104,17 +120,19 @@ export function TypingSessionPage({
       autoPausedRef.current = false;
       setIsPaused(false);
     }
-  }, [isActive, buffer.length, isPaused, isCompleted, inputLocked]);
+  }, [pauseAllowed, isActive, buffer.length, isPaused, isCompleted, inputLocked]);
 
-  // Active elapsed timer
+  // Active elapsed timer: in assessment modes, timing continues even when focus or
+  // viewport visibility changes (isActive false) so tests obey SRS 8.3 no-pause rules.
   useEffect(() => {
-    if (
+    const shouldTick =
       buffer.length > 0 &&
       !isPaused &&
       !isCompleted &&
       !inputLocked &&
-      isActive
-    ) {
+      (isActive || isAssessmentMode);
+
+    if (shouldTick) {
       timerIntervalRef.current = setInterval(() => {
         if (recorderRef.current) {
           setElapsedMs(recorderRef.current.getElapsedMs());
@@ -126,10 +144,14 @@ export function TypingSessionPage({
     return () => {
       if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
     };
-  }, [buffer.length, isPaused, isCompleted, inputLocked, isActive]);
+  }, [buffer.length, isPaused, isCompleted, inputLocked, isActive, isAssessmentMode]);
 
   // Handle Printable Character Input
   const handleCharInput = (char) => {
+    // FE-30: block new input on incompatible viewports to protect the event buffer
+    // from accidental on-screen keyboard activity. Practice sessions can be paused;
+    // assessment modes continue timing but input remains blocked until viewport widens.
+    if (!canInitiateSession && buffer.length === 0) return;
     if (isCompleted || isPaused || !isActive || isSubmitting || inputLocked)
       return;
 
@@ -176,9 +198,9 @@ export function TypingSessionPage({
     setBuffer((prev) => prev.slice(0, -1));
   };
 
-  // Toggle Pause (valid pause intervals are excluded from duration)
+  // Toggle Pause (valid pause intervals are excluded from duration; disabled in assessment modes)
   const togglePause = () => {
-    if (isCompleted || inputLocked) return;
+    if (!pauseAllowed || isCompleted || inputLocked) return;
     if (isPaused) {
       recorderRef.current?.recordResume();
       setIsPaused(false);
@@ -236,36 +258,129 @@ export function TypingSessionPage({
   const nextChar =
     buffer.length < assignedText.length ? assignedText[buffer.length] : '';
 
-  // Live Provisional Metrics
+  const remainingMs =
+    mode === 'timed' && durationMs > 0
+      ? Math.max(0, durationMs - elapsedMs)
+      : null;
+
+  const handleCompleteRef = useRef(null);
+  useEffect(() => {
+    handleCompleteRef.current = handleComplete;
+  });
+
+  // Auto-submit a timed test once its server-captured duration expires.
+  useEffect(() => {
+    if (
+      mode !== 'timed' ||
+      !(durationMs > 0) ||
+      buffer.length === 0 ||
+      isCompleted ||
+      isSubmitting ||
+      inputLocked ||
+      timedAutoSubmittedRef.current
+    ) {
+      return;
+    }
+    if (elapsedMs >= durationMs) {
+      timedAutoSubmittedRef.current = true;
+      void handleCompleteRef.current?.(buffer, totalInserts, correctInserts);
+    }
+  }, [
+    mode,
+    durationMs,
+    elapsedMs,
+    buffer,
+    totalInserts,
+    correctInserts,
+    isCompleted,
+    isSubmitting,
+    inputLocked,
+  ]);
+
+  // Live Provisional Metrics (Net WPM with error penalty + 1s ramp guard)
   const live = useMemo(() => {
     return computeLiveMetrics({
       totalInserts,
       correctInserts,
       bufferLength: buffer.length,
+      buffer,
+      assignedText,
       activeDurationMs: elapsedMs,
     });
-  }, [totalInserts, correctInserts, buffer.length, elapsedMs]);
+  }, [totalInserts, correctInserts, buffer, assignedText, elapsedMs]);
 
-  // Render Official Result on completion
+  // If the server rejects a completed attempt (e.g. too short or above max WPM),
+  // transition cleanly to the result screen with provisional metrics and Try again
+  // instead of leaving the typing surface locked at 100%.
+  const rejectedCompletedResult = useMemo(() => {
+    if (
+      isFixture ||
+      submission.error?.code !== 'INVALID_SUBMISSION' ||
+      buffer.length < assignedText.length
+    ) {
+      return null;
+    }
+    const provisional = computeOfficialResults({
+      totalInserts,
+      correctInserts,
+      buffer,
+      assignedText,
+      activeDurationMs: elapsedMs,
+    });
+    return {
+      ...provisional,
+      sample: true,
+      passed: false,
+      courseEffect: submission.courseContext
+        ? {
+            enrollmentId: submission.courseContext.enrollmentId,
+            lessonId: submission.courseContext.lessonId,
+            lessonCompleted: false,
+            courseCompleted: false,
+            nextLessonId: null,
+          }
+        : null,
+    };
+  }, [
+    isFixture,
+    submission.error,
+    submission.courseContext,
+    buffer,
+    assignedText,
+    totalInserts,
+    correctInserts,
+    elapsedMs,
+  ]);
+
+  // Render Official Result on completion (or provisional Try-again result if rejected)
   const isPlacement =
     typeof mode === 'string' && mode.toLowerCase().includes('placement');
-  if (isCompleted && officialResult) {
+  const displayResult =
+    isCompleted && officialResult ? officialResult : rejectedCompletedResult;
+  if (displayResult) {
     return (
       <>
-        {!isFixture && submission.error && (
-          <ErrorMessage error={submission.error} />
-        )}
+        {!isFixture &&
+          submission.error &&
+          submission.error.code !== 'INVALID_SUBMISSION' && (
+            <ErrorMessage error={submission.error} />
+          )}
         <OfficialResult
-          result={officialResult}
+          result={displayResult}
           assignedText={assignedText}
           typedText={buffer}
-          isOfficial={!officialResult.sample}
-          showRewards={!isPlacement}
-          xpEarned={officialResult.xpEarned}
-          streakDays={officialResult.streakDays}
+          isOfficial={!displayResult.sample}
+          showRewards={!isPlacement && !displayResult.sample}
+          xpEarned={displayResult.xpEarned}
+          streakDays={displayResult.streakDays}
           onContinue={onExit}
+          onNextLesson={onNextLesson}
           onViewProgress={onViewProgress}
-          reason={isFixture ? undefined : t('sessionFlow.savedResultReason')}
+          reason={
+            isFixture || displayResult.sample
+              ? undefined
+              : t('sessionFlow.savedResultReason')
+          }
           busy={['starting', 'submitting'].includes(submission.status)}
           onRetry={isFixture ? handleRestart : onRetrySession}
         />
@@ -373,13 +488,22 @@ export function TypingSessionPage({
 
           {/* Live Provisional Metrics Bar */}
           {!reducedPressure ? (
-            <div className="flex items-center gap-4">
-              <div className="text-right">
-                <div className="text-[11px] text-muted font-bold">
+            <div className="flex items-center gap-4 rounded-card border border-border-subtle bg-surface px-4 py-2.5 shadow-card">
+              <div className="text-end">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-muted">
                   {t('typing.liveProvisional')}
                 </div>
-                <div className="[direction:ltr]! text-left! [unicode-bidi:isolate] font-mono! flex gap-3 text-[18px] font-extrabold">
-                  <span>{live.formattedGrossWpm} WPM</span>
+                <div className="[direction:ltr]! text-left! [unicode-bidi:isolate] font-mono! flex items-center gap-3 text-[18px] font-extrabold [font-variant-numeric:tabular-nums]">
+                  {remainingMs !== null && (() => {
+                    const totalSec = Math.ceil(remainingMs / 1000);
+                    return (
+                      <span className="rounded-control bg-learning-soft px-2 py-0.5 text-learning-strong" data-testid="timed-countdown">
+                        {Math.floor(totalSec / 60)}:
+                        {String(totalSec % 60).padStart(2, '0')}
+                      </span>
+                    );
+                  })()}
+                  <span className="text-ink">{live.formattedNetWpm} WPM</span>
                   <span className="text-success-text">
                     {live.formattedRawAccuracy}
                   </span>
@@ -401,6 +525,24 @@ export function TypingSessionPage({
           />
         </div>
 
+        {/* FE-30: Narrow viewport / touch-device guidance.
+            Rendered inside the study shell so the recorder stays mounted and
+            the existing event buffer is preserved. The student can dismiss this
+            by widening the viewport or switching to a keyboard-primary device.
+            Assessment modes do not pause; practice is auto-paused above. */}
+        {showGuidance && !isCompleted && (
+          <div
+            className="mb-5 rounded-card border border-warning-text/30 bg-warning-soft p-4 text-warning-text text-sm"
+            role="alert"
+            aria-live="polite"
+          >
+            <DeviceGuidance
+              onBack={onExit}
+              backLabel={t('typingGuidance.backToDashboard')}
+            />
+          </div>
+        )}
+
         {/* Interactive Typing Surface */}
         <TypingStage
           assignedText={assignedText}
@@ -412,35 +554,39 @@ export function TypingSessionPage({
           inputLabel={t('typing.inputLabel')}
         />
 
-        {!isFixture && submission.error && (
-          <ErrorMessage
-            error={submission.error}
-            onRetry={submission.canRetry ? submission.retry : undefined}
-            retrying={isSubmitting}
-          />
-        )}
+        {!isFixture &&
+          submission.error &&
+          submission.error.code !== 'INVALID_SUBMISSION' && (
+            <ErrorMessage
+              error={submission.error}
+              onRetry={submission.canRetry ? submission.retry : undefined}
+              retrying={isSubmitting}
+            />
+          )}
         {!isFixture && ['expired', 'abandoned'].includes(submission.status) && (
           <p role="alert" className="mt-4 text-error-text">
             {t(`sessionFlow.${submission.status}`)}
           </p>
         )}
 
-        {/* Controls Bar */}
+        {/* Controls Bar — kept directly below TypingStage so blur never shifts Pause/Restart */}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={togglePause}
-              className="inline-flex items-center justify-center gap-2 font-body rtl:font-arabic font-bold text-ink bg-surface border-2 border-border-control rounded-full cursor-pointer no-underline [transition:background-color_var(--motion-fast),_border-color_var(--motion-fast)] enabled:hover:bg-subtle enabled:hover:border-ink disabled:border-border-subtle disabled:text-disabled-text disabled:cursor-not-allowed h-10 py-0 px-4 text-[14px]"
-            >
-              {isPaused ? <PlayIcon size={16} /> : <PauseIcon size={16} />}
-              <span>{isPaused ? t('typing.resume') : t('typing.pause')}</span>
-            </button>
+            {pauseAllowed && (
+              <button
+                type="button"
+                onClick={togglePause}
+                className="inline-flex min-h-11 items-center justify-center gap-2 font-body rtl:font-arabic font-bold text-ink bg-surface border-2 border-border-control rounded-full cursor-pointer no-underline [transition:background-color_var(--motion-fast),_border-color_var(--motion-fast)] enabled:hover:bg-subtle enabled:hover:border-ink disabled:border-border-subtle disabled:text-disabled-text disabled:cursor-not-allowed py-0 px-4 text-[14px]"
+              >
+                {isPaused ? <PlayIcon size={16} /> : <PauseIcon size={16} />}
+                <span>{isPaused ? t('typing.resume') : t('typing.pause')}</span>
+              </button>
+            )}
 
             <button
               type="button"
               onClick={() => setShowRestartConfirm(true)}
-              className="inline-flex items-center justify-center gap-2 font-body rtl:font-arabic font-bold text-ink bg-surface border-2 border-border-control rounded-full cursor-pointer no-underline [transition:background-color_var(--motion-fast),_border-color_var(--motion-fast)] enabled:hover:bg-subtle enabled:hover:border-ink disabled:border-border-subtle disabled:text-disabled-text disabled:cursor-not-allowed h-10 py-0 px-4 text-[14px]"
+              className="inline-flex min-h-11 items-center justify-center gap-2 font-body rtl:font-arabic font-bold text-ink bg-surface border-2 border-border-control rounded-full cursor-pointer no-underline [transition:background-color_var(--motion-fast),_border-color_var(--motion-fast)] enabled:hover:bg-subtle enabled:hover:border-ink disabled:border-border-subtle disabled:text-disabled-text disabled:cursor-not-allowed py-0 px-4 text-[14px]"
             >
               <RotateCcwIcon size={16} />
               <span>{t('common.restart')}</span>
@@ -457,14 +603,19 @@ export function TypingSessionPage({
           </div>
         </div>
 
-        {/* Physical QWERTY Keyboard Guide */}
-        {showHandGuide && (
-          <HandGuide
-            nextChar={nextChar}
-            label={t('typing.handGuideDescription')}
-          />
-        )}
-        <KeyboardGuide nextChar={nextChar} />
+        {/* Physical QWERTY Keyboard Guide with overlaid Hand Guide */}
+        <KeyboardGuide
+          nextChar={nextChar}
+          overlay={
+            showHandGuide ? (
+              <HandGuide
+                nextChar={nextChar}
+                label={t('typing.handGuideDescription')}
+                overlay
+              />
+            ) : null
+          }
+        />
 
         {/* Pause Overlay */}
         {isPaused && (

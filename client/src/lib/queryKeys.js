@@ -89,6 +89,15 @@ export const queryKeys = {
   },
   // Student owned enrollments
   myCourses: resource('my-courses'),
+  // Student placement state and due-review queue (owner-scoped)
+  placement: resource('placement'),
+  reviews: resource('reviews'),
+  courseEntryCheck: (ownerId, courseId) => {
+    if (typeof courseId !== 'string' || !courseId.trim()) {
+      throw new TypeError('A course ID is required');
+    }
+    return [...owner(ownerId), 'course-entry-check', courseId];
+  },
   // Student course path for an enrolled course
   coursePath: (ownerId, courseId) => {
     if (typeof courseId !== 'string' || !courseId.trim()) {
@@ -109,5 +118,18 @@ export const queryKeys = {
     ...owner(ownerId),
     'analytics',
     normalizeAnalyticsFilters(filters),
+  ],
+  adminUsers: (ownerId, filters = {}) => [
+    ...owner(ownerId),
+    'admin-users',
+    filters,
+  ],
+  adminContent: (ownerId) => [
+    ...owner(ownerId),
+    'admin-content',
+  ],
+  adminSettings: (ownerId) => [
+    ...owner(ownerId),
+    'admin-settings',
   ],
 };

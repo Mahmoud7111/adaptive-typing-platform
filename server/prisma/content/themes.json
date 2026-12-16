@@ -1,1 +1,19 @@
-[]
+{
+  "version": "content-v1",
+  "themes": [
+    {
+      "id": "home-row-starters",
+      "version": "content-v1",
+      "label": "Home row starters",
+      "wordListIds": ["home-row"],
+      "source": "team-authored"
+    },
+    {
+      "id": "top-row-words",
+      "version": "content-v1",
+      "label": "Top row words",
+      "wordListIds": ["top-row"],
+      "source": "team-authored"
+    }
+  ]
+}

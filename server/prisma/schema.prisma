@@ -41,11 +41,12 @@ model User {
   typingSessions   TypingSession[]
   activities       DailyActivity[]
   badges           UserBadge[]
-  certificates     Certificate[]
+  xpEvents         XpEvent[]
   forumThreads     ForumThread[]
   forumPosts       ForumPost[]
   forumReports     ForumReport[]
   auditLogs        AdminAuditLog[]
+  enrollments      CourseEnrollment[]
 }
 
 model AuthSession {
@@ -87,14 +88,19 @@ model KeyStat {
   attempts       Int      @default(0)
   latencySamples Int      @default(0)
   sessions       Int      @default(0)
+  reviewStage    Int      @default(0)
+  lastReviewAt   DateTime?
+  nextReviewAt   DateTime?
   updatedAt      DateTime @updatedAt
   @@id([userId, key])
+  @@index([userId, status, nextReviewAt])
 }
 
 model SettingVersion {
   id        String   @id
   values    Json
   createdAt DateTime @default(now())
+  sessions  TypingSession[]
 }
 
 model TypingSession {
@@ -107,6 +113,7 @@ model TypingSession {
   status         String   @default("created")
   rules          Json
   settingsId     String
+  settings       SettingVersion @relation(fields: [settingsId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   engineVersion  String   @default("teammate-migration-v1")
   startedAt      DateTime @default(now())
   expiresAt      DateTime
@@ -120,8 +127,8 @@ model TypingSession {
   payloadHash    String?
   result         Json?
   log            KeystrokeLog?
-  certificate    Certificate?
   @@index([userId, startedAt])
+  @@index([settingsId])
 }
 
 model KeystrokeLog {
@@ -156,23 +163,11 @@ model UserBadge {
   earnedAt DateTime @default(now())
   @@id([userId, badgeId])
 }
-model Certificate {
-  id String @id @default(uuid()) @db.Uuid
-  userId String @db.Uuid
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  sessionId String? @unique @db.Uuid
-  session TypingSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
-  code String @unique
-  netWpm Float
-  accuracy Float
-  isRevoked Boolean @default(false)
-  issuedAt DateTime @default(now())
-}
 model ForumThread {
   id String @id @default(uuid()) @db.Uuid
-  userId String @db.Uuid
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title String
+  userId String? @db.Uuid
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  title String?
   isPinned Boolean @default(false)
   isHidden Boolean @default(false)
   createdAt DateTime @default(now())
@@ -224,4 +219,138 @@ model Word {
 }
 model BlockedWord {
   word String @id
+}
+
+// Course versions hold immutable student-facing snapshots after publication.
+model Course {
+  id        String          @id @default(uuid()) @db.Uuid
+  slug      String          @unique
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  versions  CourseVersion[]
+  enrollments CourseEnrollment[] @relation("EnrollmentCourse")
+}
+
+model CourseVersion {
+  id             String             @id @default(uuid()) @db.Uuid
+  courseId       String             @db.Uuid
+  course         Course             @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  versionLabel   String
+  title          String
+  description    String             @default("")
+  level          String
+  topic          String
+  status         String             @default("draft")
+  estimatedHours Float
+  keyFocus       String
+  tags           Json               @default("[]")
+  prerequisites  Json
+  objectives     Json
+  units          Json
+  revision       Int                @default(1)
+  publishedAt    DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  enrollments    CourseEnrollment[]
+
+  @@unique([courseId, versionLabel])
+  @@index([status, publishedAt])
+  @@index([courseId, status])
+}
+
+model CourseEnrollment {
+  id             String        @id @default(uuid()) @db.Uuid
+  userId         String        @db.Uuid
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId       String        @db.Uuid
+  course         Course        @relation("EnrollmentCourse", fields: [courseId], references: [id], onDelete: Restrict)
+  courseVersionId String       @db.Uuid
+  courseVersion  CourseVersion @relation(fields: [courseVersionId], references: [id], onDelete: Restrict)
+  status         String        @default("active")
+  completedLessonIds String[]  @default([])
+  enrolledAt     DateTime      @default(now())
+  lastActiveAt   DateTime      @default(now())
+  completedAt    DateTime?
+
+  @@unique([userId, courseVersionId])
+  @@index([userId, enrolledAt])
+  @@index([courseId, courseVersionId])
+}
+
+// Compatible cached exercise texts validated against explicit spec, content, and rule versions.
+model PracticeText {
+  id                String   @id @default(uuid()) @db.Uuid
+  cacheKey          String   @unique
+  text              String
+  source            String
+  specVersion       String
+  contentVersion    String
+  validationVersion String
+  settingsVersion   String
+  cacheVersion      String
+  spec              Json
+  relaxations       Json
+  expiresAt         DateTime
+  createdAt         DateTime @default(now())
+  lastUsedAt        DateTime @default(now())
+
+  @@index([expiresAt])
+  @@index([contentVersion, validationVersion, settingsVersion])
+}
+
+// Bounded generation outcomes and permitted relaxations without storing credentials or PII.
+model GenerationAttempt {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String?  @db.Uuid
+  sessionId     String?  @db.Uuid
+  cacheKey      String
+  provider      String
+  model         String?
+  attemptNumber Int      @default(1)
+  outcome       String
+  durationMs    Int
+  errorCode     String?
+  relaxations   Json
+  createdAt     DateTime @default(now())
+
+  @@index([cacheKey, createdAt])
+  @@index([userId, createdAt])
+  @@index([outcome, createdAt])
+}
+
+// Durable coordination, lease claims, and checkpoints for maintenance and pre-generation jobs.
+model JobRun {
+  jobName             String    @id
+  status              String    @default("idle")
+  claimOwner          String?
+  claimExpiresAt      DateTime?
+  lastStartedAt       DateTime?
+  lastCompletedAt     DateTime?
+  nextRunAt           DateTime  @default(now())
+  checkpoint          Json?
+  consecutiveFailures Int       @default(0)
+  lastErrorSummary    String?
+  updatedAt           DateTime  @updatedAt
+
+  @@index([status, nextRunAt])
+  @@index([claimExpiresAt])
+}
+
+// Versioned reward ledger ensuring lossless, deduplicated XP, streak, goal, and badge events.
+model XpEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId String?  @db.Uuid
+  eventKey  String
+  type      String
+  amount    Int      @default(0)
+  localDate String
+  timezone  String
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@unique([userId, eventKey])
+  @@index([userId, createdAt])
+  @@index([sessionId])
 }

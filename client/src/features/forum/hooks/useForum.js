@@ -20,16 +20,24 @@ import { queryKeys } from '../../../lib/queryKeys.js';
  * The injected adapter is for isolated review/test fixtures, never a policy override.
  */
 export function useForum(providedApi) {
-  const { user } = useAuth();
+  const { user, csrfToken } = useAuth();
   const accountId = user?.id;
   const role = user?.role;
   const name = user?.name;
   const instanceId = useId();
-  const api = useMemo(() => providedApi ?? createForumApi({
-    id: accountId,
-    role,
-    name,
-  }), [providedApi, accountId, role, name]);
+  const api = useMemo(
+    () =>
+      providedApi ??
+      createForumApi(
+        {
+          id: accountId,
+          role,
+          name,
+        },
+        { csrfToken },
+      ),
+    [providedApi, accountId, role, name, csrfToken],
+  );
   const queryClient = useQueryClient();
   const [listOptions, setListOptions] = useState({
     page: 1,

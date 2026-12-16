@@ -7,4 +7,23 @@ export function matchesToken(received, expected) {
   if (typeof received !== 'string' || !/^[a-f0-9]{64}$/.test(received)) return false;
   return timingSafeEqual(Buffer.from(received), Buffer.from(expected));
 }
-export const cookieOptions = config => ({ httpOnly: true, sameSite: 'lax', secure: config.NODE_ENV === 'production', path: '/' });
+/**
+ * Build HttpOnly session cookie options from validated deployment configuration.
+ * Review COOKIE_SAME_SITE and COOKIE_SECURE for cross-origin production deployments.
+ */
+export function cookieOptions(config = {}) {
+  const sameSite = config.COOKIE_SAME_SITE ?? 'lax';
+  const secure =
+    config.COOKIE_SECURE === 'true'
+      ? true
+      : config.COOKIE_SECURE === 'false'
+        ? false
+        : config.NODE_ENV === 'production' || sameSite === 'none';
+
+  return {
+    httpOnly: true,
+    sameSite,
+    secure,
+    path: '/',
+  };
+}

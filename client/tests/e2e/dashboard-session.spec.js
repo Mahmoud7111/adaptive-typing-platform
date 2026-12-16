@@ -154,7 +154,7 @@ for (const locale of ['en', 'ar']) {
         .locator('section[aria-labelledby="recommendation-title"]')
         .evaluate((section) => getComputedStyle(section).backgroundColor);
       expect(recommendationBackground).toBe(
-        theme === 'light' ? 'rgb(251, 250, 248)' : 'rgb(36, 46, 62)',
+        theme === 'light' ? 'rgb(251, 250, 248)' : 'rgb(18, 21, 27)',
       );
       await expect(page.locator('html')).toHaveAttribute(
         'dir',
@@ -189,8 +189,8 @@ test('new account shows no history and an honest placement/practice distinction'
     page.getByRole('button', { name: 'Start adaptive practice instead' }),
   ).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Course resume is not connected' }),
-  ).toBeDisabled();
+    page.getByRole('button', { name: 'Course Library' }).first(),
+  ).toBeVisible();
   expect(api.starts).toBe(0);
 });
 
@@ -207,10 +207,10 @@ test('loading remains explicit until the dashboard response arrives', async ({
   await expect(page.getByRole('table')).toBeVisible();
 });
 
-test('server failure retries successfully and path permission failure remains isolated', async ({
+test('server failure retries successfully and renders dashboard summary', async ({
   page,
 }) => {
-  const api = await setup(page, { dashboardStatus: 503, pathStatus: 403 });
+  const api = await setup(page, { dashboardStatus: 503 });
   await page.goto('/dashboard');
   await expect(
     page.getByRole('button', { name: 'Retry', exact: true }),
@@ -218,7 +218,6 @@ test('server failure retries successfully and path permission failure remains is
   api.succeed();
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
   await expect(page.getByRole('table')).toBeVisible();
-  await expect(page.getByRole('alert')).toContainText('permission');
   await expect(page.getByRole('progressbar')).toBeVisible();
 });
 

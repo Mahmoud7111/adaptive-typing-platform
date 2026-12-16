@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import dotenv from 'dotenv';
 import { assertLocalDatabase } from './database-target.js';
+import { runDiscoveredTests } from './test-discovery.js';
 
 const require = createRequire(new URL('../server/package.json', import.meta.url));
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -28,4 +29,17 @@ function run(args, cwd) {
 }
 if (operation === 'seed') run(['prisma/seed.js'], server);
 else run([require.resolve('prisma/build/index.js'), ...commands[operation], '--config', 'prisma.config.mjs', ...extra], server);
-if (operation === 'test') run(['--test', 'server/tests/integration/database.test.js', 'server/tests/integration/features.test.js'], root);
+if (operation === 'test') {
+  // Auto-discover every server/tests/integration/*.test.js file and print the
+  // executed file manifest so newly added integration suites cannot go unrun (BE-10).
+  const { status } = runDiscoveredTests({
+    label: 'integration',
+    directories: ['server/tests/integration'],
+    nodeArgs: ['--test-concurrency=1'],
+    rootDir: root,
+    env,
+  });
+  if (status !== 0) {
+    process.exit(status);
+  }
+}

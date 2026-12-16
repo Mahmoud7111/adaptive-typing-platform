@@ -1,5 +1,4 @@
 /** Starter public landing: explains learning without fetching or inventing student data. */
-import { Link } from 'react-router-dom';
 import { useTranslation } from '../../i18n/useTranslation.js';
 import {
   ArrowRightIcon,
@@ -17,7 +16,10 @@ const learningSteps = ['practice', 'result', 'next'];
 function PracticeIllustration({ t }) {
   return (
     <figure className="landing-example">
-      <figcaption className="landing-example-label">{t('landing.exampleLabel')}</figcaption>
+      <figcaption className="landing-example-label">
+        <span className="landing-pill-dot" aria-hidden="true" />
+        <span>{t('landing.exampleLabel')}</span>
+      </figcaption>
       <svg
         className="landing-finger-art"
         viewBox="0 0 420 150"
@@ -26,7 +28,8 @@ function PracticeIllustration({ t }) {
         <path
           d="M22 131C66 118 105 93 155 68c14-7 26 0 25 13l-2 17 26-30c8-9 22-4 19 8l-10 33 33-32c9-8 22 1 16 12l-23 36 42-25c10-6 21 5 13 14l-42 34c-14 11-35 15-54 9l-39-12c-29-9-67-9-111 2Z"
           fill="none"
-          stroke="var(--tf-color-text-inverse)"
+          stroke="var(--tf-color-text-primary)"
+          strokeOpacity="0.16"
           strokeWidth="18"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -35,11 +38,11 @@ function PracticeIllustration({ t }) {
           d="M22 131C66 118 105 93 155 68c14-7 26 0 25 13l-2 17 26-30c8-9 22-4 19 8l-10 33 33-32c9-8 22 1 16 12l-23 36 42-25c10-6 21 5 13 14l-42 34c-14 11-35 15-54 9l-39-12c-29-9-67-9-111 2"
           fill="none"
           stroke="var(--tf-color-illustration-tangerine)"
-          strokeWidth="2"
+          strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <g transform="translate(314 30) rotate(8)">
+        <g className="landing-art-keycap" transform="translate(314 30) rotate(8)">
           <path
             d="M0 10 54 0l38 10-54 13Z"
             fill="var(--tf-color-learning-accent)"
@@ -256,6 +259,8 @@ export function LandingPage({ onStartLearning, onLogin }) {
               {['F', 'J', 'D', 'K', 'A', 'L'].map((key, index) => (
                 <g
                   key={key}
+                  className="landing-touch-key"
+                  style={{ '--key-index': index }}
                   transform={`translate(${index * 42} ${index % 2 ? 18 : 0})`}
                 >
                   <path
@@ -525,7 +530,6 @@ export function LandingPage({ onStartLearning, onLogin }) {
               <h2>{t('landing.exploreTitle')}</h2>
               <a href="#how-it-works" onClick={focusExplanation}>{t('landing.howLink')}</a>
               <a href="#questions">{t('landing.questionsTitle')}</a>
-              <Link to="/verify-certificate">{t('nav.verifyCertificate')}</Link>
             </nav>
             <nav aria-label={t('landing.accountTitle')}>
               <h2>{t('landing.accountTitle')}</h2>

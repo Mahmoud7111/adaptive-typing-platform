@@ -9,6 +9,8 @@ export const SESSION_POINTER_KEY = 'typeflow.activeSession';
 const initialState = () => ({
   assignment: null,
   result: null,
+  courseContext: null,
+  timedContext: null,
   status: 'idle',
   error: null,
   canRetry: false,
@@ -105,6 +107,9 @@ export function createSessionController({
       seenRewards.add(reward.id);
     }
     frozenPayload = null;
+    // Once a result is officially committed on the server, clear the reload pointer
+    // so starting the next lesson never recovers this already-finished attempt.
+    forget();
     publish({
       result,
       status: 'completed',
@@ -151,6 +156,59 @@ export function createSessionController({
       });
     }
     return true;
+  }
+
+  /** Start one server assignment via an explicit API caller, reusing in-progress attempts. */
+  async function startAssignment(
+    requestAssignment,
+    courseContext = null,
+    timedContext = null,
+  ) {
+    if (!active || busy) {
+      return false;
+    }
+    const isTerminal =
+      Boolean(state.result) ||
+      ['completed', 'abandoned', 'expired'].includes(state.status);
+    if (state.assignment && !isTerminal) {
+      return true;
+    }
+    if (isTerminal) {
+      forget();
+      publish(initialState());
+    }
+    if (readPointer(storage, ownerId)) {
+      return controller.recover();
+    }
+    const ticket = ++epoch;
+    busy = true;
+    publish({ status: 'starting', error: null, courseContext, timedContext });
+    try {
+      const assignment = await requestAssignment();
+      if (!active || ticket !== epoch) {
+        return false;
+      }
+      remember(assignment.sessionId);
+      publish({
+        assignment,
+        courseContext,
+        timedContext,
+        status: 'ready',
+        lostProgress: false,
+      });
+      return true;
+    } catch (error) {
+      if (active && ticket === epoch) {
+        publish({ status: 'start-error', error });
+      }
+      // NOTE FOR DEVS — backend start idempotency is not available. A lost
+      // start response may leave an orphan assignment; never auto-retry it.
+      return false;
+    } finally {
+      if (ticket === epoch) {
+        busy = false;
+      }
+    }
   }
 
   const controller = {
@@ -204,38 +262,23 @@ export function createSessionController({
     },
     /** Start once per user action. Reuse any current attempt instead of replacing it. */
     async startPractice() {
-      if (!active || busy) {
-        return false;
-      }
-      if (state.assignment || state.result) {
-        return true;
-      }
-      if (readPointer(storage, ownerId)) {
-        return controller.recover();
-      }
-      const ticket = ++epoch;
-      busy = true;
-      publish({ status: 'starting', error: null });
-      try {
-        const assignment = await api.startPracticeSession(csrfToken);
-        if (!active || ticket !== epoch) {
-          return false;
-        }
-        remember(assignment.sessionId);
-        publish({ assignment, status: 'ready', lostProgress: false });
-        return true;
-      } catch (error) {
-        if (active && ticket === epoch) {
-          publish({ status: 'start-error', error });
-        }
-        // NOTE FOR DEVS — backend start idempotency is not available. A lost
-        // start response may leave an orphan assignment; never auto-retry it.
-        return false;
-      } finally {
-        if (ticket === epoch) {
-          busy = false;
-        }
-      }
+      return startAssignment(() => api.startPracticeSession(csrfToken), null);
+    },
+    /** Start one server-assigned course lesson attempt using owned enrollment context. */
+    async startCourse({ enrollmentId, lessonId }) {
+      return startAssignment(
+        () => api.startCourseSession(csrfToken, { enrollmentId, lessonId }),
+        { enrollmentId, lessonId },
+        null,
+      );
+    },
+    /** Start one server-assigned timed test attempt with an approved duration in seconds. */
+    async startTimed({ durationSeconds }) {
+      return startAssignment(
+        () => api.startTimedSession(csrfToken, durationSeconds),
+        null,
+        { durationSeconds },
+      );
     },
     /** Freeze the first wire payload. Rendering/pause/retry cannot change it afterward. */
     async submit(payload) {
@@ -315,7 +358,32 @@ export function createSessionController({
     },
     /** Request a new assignment only after explicit replacement succeeds. */
     async restart() {
-      return (await controller.abandon()) ? controller.startPractice() : false;
+      // Preserve course-lesson context across restarts even when assignment.rules
+      // omits enrollmentId/lessonId, so retrying a failed lesson still evaluates
+      // and updates that enrollment's progress upon completion.
+      const enrollmentId =
+        state.result?.courseEffect?.enrollmentId ??
+        state.courseContext?.enrollmentId ??
+        state.assignment?.rules?.enrollmentId;
+      const lessonId =
+        state.result?.courseEffect?.lessonId ??
+        state.courseContext?.lessonId ??
+        state.assignment?.rules?.lessonId;
+      const timedDurationSeconds =
+        state.timedContext?.durationSeconds ??
+        (state.assignment?.mode === 'timed' && state.assignment?.rules?.durationMs
+          ? Math.round(state.assignment.rules.durationMs / 1000)
+          : null);
+      if (!(await controller.abandon())) {
+        return false;
+      }
+      if (enrollmentId && lessonId) {
+        return controller.startCourse({ enrollmentId, lessonId });
+      }
+      if (timedDurationSeconds) {
+        return controller.startTimed({ durationSeconds: timedDurationSeconds });
+      }
+      return controller.startPractice();
     },
     /** Clear on logout/dismissal; invalidate every outstanding operation. */
     clear() {

@@ -12,6 +12,8 @@ import {
   saveAdminCourseDraft,
   createSuccessorDraft,
   archiveCourse,
+  validateAdminCourse,
+  publishAdminCourse,
   setAdminCourseScenario,
   getAdminCourseScenario,
   resetAdminCourseFixtureState,
@@ -110,6 +112,40 @@ export function useArchiveCourse() {
 
   return useMutation({
     mutationFn: (courseId) => archiveCourse(courseId, csrfToken),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({
+        queryKey: ['owner', ownerId, 'admin-courses'],
+      });
+      if (data?.course?.id) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.adminCourse(ownerId, data.course.id),
+        });
+      }
+    },
+  });
+}
+
+/**
+ * Mutation hook to validate a course draft's prerequisite graph and completion policies.
+ */
+export function useValidateCourse() {
+  return useMutation({
+    mutationFn: ({ courseId, courseData }) =>
+      validateAdminCourse(courseId, courseData),
+  });
+}
+
+/**
+ * Mutation hook to publish a validated course draft into an immutable version (SYS-62).
+ */
+export function usePublishCourse() {
+  const queryClient = useQueryClient();
+  const { user, csrfToken } = useAuth();
+  const ownerId = user?.id || 'admin-default';
+
+  return useMutation({
+    mutationFn: ({ courseId, versionLabel, revision }) =>
+      publishAdminCourse(courseId, { versionLabel, revision }, csrfToken),
     onSuccess: (data) => {
       queryClient.invalidateQueries({
         queryKey: ['owner', ownerId, 'admin-courses'],

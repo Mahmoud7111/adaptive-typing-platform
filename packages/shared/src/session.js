@@ -1,53 +1,41 @@
 /**
  * Shared typing-session request and response contracts for the current API.
  * The browser records events; the server replays them to produce official
- * results. Future lesson/placement/test modes require reviewed schema changes.
+ * results. Server-issued assignments capture the selected mode policy and
+ * the fields needed to replay its deadline and learning rules.
  */
 import { z } from 'zod';
+import { sessionModeSchema, sessionSourceSchema, sessionStatusSchema } from './enums.js';
+import { rewardNotificationEventSchema } from './gamification.js';
+import { modePolicyFor, sessionRulesSchema } from './modeRules.js';
 
-// type selects the event shape. Only insert carries char; t is elapsed
-// milliseconds from the first insert and seq preserves capture order.
-// Schema validation checks shape; server replay checks the event sequence.
-export const eventSchema = z.discriminatedUnion('type', [
-  z
-    .object({
-      seq: z.number().int().nonnegative(),
-      type: z.literal('insert'),
-      t: z.number().finite().nonnegative(),
-      char: z
-        .string()
-        .length(1)
-        .regex(/^[ -~]$/),
-    })
-    .strict(),
-  ...['backspace', 'pause', 'resume'].map((type) =>
-    z
-      .object({
-        seq: z.number().int().nonnegative(),
-        type: z.literal(type),
-        t: z.number().finite().nonnegative(),
-      })
-      .strict(),
-  ),
-]);
-// No scores/correctness flags are accepted from the client. finishTimeMs uses
-// the same elapsed clock as events; the server enforces mode-specific timing.
-export const submissionSchema = z
-  .object({
-    events: z.array(eventSchema).min(1).max(5000),
-    finishTimeMs: z.number().finite().nonnegative(),
-  })
-  .strict();
-// Practice is the only implemented machine mode. Display labels stay in the UI.
-export const sessionModeSchema = z.literal('practice');
-export const sessionSourceSchema = z.literal('fallback');
-export const startSessionSchema = z
-  .object({ mode: z.literal('practice').default('practice') })
-  .strict();
+export { eventSchema, submissionSchema } from './keystroke.js';
+export { sessionModeSchema, sessionSourceSchema } from './enums.js';
+
+// Empty start bodies preserve the existing practice-client contract.
 export const idSchema = z.uuid();
 
+const courseStartFields = {
+  enrollmentId: idSchema.optional(),
+  lessonId: z.string().min(1).optional(),
+};
+
+function hasPairedCourseContext(value) {
+  return Boolean(value.enrollmentId) === Boolean(value.lessonId);
+}
+
+export const startSessionSchema = z
+  .discriminatedUnion('mode', [
+    z.object({ mode: z.literal('practice'), ...courseStartFields }).strict(),
+    z.object({ mode: z.literal('placement') }).strict(),
+    z.object({ mode: z.literal('lesson'), ...courseStartFields }).strict(),
+    z.object({ mode: z.literal('review'), ...courseStartFields }).strict(),
+    z.object({ mode: z.literal('timed'), durationSeconds: z.union([z.literal(60), z.literal(180), z.literal(300)]) }).strict(),
+  ])
+  .refine(hasPairedCourseContext, 'enrollmentId and lessonId must be provided together')
+  .or(z.object({}).strict().transform(() => ({ mode: 'practice' })));
+
 const dateTime = z.iso.datetime();
-const status = z.enum(['created', 'completed', 'abandoned']);
 
 // A server-issued assignment fixes the text, expiry and captured rule versions.
 // source/rules names intentionally match current responses, not draft examples.
@@ -59,16 +47,31 @@ export const sessionAssignmentSchema = z
     source: sessionSourceSchema,
     issuedAt: dateTime,
     expiresAt: dateTime,
-    rules: z
-      .object({
-        pauseAllowed: z.literal(true),
-        eventVersion: z.literal(1),
-        settingsVersion: z.string(),
-        targetWpm: z.number(),
-      })
-      .strict(),
+    rules: sessionRulesSchema,
   })
-  .strict();
+  .strict()
+  .superRefine((assignment, context) => {
+    const { mode, rules } = assignment;
+    if (rules.pauseAllowed !== modePolicyFor(mode).pauseAllowed) {
+      context.addIssue({ code: 'custom', path: ['rules', 'pauseAllowed'], message: 'Pause policy must match the mode' });
+    }
+    if (
+      mode === 'lesson' &&
+      rules.lessonGroupId === undefined &&
+      !(rules.enrollmentId && rules.lessonId)
+    ) {
+      context.addIssue({ code: 'custom', path: ['rules', 'lessonGroupId'], message: 'Lesson assignments require a group or course lesson context' });
+    }
+    if (mode === 'review' && (!rules.reviewKeys || rules.reviewKeys.length === 0)) {
+      context.addIssue({ code: 'custom', path: ['rules', 'reviewKeys'], message: 'Review assignments require captured keys' });
+    }
+    if (rules.focusKeys?.some(key => [...assignment.text].filter(char => char === key).length < 3)) {
+      context.addIssue({ code: 'custom', path: ['rules', 'focusKeys'], message: 'Each focus key requires at least three occurrences in assigned text' });
+    }
+    if (mode === 'timed' && ![60_000, 180_000, 300_000].includes(rules.durationMs)) {
+      context.addIssue({ code: 'custom', path: ['rules', 'durationMs'], message: 'Timed assignments require an allowed duration' });
+    }
+  });
 // Values come from server replay. null means unavailable evidence, not zero;
 // accuracy uses percentages and activeDurationMs excludes permitted pauses.
 export const officialMetricsSchema = z
@@ -80,24 +83,35 @@ export const officialMetricsSchema = z
     activeDurationMs: z.number().finite().nonnegative(),
   })
   .strict();
+/** Immutable course progression effect persisted alongside an official session result (BE-14). */
+export const courseSessionEffectSchema = z
+  .object({
+    enrollmentId: idSchema,
+    courseId: idSchema,
+    courseVersionId: idSchema,
+    lessonId: z.string().min(1),
+    lessonCompleted: z.boolean(),
+    newlyCompleted: z.boolean(),
+    alreadyCompleted: z.boolean(),
+    courseCompleted: z.boolean(),
+    progressPercent: z.number().min(0).max(100),
+    completedLessonsCount: z.number().int().nonnegative(),
+    totalLessonsCount: z.number().int().nonnegative(),
+    nextLessonId: z.string().min(1).nullable(),
+  })
+  .strict();
+
 // Completed result saved atomically with statistics/rewards on the server.
 // Identical accepted submission retries return the saved result, including XP
-// event IDs. Certificate issuance is not implemented, so certificate is null.
+// event IDs.
 export const sessionResultSchema = z
   .object({
     sessionId: idSchema,
     status: z.literal('completed'),
+    mode: sessionModeSchema.optional(),
     metrics: officialMetricsSchema,
     passed: z.boolean(),
-    rewards: z.array(
-      z
-        .object({
-          id: z.string(),
-          type: z.literal('xp'),
-          amount: z.number().int().nonnegative(),
-        })
-        .strict(),
-    ),
+    rewards: z.array(rewardNotificationEventSchema),
     xpEarned: z.number().int().nonnegative(),
     xp: z.number().int().nonnegative(),
     level: z.number().int().positive(),
@@ -115,7 +129,8 @@ export const sessionResultSchema = z
         })
         .strict(),
     ),
-    certificate: z.null(),
+    courseEffect: courseSessionEffectSchema.optional(),
+    placementDecision: z.any().optional(),
   })
   .strict();
 // GET /sessions returns summary rows, including unfinished sessions whose
@@ -127,7 +142,7 @@ export const sessionHistorySchema = z
         .object({
           id: idSchema,
           mode: sessionModeSchema,
-          status,
+          status: sessionStatusSchema,
           netWpm: z.number().nonnegative().nullable(),
           rawAccuracy: z.number().min(0).max(100).nullable(),
           completedAt: dateTime.nullable(),

@@ -30,8 +30,10 @@ async function fixture(run) {
   const emails = [];
   let instant = new Date();
   const inbox = [];
-  const app = createApp({ database, clientUrl: config.CLIENT_URL, config, now: () => instant,
-    random: () => 0.1, sendMail: async mail => inbox.push(mail) });
+  const app = createApp({
+    database, clientUrl: config.CLIENT_URL, config, now: () => instant,
+    random: () => 0.1, sendMail: async mail => inbox.push(mail)
+  });
   const agent = request.agent(app);
   async function user(role = 'STUDENT') {
     const email = `${prefix}-${emails.length}@example.test`; emails.push(email);
@@ -102,8 +104,17 @@ test('FE-06/FE-10 real dashboard refresh and lost-response recovery preserve one
       advance(finishTimeMs + 1000);
       await controller.submit({ events, finishTimeMs });
       assert.equal(controller.getSnapshot().status, 'retry');
+      const committedAfterDroppedResponse = await call(`/sessions/${assignment.sessionId}`);
+      assert.equal(
+        committedAfterDroppedResponse.status,
+        'completed',
+        JSON.stringify({
+          committedAfterDroppedResponse,
+          controllerSnapshot: controller.getSnapshot(),
+        }),
+      );
       await controller.retry();
-      assert.equal(controller.getSnapshot().status, 'completed');
+      assert.equal(controller.getSnapshot().status, 'completed', JSON.stringify(controller.getSnapshot()));
       assert.equal(submits, 1);
       const dashboard = await readDashboard();
       assert.equal(dashboard.recentSessions.length, 1);
@@ -286,19 +297,33 @@ test('profile, permissions, password change and account deletion', async () => f
 test('owned practice, atomic retries/concurrency, dashboard and progress', async () => fixture(async ({ agent, user, login, database, app, advance }) => {
   const person = await user();
   const csrf = await login(person);
-  for (const mode of ['placement', 'lesson', 'review', 'timed', 'certified']) {
-    await agent.post('/api/v1/sessions').set('X-CSRF-Token', csrf).send({ mode }).expect(400);
+  const invalidStarts = [
+    { mode: 'bogus' },
+    { mode: 'timed', durationSeconds: 90 },
+  ];
+  for (const body of invalidStarts) {
+    await agent.post('/api/v1/sessions').set('X-CSRF-Token', csrf).send(body).expect(400);
   }
   assert.equal(await database.typingSession.count({ where: { userId: person.id } }), 0);
+
   const path = await agent.get('/api/v1/path').expect(200);
-  assert.equal(path.body.groups.length, 4);
+  assert.equal(path.body.groups.length, 6);
   const assignments = [];
   for (let index = 0; index < 2; index++) assignments.push((await agent.post('/api/v1/sessions').set('X-CSRF-Token', csrf).send({ mode: 'practice' }).expect(201)).body);
+
   const payload = assignment => ({ events: [...assignment.text].map((char, seq) => ({ seq, type: 'insert', char, t: seq * 200 })), finishTimeMs: (assignment.text.length - 1) * 200 });
   const stranger = await user();
   const strangerAgent = request.agent(app);
   const strangerCsrf = await login(stranger, strangerAgent);
   await strangerAgent.post(`/api/v1/sessions/${assignments[0].sessionId}/submit`).set('X-CSRF-Token', strangerCsrf).send(payload(assignments[0])).expect(404);
+  const invalid = payload(assignments[1]);
+  invalid.events[1].seq = 7;
+  await agent.post(`/api/v1/sessions/${assignments[1].sessionId}/submit`).set('X-CSRF-Token', csrf).send(invalid).expect(422);
+  const rejectedSession = await database.typingSession.findUnique({ where: { id: assignments[1].sessionId } });
+  assert.equal(rejectedSession.status, 'created');
+  assert.equal(rejectedSession.result, null);
+  assert.equal(await database.keystrokeLog.count({ where: { sessionId: assignments[1].sessionId } }), 0);
+  assert.equal((await database.user.findUnique({ where: { id: person.id } })).xp, 0);
   advance(60000);
   const service = createSessionService({ database, now: () => new Date(Date.now() + 60000) });
   const results = await Promise.all(assignments.map(async assignment => ({ body: await service.submit(person.id, assignment.sessionId, payload(assignment)) })));
@@ -338,7 +363,7 @@ test('mastery needs separate evidence across sessions and unlocks prerequisite g
   const person = await user();
   const settings = (await database.settingVersion.findUnique({ where: { id: 'teammate-migration-v1' } })).values;
   const rules = { ...settings, targetWpm: 40, passed: true };
-  const stats = Object.fromEntries([...'asdfjkl;'].map(key => [key, { attempts: 40, errors: 0, totalMs: 4000, timed: 40 }]));
+  const stats = Object.fromEntries([...'asdfjkl'].map(key => [key, { attempts: 40, errors: 0, totalMs: 4000, timed: 40 }]));
   await database.$transaction(async tx => {
     await ensureKeyProgress(tx, person.id);
     const first = await updateKeyProgress(tx, person.id, stats, rules, new Date());
@@ -347,8 +372,8 @@ test('mastery needs separate evidence across sessions and unlocks prerequisite g
   });
   await database.$transaction(async tx => {
     const second = await updateKeyProgress(tx, person.id, stats, rules, new Date());
-    assert.equal(second.mastered.length, 8);
-    assert.deepEqual(second.unlocked.sort(), ['g', 'h']);
+    assert.equal(second.mastered.length, 7);
+    assert.deepEqual(second.unlocked.sort(), [';', 'g', 'h']);
     const top = await tx.keyStat.findUnique({ where: { userId_key: { userId: person.id, key: 'q' } } });
     assert.equal(top.status, 'locked');
   });

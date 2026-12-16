@@ -1,0 +1,97 @@
+{
+  "slug": "fluency-and-cadence",
+  "versionLabel": "v1.0.0",
+  "title": "Fluency & Cadence: Digraphs and Natural Flow",
+  "description": "Transfer shared English key mastery into smooth digraph transitions, steady rhythm, and accurate multi-word passages while keeping course progress independent.",
+  "level": "intermediate",
+  "topic": "speed",
+  "estimatedHours": 3.5,
+  "keyFocus": "Shared home-row and upper-row digraph cadence with steady accuracy",
+  "tags": ["fluency", "cadence", "digraphs", "speed"],
+  "source": "team-authored",
+  "license": "team-authored",
+  "contentVersion": "content-v1",
+  "reviewedBy": "Dev 4 / Dev 5 review",
+  "prerequisites": ["Basic English QWERTY familiarity or Touch Typing Foundations"],
+  "objectives": [
+    "Reduce hesitation across high-frequency English home-row and vowel transitions",
+    "Sustain clean raw accuracy under balanced two-hand cadence",
+    "Pass the final fluency checkpoint with verified official speed and accuracy"
+  ],
+  "units": [
+    {
+      "id": "fac-u1",
+      "unitIndex": 0,
+      "title": "Home & Vowel Digraph Rhythm",
+      "description": "Build smooth alternating-hand rhythm across high-frequency letters.",
+      "lessonCount": 2,
+      "lessons": [
+        {
+          "id": "fac-l1",
+          "lessonIndex": 0,
+          "title": "Home-Row Cadence Anchors (A, S, D, F, J)",
+          "type": "lesson",
+          "keysIntroduced": ["a", "s", "d", "f", "j"],
+          "allowedModes": ["lesson", "practice"],
+          "difficulty": "intermediate",
+          "prerequisites": [],
+          "completionCriteria": {
+            "minAccuracy": 93,
+            "targetWpm": 24
+          }
+        },
+        {
+          "id": "fac-l2",
+          "lessonIndex": 1,
+          "title": "Core Vowel Digraph Flow (K, L, E, I, R)",
+          "type": "practice",
+          "keysIntroduced": ["k", "l", "e", "i", "r"],
+          "allowedModes": ["lesson", "practice"],
+          "difficulty": "intermediate",
+          "prerequisites": ["fac-l1"],
+          "completionCriteria": {
+            "minAccuracy": 93,
+            "targetWpm": 26
+          }
+        }
+      ]
+    },
+    {
+      "id": "fac-u2",
+      "unitIndex": 1,
+      "title": "Sustained Word Flow & Checkpoint",
+      "description": "Hold consistent accuracy and cadence across extended multi-word practice.",
+      "lessonCount": 2,
+      "lessons": [
+        {
+          "id": "fac-l3",
+          "lessonIndex": 0,
+          "title": "High-Frequency Word Rhythm (T, O, U, N, H)",
+          "type": "practice",
+          "keysIntroduced": ["t", "o", "u", "n", "h"],
+          "allowedModes": ["lesson", "practice"],
+          "difficulty": "intermediate",
+          "prerequisites": ["fac-l2"],
+          "completionCriteria": {
+            "minAccuracy": 94,
+            "targetWpm": 28
+          }
+        },
+        {
+          "id": "fac-l4",
+          "lessonIndex": 1,
+          "title": "Fluency & Cadence Final Checkpoint",
+          "type": "checkpoint",
+          "keysIntroduced": [],
+          "allowedModes": ["lesson", "practice"],
+          "difficulty": "intermediate",
+          "prerequisites": ["fac-l3"],
+          "completionCriteria": {
+            "minAccuracy": 95,
+            "targetWpm": 30
+          }
+        }
+      ]
+    }
+  ]
+}

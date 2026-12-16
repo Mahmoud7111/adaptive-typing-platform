@@ -9,14 +9,32 @@ import {
 } from '../../../api/courses.js';
 
 /**
+ * Normalize catalog filter values so equivalent inputs share one cache key.
+ * @param {object} [filters={}]
+ * @returns {{ search: string, level: string, topic: string, tag: string, status: string }}
+ */
+function normalizeCatalogFilters(filters = {}) {
+  return {
+    search: typeof filters.search === 'string' ? filters.search.trim() : '',
+    level: filters.level || 'all',
+    topic: filters.topic || 'all',
+    tag: typeof filters.tag === 'string' ? filters.tag.trim() : '',
+    status: filters.status || 'published',
+  };
+}
+
+/**
  * Hook to query published courses catalog with filters.
  *
- * @param {object} [filters={}] Filter options (search, level, topic, status)
+ * @param {object} [filters={}] Filter options (search, level, topic, tag, status)
+ * @param {object} [options={}] Query options such as `enabled`
  */
-export function useCourses(filters = {}) {
+export function useCourses(filters = {}, { enabled = true } = {}) {
+  const normalized = normalizeCatalogFilters(filters);
   return useQuery({
-    queryKey: queryKeys.courses(filters),
-    queryFn: () => fetchCourses(filters),
+    queryKey: queryKeys.courses(normalized),
+    queryFn: ({ signal }) => fetchCourses(normalized, { signal }),
+    enabled,
     staleTime: 60 * 1000,
   });
 }
@@ -28,23 +46,25 @@ export function useCourses(filters = {}) {
  */
 export function useCourseDetail(courseId) {
   return useQuery({
-    queryKey: queryKeys.course(courseId),
-    queryFn: () => fetchCourseById(courseId),
+    queryKey: courseId ? queryKeys.course(courseId) : ['public', 'course', 'none'],
+    queryFn: ({ signal }) => fetchCourseById(courseId, { signal }),
     enabled: Boolean(courseId),
     staleTime: 60 * 1000,
   });
 }
 
 /**
- * Hook to query student's enrolled courses.
+ * Hook to query the authenticated student's enrolled courses.
+ * Disabled when unauthenticated or when signed in as an admin.
  */
 export function useMyCourses() {
   const { user } = useAuth();
-  const ownerId = user?.id || 'student-demo';
+  const isStudent = Boolean(user?.id && user?.role?.toLowerCase() === 'student');
 
   return useQuery({
-    queryKey: queryKeys.myCourses(ownerId),
-    queryFn: () => fetchMyEnrollments(),
+    queryKey: isStudent ? queryKeys.myCourses(user.id) : ['my-courses-disabled'],
+    queryFn: ({ signal }) => fetchMyEnrollments({ signal }),
+    enabled: isStudent,
     staleTime: 30 * 1000,
   });
 }
@@ -55,18 +75,29 @@ export function useMyCourses() {
 export function useEnrollCourse() {
   const queryClient = useQueryClient();
   const { csrfToken, user } = useAuth();
-  const ownerId = user?.id || 'student-demo';
 
   return useMutation({
     mutationFn: (courseId) => enrollCourse(courseId, { csrfToken }),
-    onSuccess: () => {
-      // Invalidate enrollments and course queries so UI refreshes immediately
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.myCourses(ownerId),
-      });
+    onSuccess: (_data, courseId) => {
+      // Invalidate owned enrollments, catalog, detail, and course path so UI refreshes immediately.
+      if (user?.id) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.myCourses(user.id),
+        });
+        if (courseId) {
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.coursePath(user.id, courseId),
+          });
+        }
+      }
       queryClient.invalidateQueries({
         queryKey: ['public', 'courses'],
       });
+      if (courseId) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.course(courseId),
+        });
+      }
     },
   });
 }

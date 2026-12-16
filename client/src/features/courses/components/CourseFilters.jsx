@@ -79,7 +79,7 @@ export function CourseFilters({
         </div>
 
         {/* Topic Dropdown */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="course-topic-select" className="sr-only">
             {t('courses.topicLabel')}
           </label>
@@ -87,7 +87,7 @@ export function CourseFilters({
             id="course-topic-select"
             value={topic}
             onChange={(e) => onTopicChange(e.target.value)}
-            className="rounded-control border border-border-subtle bg-page px-3.5 py-2.5 text-sm font-medium text-ink focus:border-learning-accent focus:outline-none focus:ring-2 focus:ring-learning-accent/20"
+            className="max-w-full rounded-control border border-border-subtle bg-page px-3.5 py-2.5 text-sm font-medium text-ink focus:border-learning-accent focus:outline-none focus:ring-2 focus:ring-learning-accent/20"
           >
             {topicOptions.map((opt) => (
               <option key={opt.id} value={opt.id}>
@@ -100,7 +100,7 @@ export function CourseFilters({
           <select
             value={status || 'all'}
             onChange={(e) => onStatusChange(e.target.value)}
-            className="rounded-control border border-border-subtle bg-page px-3.5 py-2.5 text-sm font-medium text-ink focus:border-learning-accent focus:outline-none focus:ring-2 focus:ring-learning-accent/20"
+            className="max-w-full rounded-control border border-border-subtle bg-page px-3.5 py-2.5 text-sm font-medium text-ink focus:border-learning-accent focus:outline-none focus:ring-2 focus:ring-learning-accent/20"
             aria-label={t('courses.statusFilter')}
           >
             <option value="all">{t('courses.allStatuses')}</option>

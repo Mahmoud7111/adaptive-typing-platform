@@ -55,11 +55,23 @@ export function createAuthService({ database, config, sendMail, now = () => new 
         if (error.code !== 'INVALID_TOKEN') throw error;
         purpose = 'email-change';
       }
-      if (purpose === 'email-change') await consumeToken(token, 'email-change', async (tx, userId) => {
-        const user = await tx.user.findUnique({ where: { id: userId } });
-        if (!user || user.pendingEmail !== email) throw invalidLink();
-        await tx.user.update({ where: { id: userId }, data: { email, pendingEmail: null } });
-      });
+      if (purpose === 'email-change') {
+        await consumeToken(token, 'email-change', async (tx, userId) => {
+          const user = await tx.user.findUnique({ where: { id: userId } });
+          if (!user || user.pendingEmail !== email) throw invalidLink();
+          try {
+            await tx.user.update({
+              where: { id: userId },
+              data: { email, pendingEmail: null },
+            });
+          } catch (error) {
+            if (error.code === 'P2002') {
+              throw new HttpError(409, 'EMAIL_REGISTERED', 'Email already registered');
+            }
+            throw error;
+          }
+        });
+      }
       return { message: 'Email verified. You can now log in.' };
     },
     async resend({ email }) {
@@ -94,6 +106,8 @@ export function createAuthService({ database, config, sendMail, now = () => new 
     async reset({ token, password }) {
       const passwordHash = await bcrypt.hash(password, 10);
       await consumeToken(token, 'reset', async (tx, userId) => {
+        const user = await tx.user.findUnique({ where: { id: userId } });
+        if (!user?.isActive) throw invalidLink();
         await tx.user.update({ where: { id: userId }, data: { passwordHash } });
         await tx.authSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now() } });
       });

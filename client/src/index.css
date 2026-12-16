@@ -66,8 +66,19 @@
   --tf-color-disabled-bg: #E5E7EB;
   --tf-color-disabled-text: #556576;
   --tf-color-illustration-tangerine: #FF8D43;
+
+  /* Product Colour Pairs (DESIGN.md section 3) */
+  --tf-color-keyboard-case: #E1E9F6;
+  --tf-color-selected-key-evidence: #DCE8FF;
+  --tf-color-map-sand: #F9EFDA;
+  --tf-color-terrace-sage: #D5E9D6;
+  --tf-color-terrace-blue: #D6E5F7;
+  --tf-color-terrace-apricot: #F3C9A4;
   --tf-color-worked-paper: #FFF6E9;
   --tf-color-suggested-drill: #D9EDDF;
+  --tf-color-streak-panel: #F9E7D5;
+  --tf-color-chart-speed: #245BC4;
+  --tf-color-chart-accuracy: #24714F;
 
   /* Overlays & Shadows */
   --tf-color-overlay: rgba(23, 28, 38, 0.48);
@@ -91,19 +102,19 @@
   color-scheme: dark;
 
   /* Canvas & Surfaces */
-  --tf-color-bg-page: #171C26;
-  --tf-color-bg-surface: #242E3E;
-  --tf-color-bg-subtle: #2B3749;
-  --tf-color-bg-inverse: #101722;
+  --tf-color-bg-page: #0A0C0F;
+  --tf-color-bg-surface: #12151B;
+  --tf-color-bg-subtle: #1B1F27;
+  --tf-color-bg-inverse: #0A0C0F;
 
   /* Typography */
   --tf-color-text-primary: #F7F7F9;
-  --tf-color-text-secondary: #B3B9C1;
+  --tf-color-text-secondary: #B6BBC4;
   --tf-color-text-inverse: #F7F7F9;
 
   /* Borders */
-  --tf-color-border-subtle: #42576E;
-  --tf-color-border-control: #8997AA;
+  --tf-color-border-subtle: #2B3240;
+  --tf-color-border-control: #8A93A3;
 
   /* Action Buttons */
   --tf-color-action-primary: #145EFF;
@@ -111,7 +122,7 @@
   --tf-color-action-pressed: #1344C6;
   --tf-color-action-foreground: #FFFFFF;
   --tf-color-action-link: #93C5FD;
-  --tf-color-focus-ring: #93C5FD;
+  --tf-color-focus-ring: #9CB9FF;
 
   /* Learning Activity Accent */
   --tf-color-learning-accent: #145EFF;
@@ -141,14 +152,25 @@
   --tf-color-streak-text: #FDBA74;
 
   /* Disabled States */
-  --tf-color-disabled-bg: #354154;
+  --tf-color-disabled-bg: #232833;
   --tf-color-disabled-text: #B3B9C1;
   --tf-color-illustration-tangerine: #FF8D43;
+
+  /* Product Colour Pairs (DESIGN.md section 3) */
+  --tf-color-keyboard-case: #2B3749;
+  --tf-color-selected-key-evidence: #1E3551;
+  --tf-color-map-sand: #302D29;
+  --tf-color-terrace-sage: #283D34;
+  --tf-color-terrace-blue: #293C52;
+  --tf-color-terrace-apricot: #48372E;
   --tf-color-worked-paper: #292C31;
   --tf-color-suggested-drill: #203A31;
+  --tf-color-streak-panel: #403129;
+  --tf-color-chart-speed: #93B5FF;
+  --tf-color-chart-accuracy: #84CDA8;
 
   /* Overlays & Shadows */
-  --tf-color-overlay: rgba(16, 23, 34, 0.72);
+  --tf-color-overlay: rgba(8, 10, 14, 0.74);
   --tf-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.25);
   --tf-shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.40);
   --lip-primary: 0 3px 0 var(--tf-color-learning-lip);
@@ -198,6 +220,7 @@
   --color-action-pressed: var(--tf-color-action-pressed);
   --color-action-foreground: var(--tf-color-action-foreground);
   --color-action-link: var(--tf-color-action-link);
+  --color-action-focus: var(--tf-color-focus-ring);
   --color-focus-ring: var(--tf-color-focus-ring);
   --color-learning-accent: var(--tf-color-learning-accent);
   --color-learning-foreground: var(--tf-color-learning-foreground);
@@ -218,6 +241,17 @@
   --color-streak-text: var(--tf-color-streak-text);
   --color-disabled-bg: var(--tf-color-disabled-bg);
   --color-disabled-text: var(--tf-color-disabled-text);
+  --color-keyboard-case: var(--tf-color-keyboard-case);
+  --color-selected-key-evidence: var(--tf-color-selected-key-evidence);
+  --color-map-sand: var(--tf-color-map-sand);
+  --color-terrace-sage: var(--tf-color-terrace-sage);
+  --color-terrace-blue: var(--tf-color-terrace-blue);
+  --color-terrace-apricot: var(--tf-color-terrace-apricot);
+  --color-worked-paper: var(--tf-color-worked-paper);
+  --color-suggested-drill: var(--tf-color-suggested-drill);
+  --color-streak-panel: var(--tf-color-streak-panel);
+  --color-chart-speed: var(--tf-color-chart-speed);
+  --color-chart-accuracy: var(--tf-color-chart-accuracy);
   --color-overlay: var(--tf-color-overlay);
   --shadow-card: var(--tf-shadow-card);
   --shadow-popover: var(--tf-shadow-popover);
@@ -304,7 +338,6 @@
 
 .site-header {
   background: var(--tf-color-bg-surface);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--tf-color-border-subtle) 72%, transparent);
 }
 
 .public-site-header {
@@ -371,10 +404,28 @@ textarea {
   background-color: var(--tf-color-learning-accent);
 }
 
-/* Keyboard feedback is immediate, including controls with utility transitions.
-   This does not intercept input or introduce provider/session state. */
-:where(button, a, input, select, textarea):focus-visible {
+/* Keyboard feedback is immediate, including controls with utility transitions,
+   and retains the 3px semantic focus ring with 2px offset even when utility
+   classes reset default focus outlines. This does not intercept input or
+   introduce provider/session state. */
+:where(button, a, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid var(--tf-color-focus-ring);
+  outline-offset: 2px;
   transition-duration: 0s !important;
+}
+
+/* Forced-colours / Windows High Contrast support (DESIGN.md sections 5.3, 7.1, 8.2, 10):
+   ensure keyboard focus rings and key/card boundaries remain distinguishable when custom
+   background fills and box-shadows are stripped by the operating system. */
+@media (forced-colors: active) {
+  :where(button, a, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .skip-link:focus {
+    outline: 3px solid Highlight;
+  }
 }
 
 /* Pointer-specific decoration is deliberately absent: controls do not lift,
@@ -425,22 +476,111 @@ textarea {
   display: none;
 }
 
-/* Clip the duplicate image past the blue key; lighten the wordmark alone. */
-[data-theme="dark"] .brand-logo__dark-wordmark {
+/* Clip the duplicate image past the blue key; lighten the wordmark alone on dark surfaces. */
+[data-theme="dark"] .brand-logo__dark-wordmark,
+.public-site-header .brand-logo__dark-wordmark {
   display: block;
   clip-path: inset(0 0 0 26.5%);
   filter: brightness(0) invert(1);
 }
 /* Starter landing uses the shared palette, fonts and motion policy.
-   Its illustrations are static teaching examples, never simulated account data. */
+   Light mode leads with bright warm paper and elevated cards; Dark mode matches
+   the deep obsidian workspace. All decorative motion stops under reduced-motion. */
+@keyframes tf-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tf-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tf-caret-blink {
+  0%, 49% {
+    border-block-end-color: var(--tf-color-illustration-tangerine);
+  }
+  50%, 100% {
+    border-block-end-color: transparent;
+  }
+}
+
+@keyframes tf-key-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes tf-path-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+@keyframes tf-node-pulse {
+  0%, 100% {
+    box-shadow: 0 4px 0 var(--tf-color-learning-lip), 0 0 0 0 color-mix(in srgb, var(--tf-color-learning-accent) 32%, transparent);
+  }
+  50% {
+    box-shadow: 0 4px 0 var(--tf-color-learning-lip), 0 0 0 10px color-mix(in srgb, var(--tf-color-learning-accent) 0%, transparent);
+  }
+}
+
+@keyframes tf-chart-draw {
+  from {
+    stroke-dashoffset: 560;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 .landing-container {
   width: min(1200px, calc(100% - 48px));
   margin-inline: auto;
 }
 
 .landing-page {
-  color: var(--tf-color-text-inverse);
-  background: var(--tf-color-bg-inverse);
+  position: relative;
+  overflow-x: clip;
+  color: var(--tf-color-text-primary);
+  background: var(--tf-color-bg-page);
+}
+
+.landing-page::before {
+  position: absolute;
+  inset-block-start: -120px;
+  inset-inline-start: 50%;
+  width: min(1100px, 100vw);
+  height: 520px;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(ellipse 55% 60% at 32% 40%, color-mix(in srgb, var(--tf-color-learning-accent) 12%, transparent), transparent 70%),
+    radial-gradient(ellipse 45% 55% at 72% 45%, color-mix(in srgb, var(--tf-color-illustration-tangerine) 11%, transparent), transparent 70%);
+  pointer-events: none;
+  content: "";
+}
+
+[data-theme="dark"] .landing-page::before {
+  background:
+    radial-gradient(ellipse 55% 60% at 32% 40%, color-mix(in srgb, var(--tf-color-learning-accent) 18%, transparent), transparent 70%),
+    radial-gradient(ellipse 45% 55% at 72% 45%, color-mix(in srgb, var(--tf-color-illustration-tangerine) 10%, transparent), transparent 70%);
 }
 
 .landing-page h1,
@@ -451,23 +591,26 @@ textarea {
 }
 
 .landing-hero {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: 40px;
-  padding-block: 76px 72px;
+  gap: 44px;
+  padding-block: 80px 84px;
 }
 
 .landing-hero h1 {
   max-width: 1080px;
   margin-inline: auto;
-  color: var(--tf-color-text-inverse);
+  color: var(--tf-color-text-primary);
   font-family: var(--tf-font-editorial);
-  font-size: clamp(3.5rem, 7vw, 6.2rem);
+  font-size: clamp(3.25rem, 6.8vw, 6rem);
   font-weight: 400;
   line-height: 1.04;
   letter-spacing: -0.03em;
   text-align: center;
+  animation: tf-fade-up 520ms var(--motion-ease-out) both;
 }
 
 .landing-hero-copy {
@@ -479,17 +622,27 @@ textarea {
   margin-inline: auto;
 }
 
-.landing-hero-copy .landing-actions,
+.landing-hero-copy .landing-actions {
+  justify-content: center;
+  animation: tf-fade-in 320ms var(--motion-ease-out) both;
+}
+
 .landing-hero-copy .landing-device-note {
   justify-content: center;
+  animation: tf-fade-up 580ms var(--motion-ease-out) 180ms both;
 }
 
 .landing-lead {
   margin-block: 24px 28px;
   max-width: 58ch;
-  color: color-mix(in srgb, var(--tf-color-text-inverse) 78%, transparent);
+  color: var(--tf-color-text-secondary);
   font-size: 18px;
   line-height: 1.75;
+}
+
+.landing-hero .landing-lead {
+  color: var(--tf-color-text-secondary);
+  animation: tf-fade-up 540ms var(--motion-ease-out) 60ms both;
 }
 
 .landing-closing .landing-actions {
@@ -529,17 +682,19 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: 12px 26px;
+  padding: 12px 28px;
   border-radius: 12px;
   background: var(--tf-color-action-primary);
   color: var(--tf-color-action-foreground);
+  box-shadow: var(--lip-primary), 0 8px 20px color-mix(in srgb, var(--tf-color-action-primary) 26%, transparent);
   font-weight: 700;
   cursor: pointer;
-  transition: background-color var(--motion-fast);
+  transition: background-color var(--motion-fast), box-shadow var(--motion-fast);
 }
 
 .landing-primary:hover {
   background: var(--tf-color-action-hover);
+  box-shadow: var(--lip-primary), 0 10px 24px color-mix(in srgb, var(--tf-color-action-primary) 34%, transparent);
 }
 .landing-primary:active {
   background: var(--tf-color-action-pressed);
@@ -559,13 +714,17 @@ textarea {
 
 .landing-device-note {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
-  max-width: 48ch;
-  margin-block-start: 26px;
-  color: color-mix(in srgb, var(--tf-color-text-inverse) 76%, transparent);
+  max-width: 52ch;
+  margin-block-start: 24px;
+  padding: 8px 16px;
+  border: 1px solid var(--tf-color-border-subtle);
+  border-radius: 999px;
+  background: var(--tf-color-bg-surface);
+  color: var(--tf-color-text-secondary);
   font-size: 13px;
-  line-height: 1.65;
+  line-height: 1.5;
   justify-content: center;
 }
 
@@ -581,18 +740,35 @@ textarea {
   grid-template-columns: minmax(0, 1fr) 92px;
   align-items: center;
   gap: 20px;
-  padding: 18px 26px;
-  border: 1px solid color-mix(in srgb, var(--tf-color-text-inverse) 22%, transparent);
-  border-radius: 16px;
-  background: var(--tf-color-bg-inverse);
+  padding: 24px 32px 28px;
+  border: 1px solid var(--tf-color-border-subtle);
+  border-radius: 24px;
+  background: var(--tf-color-bg-surface);
+  box-shadow: var(--tf-shadow-popover);
+  animation: tf-fade-up 620ms var(--motion-ease-out) 220ms both;
 }
 
 .landing-example-label {
   grid-column: 1 / -1;
-  color: color-mix(in srgb, var(--tf-color-text-inverse) 72%, transparent);
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--tf-color-learning-soft);
+  color: var(--tf-color-learning-strong);
+  font-size: 12px;
   font-weight: 700;
-  margin-block-end: 24px;
+  margin-block-end: 8px;
+}
+
+.landing-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--tf-color-illustration-tangerine);
+  flex-shrink: 0;
 }
 
 .landing-finger-art {
@@ -608,8 +784,11 @@ textarea {
 .landing-passage {
   grid-column: 1;
   grid-row: 3;
-  padding: 8px 0;
-  color: var(--tf-color-text-inverse);
+  padding: 14px 18px;
+  border: 1px solid var(--tf-color-border-subtle);
+  border-radius: 14px;
+  background: var(--tf-color-bg-page);
+  color: var(--tf-color-text-primary);
   font-family: var(--tf-font-mono);
   font-size: clamp(18px, 2vw, 24px);
   line-height: 1.6;
@@ -617,16 +796,26 @@ textarea {
 }
 
 .landing-passage-muted {
-  color: color-mix(in srgb, var(--tf-color-text-inverse) 66%, transparent);
+  color: var(--tf-color-text-secondary);
 }
 
 .landing-current-letter {
+  padding-inline: 3px;
+  border-radius: 4px;
   border-block-end: 3px solid var(--tf-color-illustration-tangerine);
-  color: var(--tf-color-illustration-tangerine);
+  background: var(--tf-color-selected-key-evidence);
+  color: var(--tf-color-text-primary);
+  font-weight: 700;
+  animation: tf-caret-blink 1.15s steps(1, end) infinite;
 }
 
 .landing-keyboard {
-  display: none;
+  grid-column: 1 / -1;
+  grid-row: 4;
+  padding: 14px 16px;
+  border: 1px solid var(--tf-color-border-subtle);
+  border-radius: 16px;
+  background: var(--tf-color-keyboard-case);
 }
 
 .landing-keyboard-row {
@@ -638,29 +827,33 @@ textarea {
 
 .landing-key {
   display: grid;
-  width: 8.6%;
+  width: min(44px, 8.6%);
   aspect-ratio: 1;
   place-items: center;
   border: 1px solid var(--tf-color-border-subtle);
   border-block-end-width: 3px;
-  border-radius: 5px;
+  border-radius: 7px;
   background: var(--tf-color-bg-surface);
-  font-family: 'IBM Plex Mono', monospace;
+  color: var(--tf-color-text-primary);
+  font-family: var(--tf-font-mono);
   font-size: clamp(9px, 1vw, 13px);
+  font-weight: 600;
 }
 
 .landing-key-focus {
   color: var(--tf-color-learning-foreground);
   background: var(--tf-color-learning-accent);
   border-color: var(--tf-color-learning-lip);
+  box-shadow: 0 2px 0 var(--tf-color-learning-lip);
 }
 
 .landing-spacebar {
-  width: 45%;
+  width: min(260px, 45%);
   height: 18px;
   margin-inline: auto;
   border: 1px solid var(--tf-color-border-subtle);
-  border-radius: 5px;
+  border-block-end-width: 3px;
+  border-radius: 6px;
   background: var(--tf-color-bg-surface);
 }
 
@@ -678,12 +871,13 @@ textarea {
   flex-shrink: 0;
   place-items: center;
   border: 2px solid var(--tf-color-learning-lip);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--tf-color-learning-accent);
   color: var(--tf-color-learning-foreground);
-  box-shadow: 0 5px 0 var(--tf-color-learning-lip);
-  font-size: 20px;
+  box-shadow: 0 5px 0 var(--tf-color-learning-lip), 0 12px 24px color-mix(in srgb, var(--tf-color-learning-accent) 28%, transparent);
+  font-size: 22px;
   font-weight: 700;
+  animation: tf-key-float 3.4s ease-in-out infinite;
 }
 
 .landing-path-start {
@@ -703,31 +897,38 @@ textarea {
 
 .landing-method {
   scroll-margin-top: 160px;
-  padding-block: 64px;
-  background: var(--tf-color-bg-inverse);
-  color: var(--tf-color-text-inverse);
+  padding-block: 80px;
+  background: var(--tf-color-bg-surface);
+  color: var(--tf-color-text-primary);
+  border-block: 1px solid var(--tf-color-border-subtle);
 }
 
 .landing-adaptive-example {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 32px;
+  gap: 36px;
   align-items: center;
   margin-block: 48px;
 }
 
 .landing-sample-label {
   display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin-block-end: 14px;
-  color: var(--tf-color-illustration-tangerine);
-  font-size: 13px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tf-color-learning-accent) 22%, transparent);
+  background: var(--tf-color-learning-soft);
+  color: var(--tf-color-learning-strong);
+  font-size: 12px;
   font-weight: 700;
 }
 
 .landing-adaptive-copy h3 {
   max-width: 16ch;
   margin-block-end: 14px;
-  color: var(--tf-color-text-inverse);
+  color: var(--tf-color-text-primary);
   font-family: var(--tf-font-editorial);
   font-size: clamp(2rem, 4vw, 3.625rem);
   font-weight: 400;
@@ -736,16 +937,18 @@ textarea {
 
 .landing-adaptive-copy p {
   max-width: 48ch;
-  color: color-mix(in srgb, var(--tf-color-text-inverse) 78%, transparent);
+  color: var(--tf-color-text-secondary);
   line-height: 1.75;
 }
 
 .landing-worksheet {
   min-width: 0;
-  padding: clamp(20px, 3vw, 36px);
-  border: 1px solid color-mix(in srgb, var(--tf-color-text-primary) 14%, transparent);
+  padding: clamp(22px, 3vw, 36px);
+  border: 1px solid var(--tf-color-border-subtle);
+  border-radius: 20px;
   background: var(--tf-color-worked-paper);
   color: var(--tf-color-text-primary);
+  box-shadow: var(--tf-shadow-card);
 }
 
 .landing-dashboard-frame::before,
@@ -846,21 +1049,26 @@ textarea {
 
 .landing-dashboard-preview {
   padding-block: 88px;
-  color: var(--tf-color-text-inverse);
-  background: var(--tf-color-bg-inverse);
+  color: var(--tf-color-text-primary);
+  background: var(--tf-color-bg-subtle);
+}
+
+[data-theme="dark"] .landing-dashboard-preview {
+  background: var(--tf-color-bg-page);
 }
 
 .landing-dashboard-heading {
-  margin-block-end: 28px;
+  margin-block-end: 32px;
 }
 
 .landing-dashboard-heading h2 {
-  color: var(--tf-color-text-inverse);
+  color: var(--tf-color-text-primary);
 }
 
 .landing-dashboard-heading p {
   max-width: 60ch;
-  color: color-mix(in srgb, var(--tf-color-text-inverse) 78%, transparent);
+  margin-block-start: 10px;
+  color: var(--tf-color-text-secondary);
 }
 
 .landing-dashboard-frame {
@@ -870,11 +1078,12 @@ textarea {
   grid-template-columns: 180px minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
-  padding: 12px;
-  border: 6px solid var(--tf-color-learning-accent);
-  border-radius: 22px;
+  padding: 16px;
+  border: 2px solid color-mix(in srgb, var(--tf-color-learning-accent) 45%, var(--tf-color-border-subtle));
+  border-radius: 24px;
   background: var(--tf-color-bg-page);
   color: var(--tf-color-text-primary);
+  box-shadow: var(--tf-shadow-popover);
 }
 
 .landing-dashboard-sidebar {
@@ -1015,29 +1224,46 @@ textarea {
 .landing-steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 40px;
-  margin-block-start: 40px;
+  gap: 24px;
+  margin-block-start: 48px;
   list-style: none;
+}
+
+.landing-steps li {
+  padding: 24px;
+  border: 1px solid var(--tf-color-border-subtle);
+  border-radius: 20px;
+  background: var(--tf-color-bg-page);
+  transition: border-color var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast);
+}
+
+.landing-steps li:hover {
+  border-color: color-mix(in srgb, var(--tf-color-learning-accent) 45%, var(--tf-color-border-subtle));
+  box-shadow: var(--tf-shadow-card);
+  transform: translateY(-2px);
 }
 
 .landing-step-number {
   display: grid;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   place-items: center;
-  margin-block-end: 20px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  font-weight: 700;
+  margin-block-end: 18px;
+  border: 1px solid color-mix(in srgb, var(--tf-color-learning-accent) 30%, transparent);
+  border-radius: 12px;
+  background: var(--tf-color-learning-soft);
+  color: var(--tf-color-learning-strong);
+  font-weight: 800;
 }
 
 .landing-steps h3 {
   font-size: 20px;
-  margin-block-end: 12px;
+  margin-block-end: 10px;
 }
 .landing-steps p {
   font-size: 15px;
-  line-height: 1.8;
+  color: var(--tf-color-text-secondary);
+  line-height: 1.75;
   max-width: 38ch;
 }
 .landing-course {
@@ -1058,8 +1284,15 @@ textarea {
   min-height: 320px;
   padding: 28px;
   overflow: hidden;
-  border-radius: 12px 72px 12px 72px;
-  background: var(--tf-color-learning-soft);
+  border: 1px solid var(--tf-color-border-subtle);
+  border-radius: 24px 64px 24px 64px;
+  background: linear-gradient(
+    145deg,
+    var(--tf-color-map-sand) 0%,
+    var(--tf-color-terrace-sage) 55%,
+    var(--tf-color-terrace-blue) 100%
+  );
+  box-shadow: var(--tf-shadow-card);
 }
 
 .landing-map-contours {
@@ -1073,14 +1306,16 @@ textarea {
 .landing-map-contours path {
   fill: none;
   stroke: var(--tf-color-learning-accent);
-  stroke-width: 2;
-  stroke-dasharray: 4 8;
+  stroke-width: 2.5;
+  stroke-dasharray: 6 10;
+  animation: tf-path-flow 3.2s linear infinite;
 }
 
 .landing-map-contours path:nth-child(2),
 .landing-map-contours path:nth-child(3) {
-  stroke: color-mix(in srgb, var(--tf-color-learning-accent) 30%, transparent);
+  stroke: color-mix(in srgb, var(--tf-color-learning-accent) 26%, transparent);
   stroke-dasharray: none;
+  animation: none;
 }
 
 .landing-path-node {
@@ -1092,21 +1327,25 @@ textarea {
   transform: translate(-50%, -50%);
   border: 2px solid var(--tf-color-border-control);
   border-block-end-width: 5px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--tf-color-bg-surface);
   color: var(--tf-color-text-secondary);
   font-size: 19px;
   font-weight: 700;
   box-shadow: 0 4px 0 var(--tf-color-learning-lip);
+  transition: transform var(--motion-fast), box-shadow var(--motion-fast);
 }
 
 .landing-path-done {
   border-color: var(--tf-color-success-text);
+  background: var(--tf-color-success-soft);
   color: var(--tf-color-success-text);
 }
 .landing-path-current {
-  border-color: var(--tf-color-learning-accent);
-  color: var(--tf-color-learning-strong);
+  border-color: var(--tf-color-learning-lip);
+  background: var(--tf-color-learning-accent);
+  color: var(--tf-color-learning-foreground);
+  animation: tf-node-pulse 2.6s ease-in-out infinite;
 }
 .landing-course-status {
   color: var(--tf-color-text-secondary);
@@ -1278,7 +1517,7 @@ textarea {
     height: 58px;
   }
 }
-/* Shared headings use primary ink; inverse learning sections need inverse ink. */
+/* Shared headings use primary ink; inverse sections use inverse ink. */
 .landing-method h2,
 .landing-method h3 {
   color: inherit;
@@ -1291,16 +1530,19 @@ textarea {
 }
 
 .landing-hero .landing-text-link,
-.landing-method .landing-text-link,
+.landing-method .landing-text-link {
+  color: var(--tf-color-action-link);
+}
+
 .landing-closing .landing-text-link {
   color: var(--tf-color-text-inverse);
 }
 
 /* Expand the learning story without adding simulated scores or account data. */
 .landing-focus-section {
-  padding-block: 80px;
+  padding-block: 88px;
   color: var(--tf-color-text-primary);
-  background: var(--tf-color-bg-page);
+  background: var(--tf-color-bg-surface);
   border-block: 1px solid var(--tf-color-border-subtle);
 }
 
@@ -1374,13 +1616,28 @@ textarea {
   margin: 24px auto -24px;
 }
 
+.landing-touch-key {
+  animation: tf-key-float 3.6s ease-in-out infinite;
+  animation-delay: calc(var(--key-index, 0) * 180ms);
+}
+
 .landing-history-preview {
   min-width: 0;
-  padding: 24px;
+  padding: 28px;
   border: 1px solid var(--tf-color-border-subtle);
-  border-radius: 16px;
-  background: var(--tf-color-bg-surface);
+  border-radius: 20px;
+  background: var(--tf-color-bg-page);
   box-shadow: var(--tf-shadow-card);
+  transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+[data-theme="dark"] .landing-history-preview {
+  background: var(--tf-color-bg-surface);
+}
+
+.landing-history-preview:hover {
+  border-color: color-mix(in srgb, var(--tf-color-learning-accent) 45%, var(--tf-color-border-subtle));
+  box-shadow: var(--tf-shadow-popover);
 }
 
 .landing-history-label {
@@ -1454,10 +1711,12 @@ textarea {
 
 .landing-history-line {
   fill: none;
-  stroke: var(--tf-color-learning-accent);
+  stroke: var(--tf-color-chart-speed);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 4;
+  stroke-dasharray: 560;
+  animation: tf-chart-draw 1.4s var(--motion-ease-out) both;
 }
 
 .landing-history-area {
@@ -1506,24 +1765,39 @@ textarea {
   color: var(--tf-color-text-secondary);
 }
 
+.landing-faq-list {
+  display: grid;
+  gap: 12px;
+}
+
 .landing-faq details {
-  border-block-end: 1px solid var(--tf-color-border-control);
+  border: 1px solid var(--tf-color-border-subtle);
+  border-radius: 16px;
+  background: var(--tf-color-bg-surface);
+  padding-inline: 22px;
+  transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.landing-faq details:hover,
+.landing-faq details[open] {
+  border-color: color-mix(in srgb, var(--tf-color-learning-accent) 45%, var(--tf-color-border-subtle));
+  box-shadow: var(--tf-shadow-card);
 }
 
 .landing-faq summary {
-  padding-block: 22px;
+  padding-block: 20px;
   padding-inline-end: 12px;
   cursor: pointer;
   font-size: 17px;
   font-weight: 700;
-  line-height: 1.7;
+  line-height: 1.6;
 }
 
 .landing-faq details p {
   max-width: 62ch;
-  padding-block-end: 24px;
+  padding-block-end: 22px;
   color: var(--tf-color-text-secondary);
-  line-height: 1.85;
+  line-height: 1.8;
 }
 
 /* Full-width footer separates navigation, account actions and product context. */
@@ -1970,5 +2244,64 @@ textarea {
   .auth-close {
     inset-block-start: 10px;
     inset-inline-end: 12px;
+  }
+}
+
+/* ==========================================================================
+   Visual Polish & Micro-Interaction Refinements (Semantic Token Driven)
+   ========================================================================== */
+
+::selection {
+  background-color: var(--tf-color-selected-key-evidence);
+  color: var(--tf-color-text-primary);
+}
+
+/* Subtle, accessible scrollbars matching Light/Dark canvas tokens */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--tf-color-border-subtle) 85%, transparent) transparent;
+}
+
+/* Elevated interactive card hover affordance respecting reduced-motion */
+.tf-card-interactive {
+  transition:
+    transform var(--motion-duration-fast) var(--motion-ease-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-out),
+    border-color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.tf-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--tf-shadow-popover);
+  border-color: color-mix(in srgb, var(--tf-color-learning-accent) 45%, var(--tf-color-border-subtle));
+}
+
+/* Subtle workspace entrance animation for authenticated dashboard views */
+.tf-page-enter {
+  animation: tf-fade-in 260ms var(--motion-ease-out) both;
+}
+
+/* Tactile dashboard surface with subtle top accent line on hover */
+.tf-panel {
+  border: 1px solid var(--tf-color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--tf-color-bg-surface);
+  box-shadow: var(--tf-shadow-card);
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.tf-panel:hover {
+  border-color: color-mix(in srgb, var(--tf-color-learning-accent) 32%, var(--tf-color-border-subtle));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tf-card-interactive:hover {
+    transform: none;
+  }
+
+  .tf-page-enter {
+    animation: none;
   }
 }

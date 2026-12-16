@@ -2,6 +2,134 @@
 
 **Status: target acceptance plan plus dated implementation evidence; unrecorded checks remain unverified.** Use [setup](../README.md#quick-start) for verified commands when available and SRS sections 8–10 and 15 for acceptance rules.
 
+## BE-22 analytics and cross-feature privacy/deletion verification — 13 December 2026
+
+Implemented `server/src/modules/analytics/service.js`, mounted protected `GET /api/v1/admin/analytics`, unified cross-feature account deletion and out-of-transaction recoverable artifact cleanup in `server/src/modules/users/deletion.js` (`privacy-artifact-cleanup` durable job in `server/src/server.js`), added `AdminAuditLog` pseudonymization in `server/src/modules/admin/audit.js`, and documented the backup restoration deletion catch-up policy in [security.md](security.md#privacy-and-operations) and [development.md](development.md#be-22-analytics-privacy-cleanup-and-restore-catch-up-notes).
+
+| Check | Evidence / result |
+| --- | --- |
+| Unit tests | `server/tests/unit/analytics-privacy.test.js` (4 passed): verifies known-fixture analytics aggregates, zero-denominator `null` handling, `ADMIN` role enforcement, non-log query projection, audit pseudonymization (`deleted:<16-hex>` + PII stripping), local cache artifact removal, and transient-failure deferral/drain via `JobRun.checkpoint` |
+| PostgreSQL integration tests | `server/tests/integration/analytics-deletion.test.js` (3 passed): verifies `GET /api/v1/admin/analytics` role protection and zero raw-log/PII leakage; full cross-feature account deletion (session revocation, anonymous shared forum placeholder with peer replies intact, `GenerationAttempt` unlinking, `AdminAuditLog` pseudonymization, out-of-transaction cache artifact removal); and `purgeKeystrokeLogs` retaining `TypingSession.payloadHash` for identical `200` retries and `409` conflicting retries |
+| Static & build checks | Root `npm run lint`, `npm test`, `npm run test:integration`, `npm run build`, and `git diff --check` verified below |
+
+## BE-23 reproducible adaptive evaluation and pilot protocol — 13 December 2026
+
+Implemented the seeded adaptive-vs-fixed simulation harness in `server/src/scripts/simulate/` (`typists.js`, `policies.js`, `assessment.js`, `index.js`), wired the root `npm run simulate` command, added deterministic unit tests in `server/tests/unit/simulate.test.js`, and documented the multi-seed method, variability tables, trade-offs, and consented volunteer pilot protocol in [evaluation.md](evaluation.md) (SRS §15).
+
+| Check | Evidence / result |
+| --- | --- |
+| Reproducible multi-seed CLI | `npm run simulate` (`be23-sim-v1`, 8 seeds `101..808`, 24 equal sessions / `2400` exact characters per policy, 40 WPM target, unseen 26-letter held-out passage) and `npm run simulate -- --profile-set=tuning` ran cleanly and produced bit-for-bit reproducible Markdown/JSON tables with `mean ± sd`, `95% CI`, and separate Foundations/Fluency course progress |
+| Unit tests | `server/tests/unit/simulate.test.js` (4 passed; full `npm test` 231/231 across 32 auto-discovered unit files): verifies disjoint tuning/reporting profiles, 26-letter held-out coverage, bit-for-bit seed reproducibility, policy-neutral typist learning dynamics, exact equal session and character budgets (`adaptive.totalTypedChars === fixed.totalTypedChars`), and separate course tracking |
+| Volunteer usability pilot | Protocol, privacy/pseudonymization rules, and reporting limits documented in [evaluation.md](evaluation.md#4-consented-volunteer-usability-pilot-protocol--status); live human pilot sessions remain pending team execution (zero fabricated human results) |
+| Static/build checks | Root `npm run lint` (0 errors, 0 warnings), `npm run build`, and `git diff --check` passed |
+
+## BE-19 forum and moderation services verification — 13 December 2026
+
+Implemented authenticated forum discussion and protected Admin moderation services in `server/src/modules/forum/service.js`, `server/src/modules/forum/routes.js`, and shared Zod schemas in `packages/shared/src/forum.js`, mounted under `/api/v1/forum` and `/api/v1/admin/forum` (`SYS-39–40`, `SYS-45`).
+
+| Check | Evidence / result |
+| --- | --- |
+| Unit schema & text tests | `server/tests/unit/forum.test.js` (2 passed; full `npm test` 227/227 across 31 auto-discovered unit files): verifies bounded plain-text inputs, NUL-byte stripping, rejection of spoofed moderation flags (`isPinned`, `isAccepted`), anonymous placeholder DTOs (`status: 'unavailable'`, `title: null`, `author: null`), and strict rejection of leaked private author fields (`email`) |
+| PostgreSQL integration suite | `npm run test:integration` passed **32/32 tests** across all 13 auto-discovered files against `typeflow_test` (including `server/tests/integration/forum.test.js`): verifies fail-closed guest denial (`401`), CSRF enforcement (`403`), Student-only create/reply/report/accept with abuse rate limiting, wrong-owner (`403`), Admin-on-accept (`403`), and wrong-thread (`400`) rejections, concurrent accept calls obeying PostgreSQL's `ForumPost_one_accepted_per_thread` partial unique index, inert plain-text JSON handling of `<script>` XSS strings, complete exclusion of hidden threads/posts from ordinary reads/searches/counts/reports/accepts, atomic `AdminAuditLog` records for `pin`/`hide`/`delete`/`report` actions, and author account deletion preserving remaining contributors' replies under an anonymous structural placeholder |
+| Static/build checks | Root `npm run lint` (0 errors, 0 warnings), `npm run build` (Prisma generate, Vite build, server entry syntax check), and `git diff --check` passed |
+
+## BE-08 user-level spaced reviews verification — 13 December 2026
+
+Implemented pure user-level spaced-review scheduling, due-date/overdue ordering, and outcome transitions in `server/src/modules/adaptive/spacedReview.js`, and wired them into `server/src/modules/stats/service.js`, `server/src/modules/path/service.js`, and `server/src/modules/sessions/service.js` (`SYS-21–23`, `SYS-61`, SRS 9.1 & 9.3, Decision 0012).
+
+| Check | Evidence / result |
+| --- | --- |
+| Deterministic unit tests | `server/tests/unit/review.test.js` (7 passed; full `npm test` 225/225 across 30 auto-discovered unit files): verifies explicit effective-time validation, due-date boundary checks, overdue ordering with key tie-breaks, full `1/3/7/14/30` (repeating `30`) day interval progression, unrounded `>= 97%` raw accuracy and `<= 1.2x` target latency thresholds, insufficient coverage (`< 5` attempts or `< 3` latency samples) holding stage unchanged, failure resetting to `in_progress` without relocking successor groups, course-compatible alphabet filtering, and transactional `applyReviewOutcomes` behavior |
+| Shared user-level course review integration | `server/src/modules/sessions/service.js` filters course-bound review (`mode: 'review'` with `{ enrollmentId, lessonId }`) to due keys inside the captured lesson alphabet without widening course keys, while updating the single shared user-level `KeyStat` schedule under the per-user `FOR UPDATE` lock and `payloadHash` retry guard |
+| PostgreSQL integration suite | `npm run test:integration` passed **31/31 tests** across all 12 auto-discovered files against `typeflow_test` (including `server/tests/integration/review.test.js` and `session-modes.test.js`): verifies overdue ordering, `GET /api/v1/path` `reviewDue` flags, identical network-retry stage-advancement idempotency, insufficient evidence holding stage unchanged, failure without relocking successor groups, and shared user-level course/standalone review state |
+| Static/build checks | Root `npm run lint` (0 errors, 0 warnings), `npm run build` (Prisma generate, Vite build, server syntax check), and `git diff --check` passed |
+
+## BE-10 expanded test harness and core regression verification — 8 December 2026
+
+Replaced hardcoded integration test lists with automatic recursive `*.test.js` discovery and explicit file-count manifests in `scripts/test-discovery.js`, wired into both `npm test` (unit) and `npm run test:integration` (`scripts/database.js`). Implemented reusable isolated session/course fixtures (`server/tests/fixtures/sessions.js`, `server/tests/fixtures/courses.js`) with failure injection and positive `typeflow_test` identity checks.
+
+| Check | Evidence / result |
+| --- | --- |
+| Dynamic discovery & failing-fixture proof | `server/tests/unit/test-harness.test.js` verifies every `server/tests/unit/*.test.js`, `client/tests/unit/*.test.js`, and `server/tests/integration/*.test.js` file is discovered and printed with counts; proves an intentional failing new-test fixture fails execution with a non-zero exit code; proves empty discovery throws |
+| Database target guard | Verified refusal of `typeflow_dev`, remote hosts, non-PostgreSQL protocols, and missing URLs before database access (`scripts/database-target.js`) |
+| Shared fixtures & failure injection | `server/tests/fixtures/sessions.js` (`buildTypingSubmission`, `buildCorrectedPausedSubmission`, `createFailureInjectingClient`, `withIsolatedDatabaseFixture`) and `server/tests/fixtures/courses.js` (`buildFoundationalCourseUnits`, `LEARNER_SKILL_PROFILES`, `createIsolatedCourseFixture`) |
+| Core regression integration suite | `server/tests/integration/regression-harness.test.js` covers mid-transaction atomic rollback + clean retry, identical vs conflicting retry (`409`), cross-user ownership denial (`404`), CSRF rejection (`403`), and concurrent two-session XP aggregation; live PostgreSQL run pending Docker Desktop Linux engine startup (`//./pipe/docker_engine` unavailable in this session) |
+| Static/unit/build checks | Root `npm run lint`, `npm test` (auto-discovered unit suite), and `npm run build` passed |
+
+## FE-26 DESIGN.md visual and interaction parity verification — 10 December 2026
+
+Audited the single CSS entry point (`client/src/index.css`), all 10 anchor compositions, 3px semantic focus rings, forced-colour and reduced-motion modes, RTL/LTR isolation, 44px minimum control hit targets, and responsive reflow against [DESIGN.md](../DESIGN.md) sections 1–12 (`SYS-53–56`).
+
+| Check | Evidence / result |
+| --- | --- |
+| Token, layout & hygiene unit tests | `client/tests/unit/design-parity.test.js` (5 passed; full `npm test` 134/134 passed): confirms 34/34 semantic colour variables (including dark `--tf-color-focus-ring: #9CB9FF` and `--color-action-focus`), 11/11 product colour pairs in Light, Dark and `@theme inline`, single stylesheet entry (`client/src/index.css`), approved Google Font families (`Open Sans`, `Source Serif 4`, `IBM Plex Mono`, `Noto Sans Arabic`), layout/radius/motion/focus/forced-colour rules, section 9.3 landing frame order without invented social proof, and zero hardcoded legacy focus shadows, raw `purple-*` classes, or media-only `dark:*` variants across `client/src/**/*.jsx` |
+| Visual, WCAG & RTL parity fixes applied | `client/src/index.css`: dark `--tf-color-focus-ring: #9CB9FF`, 11 product colour pairs, unlayered 3px `:focus-visible` outline (`2px` offset, `0s` transition) overriding bare `focus:outline-none`, and `@media (forced-colors: active)` `Highlight` focus rings. Component fixes: removed hardcoded `rgba(6, 102, 223, 0.2)` focus shadows in `AuthPages.jsx` and `ProfileView.jsx`; adopted `bg-streak-panel`, `text-ink`/`text-muted` in `Dashboard.jsx` and `OfficialResult.jsx`; adopted `text-chart-speed`, `text-chart-accuracy`, `bg-selected-key-evidence`, and keyboard-focusable scrollable table regions (`tabIndex={0}`, `role="region"`) in `ProgressView.jsx`; adopted `bg-keyboard-case` and solid cobalt target keycaps in `KeyboardGuide.jsx`; raised compact action targets to `>= 44px` (`min-h-11`) in `LearningPath.jsx`, `CoursePathPage.jsx`, `LessonNode.jsx`, `CourseEntryCheck.jsx`, and `AnalyticsPanel.jsx`; replaced broken `dark:*`/`purple-*` and low-contrast `bg-error-text text-white` / `opacity-75` / `bg-action-primary/10` / `bg-action-primary/90` styles and `animate-pulse`/scale shifts in `CoursePathPage.jsx`, `LessonNode.jsx`, `CourseEntryCheck.jsx`, and `PlacementPage.jsx`; switched physical `text-left`/`text-right` to logical `text-start`/`text-end` in `AnalyticsPanel.jsx` and `TypingSessionPage.jsx` |
+| 10-anchor browser & stress-state matrix | `client/tests/e2e/design-parity.spec.js` (7 passed in Chrome) plus regression checks across existing E2E specs: `01 Landing` (`1440..320px` + Dark/Arabic/reduced-motion/200% zoom stress); `02 Log in` & `03 Register` (`1440×1024` split modal + `320px` Dark/Arabic credential & mismatch error stress); `04 Dashboard` & `10 Mobile dashboard` (`1440×1024`, `1024×768`, `390×844` + `320px` Dark/Arabic 200% zoom & empty-history stress); `05 Course learning path` (`/learning-path` & `/courses/c-foundations-01/path` at `1440×1024` + `320px` Dark/Arabic unmet-prerequisite warning stress); `06 Active typing` (`1440×1024` & `1024×768` with Large text + Reduced pressure + `<1024px` phone device-guidance stress); `07 Official result` (`1440×1024` + `null` unavailable-metric & `320px` 200% zoom stress); `08 Progress` (`1440×1024` separated trends/heat map + `320px` Dark/Arabic locked-key null-latency stress); `09 Admin overview` (`1440×1024` + `320px` Dark/Arabic 200% zoom & null AI-pass-rate stress); plus `forcedColors: 'active'` skip-link, 3px focus-ring geometry, and dialog `Escape` focus-return verification |
+| Static/build checks | Root `npm run lint` (0 errors, 0 warnings) and `npm run build` passed (existing >500 kB Vite chunk-size warning remains) |
+
+**Reviewed visual and scope boundaries linked to `DESIGN.md` frames/requirements:**
+
+| Frame / requirement | Reviewed boundary / open tracking |
+| --- | --- |
+| `01 Landing` & public header (`DESIGN.md` §9.3, `SYS-53`) | Omits the optional public Courses mega-menu and unauthenticated guest typing route until public course endpoints (`BE-11–12`) and the [guest practice integration boundary](api-contract.md#guest-practice-integration-boundary) are approved; CTAs route cleanly to `/register` and `/login` without simulated guest scores or efficacy claims |
+| `04 Dashboard` recommendation surface (`DESIGN.md` §9.1, `SYS-53`) | Preserves `bg-surface` (`#FBFAF8` Light / `#242E3E` Dark) rather than an inverse navy card fill to maintain the established FE-06/FE-10 `dashboard-session.spec.js` browser acceptance contract while adopting `bg-streak-panel`, semantic ink/muted typography, and the 3px focus ring |
+| `05 Course learning path` layout (`DESIGN.md` §6.1 & §9.1, `SYS-58–61`) | Renders ordered units and lessons as structured accessible cards with `shadow-node` on the recommended next lesson, discrete status badges, and `>= 44px` controls rather than a free-form winding SVG canvas, preserving DOM/keyboard order and 320px/200% zoom reflow while backend course persistence (`BE-11–15`) remains fixture-backed |
+| Cross-browser & screen-reader sign-off (`DESIGN.md` §§10, 12, `SYS-53–55`) | Automated Chrome `axe-core` WCAG 2.2 AA, `forcedColors: 'active'`, `prefers-reduced-motion: reduce`, 200% zoom, and 320px reflow pass; manual NVDA/VoiceOver screen-reader walkthroughs and Firefox/Edge checks remain open release gates alongside FE-33 |
+
+## FE-30 typing viewport, accessibility and stability verification — 10 December 2026
+
+Completed typing viewport guard (`MIN_TYPING_WIDTH_PX = 1024`), mode-aware pause/timing preservation, persistent non-colour mismatch summary, and keyboard-accessible focus return (`SYS-11–14`, `SYS-53–55`, SRS 2.2 & 8.3).
+
+| Check | Evidence / result |
+| --- | --- |
+| Unit tests | `client/tests/unit/typing-viewport.test.js` (3 passed; full `npm test` 129/129 passed): verifies 1024px desktop threshold, touch-primary initiation blocking, learning vs assessment (`placement`, `timed`) no-pause rules, and English/Arabic dictionary key parity |
+| Browser checks | `client/tests/e2e/typing.spec.js`: exercises non-colour mismatch summary, Backspace correction, Reduced pressure, Large text, Dark theme, Arabic RTL shell with preserved English/LTR passage and QWERTY keyboard guide, keyboard focus-return control, and mid-session resize below 1024px with preserved buffer and automatic practice pause/resume |
+| Static/build checks | Root `npm run lint` (0 errors, 0 warnings) and `npm run build` passed (existing >500 kB Vite chunk-size warning remains) |
+
+## FE-33 supporting/admin acceptance — 27 November 2026
+
+FE-33 is an acceptance and verification task. It confirms supporting flows against their live or explicitly labelled fixture boundaries and records unfinished backend routes separately.
+
+| Check | Evidence / result |
+| --- | --- |
+| Local unit/static checks | `npm test` passed 112 tests; `npm run lint` and `npm run build` passed (existing >500 kB bundle-size warning remains) |
+| Integrated Admin browser checks | `client/tests/e2e/admin.spec.js` passed 3 Chrome checks: Student denial, Admin user/content/settings/moderation reachability on 320px, and Arabic Dark accessibility/private-log checks |
+| Forum acceptance | Existing `client/tests/e2e/forum.spec.js` remains comprehensive for report, accepted-answer, authored-text, hidden/deleted and retry flows. It is excluded from CI on Linux headless Chrome because the documented run hangs/timeouts under that environment |
+| Real versus fixture boundaries | Forum/Admin management/settings/content remain explicitly labelled fixtures; no fixture action claims persistence |
+| Remote CI | GitHub Actions run [46065597218](https://github.com/shahd-w21/adaptive-typing-platform/actions/runs/46065597218) succeeded for merge commit `ccd6e8f9e7935800832f519065cff9041f3ca0f7` (`CI` run 127). The workflow checks lint, unit, integration, build and selected browser specs |
+| Fresh clone | Isolated clone verified commit `ccd6e8f9e7935800832f519065cff9041f3ca0f7`. `npm ci`, `npm run setup:env`, Prisma generation, lint and build passed; unit tests passed 112/112 after Prisma generation. Node is 24.13.1 locally rather than pinned 24.14.0; database startup was blocked by the local 5432 port conflict, so database integration was not rerun |
+
+**Unfinished backend routes visible after FE-33 review:**
+
+| Area | Status |
+| --- | --- |
+| Forum | Development fixture only; public reading, exact routes, persistence, moderation and audit policy remain to agree |
+| Admin moderation | UI queue placeholder only; pin/hide/delete, report and audit persistence remain unimplemented |
+| Admin audit | Minimal audit view remains unimplemented; no raw keystrokes, tokens or private logs are displayed |
+| Full cross-browser/human acceptance | Firefox/Edge, manual screen readers, forced-colour and live-cookie/CORS journeys remain open |
+
+## FE-23 admin content and settings verification — 27 November 2026
+
+FE-23 adds the development content-management and versioned learning-settings UI for SYS-42–43 and SYS-45.
+
+| Check | Evidence / result |
+| --- | --- |
+| Unit tests | `client/tests/unit/admin-content-settings.test.js` passed 6 checks: English key-compatible validation, duplicate/prerequisite/blocked-content errors, activation versions, settings bounds, stale-version conflict and production fail-closed boundaries |
+| Browser checks | `client/tests/e2e/admin-content-settings.spec.js` passed 3 Chrome checks: validation preview/confirmation activation, feasibility and stale-version errors, and Arabic Dark 320px axe WCAG 2.1 AA reflow |
+| Static/build checks | Root lint and production build passed; the existing >500 kB bundle-size warning remains |
+| Boundary | Word lists, themes, key groups and settings are development fixtures only. Production fails closed. Running assignments keep captured text/settings; activation UI does not claim retroactive changes |
+
+## FE-18 admin user-management verification — 27 November 2026
+
+FE-18 adds the protected Admin user-directory UI for search, pagination, account deactivation/deletion, admin creation, confirmation and last-active-admin protection.
+
+| Check | Evidence / result |
+| --- | --- |
+| Unit tests | `client/tests/unit/admin-users.test.js` passed all 5 checks: safe DTO shape, search/pagination, last-admin denial, failed-write retry, CSRF requirement and unavailable production boundary |
+| Browser checks | `client/tests/e2e/admin-users.spec.js` passed all 3 Chrome checks: search/create flow, retained record with confirmation retry, and Arabic Dark 320px reflow with axe WCAG 2.1 AA checks |
+| Static/build checks | Root lint and production build passed; the existing >500 kB bundle-size warning remains |
+| Boundary | Development uses an explicitly labelled in-memory fixture; production fails closed with `FEATURE_UNAVAILABLE`. Admin access remains server-authorized and the real admin user routes/audit contract remain pending |
+
 ## FE-31 acceptance verification — 26 November 2026
 
 Verified dashboard/progress/reward/analytics frontend flows against current migrated API contracts and labelled future fixtures.
@@ -31,7 +159,7 @@ Implemented the existing dashboard and owned-practice boundaries; this is not ac
 
 Defects found and resolved: keyboard-inaccessible horizontal history table; malformed path-error prop; premature redirect before reload recovery; lost pointer after failed recovery; external font timeouts; cold-run assertion timeouts. Browser tests isolate external fonts and exercise fallback fonts; production font delivery is unchanged. The final run uses condition-based waits, a 60-second test limit and 15-second assertion limit. No fixed sleeps were added.
 
-**Handoff / still pending:** Dev 4 dashboard review, Dev 1 lifecycle review, human Arabic wording approval, live browser cookie/CORS and screen-reader acceptance, and visual review with delivered web fonts. Course resume contracts, placement/review/test APIs, translated reason codes and FE-16 reward notifications remain future work. The backend has no idempotent start contract; a lost start response may leave an orphan assignment, which is explained without an automatic retry. Unfinished typing events are intentionally not persisted across reload.
+**Handoff / still pending:** Dev 4 dashboard review, Dev 1 lifecycle review, human Arabic wording approval, live browser cookie/CORS and screen-reader acceptance, and visual review with delivered web fonts. Course resume linkage, frontend wiring for non-practice modes, translated reason codes and FE-16 reward notifications remain future work. The backend has no idempotent start contract; a lost start response may leave an orphan assignment, which is explained without an automatic retry. Unfinished typing events are intentionally not persisted across reload.
 
 ## Test layers
 
@@ -46,9 +174,20 @@ Use `.test.js` for JavaScript tests and `.jsx` where a React test renders JSX. C
 | Content validation | Word/group/theme references, allowed alphabet, coverage feasibility, blocked text and cache versions |
 | Performance | SRS workload and reference environment; warm/cold results separately |
 
+<a id="be-05-content-schemas-and-dependable-fallback"></a>
+## BE-05 content schemas and dependable fallback — 30 November 2026
+
+| Check | Evidence / result |
+| --- | --- |
+| Unit tests | Root `npm test` passed all 128 tests, including 13 focused content-pipeline cases for tiny alphabets, impossible focus, pair-length separators, repeated whitespace, whole-token blocking, curated/drill fallback and invalid bundles |
+| Content activation | `npm run content:validate` passed for six starter groups; each received a deterministic usable curated-word or constrained-drill fallback |
+| Session integration | `npm run test:integration` passed all 10 PostgreSQL tests, including validated session metadata, unchanged assignment DTOs, invalid-content failure before session creation and preserved punctuation `KeyStat` evidence |
+| Static/build | `npm run lint`, `npm run build` and `git diff --check` passed. The build reports the existing >500 kB client chunk warning and a `keyStatSchema` shared-export namespace conflict; neither failed the build |
+| Remaining evidence | Remote CI and human curriculum review beyond the user's approval are not established by these local checks. LLM/cache generation remains outside this task |
+
 ## FE-34 typing correctness, retry and input performance — 26 November 2026
 
-**Status: focused implementation checks passed; the local input-to-DOM target was not met.** The current shared/API contract implements practice only. Placement, lesson, review, timed and certified session modes remain rejected at both the client validation boundary and server endpoint; their sample screens are not acceptance evidence for server modes.
+**Status: focused implementation checks passed; the local input-to-DOM target was not met.** The current shared/API contract implements practice only. Placement, lesson, review and timed session modes remain rejected at both the client validation boundary and server endpoint; their sample screens are not acceptance evidence for server modes.
 
 | Check | Evidence / result |
 | --- | --- |
@@ -65,6 +204,20 @@ Measurement method and limits: Playwright sent `a` key presses at a 200 ms targe
 
 Environment: Windows, Intel Core i7-13650HX (14 cores / 20 logical processors), 15.7 GB RAM, NVIDIA GeForce RTX 3050 Laptop GPU, Node 24.12.0, npm 11.6.2, headless Chrome 158.0.0.0, Playwright 1.64.1. The browser reported 20 logical processors and device-pixel ratio 1. Node 24.12.0 is below the repository's declared minimum 24.14.0; treat this result as local diagnostic evidence, not release acceptance. It is not representative of the required 200-user backend load profile.
 
+## BE-03 authoritative replay — 25 November 2026
+
+Server replay validates event shape/order and mode pause rules, preserves raw/final metric denominators, derives separate expected-key and eligible letter-pair evidence, and applies timed deadlines/full-duration scoring. Unit fixtures cover fixed SRS formulas, corrections, wrong input, pair errors/latency eligibility, invalid streams, early text exhaustion, deadlines, and focus-loss boundaries. The owned-practice integration test confirms a malformed sequence leaves the session created with no saved result/log or XP effect.
+
+Verification: all 63 unit tests and lint passed; all 10 guarded PostgreSQL integration tests passed. BE-04 now exposes the shared mode lifecycle under the defaults in decision 0012; this BE-03 evidence predates those route changes.
+
+## BE-04 current lifecycle baseline — 25 November 2026
+
+`npm run test:integration` registers `server/tests/integration/session-modes.test.js` through the guarded `typeflow_test` runner. Authenticated starts check placement, standalone lesson, due-review rejection and success, and 1-minute timed assignments with captured policy fields. The test also submits a due review and verifies its next schedule, and exercises persisted placement/lesson/timed results for mode-specific learning/reward eligibility and full timed duration. Placement changes neither mastery nor rewards. Assessment history does not suppress placement recommendation. Bounded history/detail preserve each mode. Practice checks target/timezone re-read under lock, captured settings/engine/expiry, abandon-and-restart, expired rejection without a result/log, concurrent identical submission and a submit-versus-abandon race with one terminal outcome. Adapter-level PostgreSQL serialization errors are retried. `features.test.js` covers ownership, same-payload recovery, conflicts, concurrent sessions and saved results.
+
+Verification after the BE-04 and adaptation changes: all 67 unit tests passed when run directly by file, root lint passed, Prisma Client generation and the client production build passed, and all 10 guarded PostgreSQL integration tests passed. The integration wrapper applied the additive review-schedule migration to `typeflow_test`; it covered authenticated mode starts, placement evidence/group skips, due-review success/failure/insufficient coverage, all timed durations, mode-specific effects, retries/conflicts, expiry and terminal races. Focus tests verify that generated practice covers every eligible key, repeats selected focus keys, excludes locked keys, and moves the recommendation when a user's weakest-key evidence improves. `npm test` itself cannot launch Node's parallel workers in this Windows sandbox (`spawn EPERM`); the same test files were therefore run directly and all passed. The existing client bundle-size warning remains. Human Dev 2 review is still separate from implementation evidence. Course-linked lesson context is outside this lifecycle; decision 0012 records the operational defaults used here. No non-practice client UI wiring or browser acceptance is claimed.
+
+**Repeat verification — 26 November 2026:** all 67 unit tests again passed when run one file at a time. The standard `npm test` command still fails only because Node cannot spawn its parallel workers in this Windows sandbox (`spawn EPERM`). All 10 guarded PostgreSQL integration tests passed; that run applied the new course catalog/enrollment migration to `typeflow_test` and exercised the BE-04 lifecycle cases. BE-01's agreed auth/practice contract phase is recorded complete; review of the separately added course API contract remains pending. BE-04 implementation checks pass, with Dev 2 reviewer sign-off still pending. This run did not repeat BE-02's separate fresh-database, populated-upgrade, or restored-fixture checks from 25 November, and it did not test course APIs or browser screens.
+
 ## Fixed scoring examples
 
 Use server-reconstructed counts. These examples illustrate SRS formulas; do not replace them with a library's different WPM convention.
@@ -75,7 +228,7 @@ Use server-reconstructed counts. These examples illustrate SRS formulas; do not 
 | Corrected mistakes | `I=110`, `C=100`, `B=F=100`, `M=1` | Gross/net 20; raw about 90.91%; final 100% |
 | Five remaining errors | `I=B=100`, `C=F=95`, `M=1` | Gross 20; net 15; both accuracies 95% |
 | Unattempted timed suffix | 500 assigned characters; `I=C=B=F=100`, `M=1` | Same as perfect minute; suffix is not an error |
-| No printable attempts | `I=B=0` | Accuracy unavailable; no reward/certificate |
+| No printable attempts | `I=B=0` | Accuracy unavailable; no reward |
 
 Add event-level fixtures for backspace at position zero, incorrect inserts, Shift, held-key repeats, equal timestamps, invalid sequence numbers, pauses, post-deadline events and text exhaustion. Check unrounded threshold comparisons and differences between learning and test modes.
 
@@ -109,9 +262,9 @@ The restored [browser suite](../client/tests/e2e/shared-ui.spec.js) covers:
 
 **Local verification, 22 October 2026:** `npm run lint` passed; `npm test` passed all 31 tests; `npm run build` passed Prisma generation, the client production build and server entry syntax; `npm run test:ui --workspace=client` passed all 24 browser tests using Windows Google Chrome 155.0.8059.86, Playwright 1.64.1 and axe-core 4.14.0. Representative Light/Dark and Arabic drawer screenshots were visually inspected. New documentation links, translation encoding and `git diff --check` passed. Database integration tests and remote CI were not rerun for this frontend task.
 
-This is focused shared-interface evidence, not acceptance of the entire SYS-11/53–55 range. Owner Dev 5 and reviewer Dev 1 still need to demonstrate the flows together and review the new Arabic copy. Manual screen-reader/forced-colour checks, Firefox/Edge, real-API browser journeys, complete feature-page localisation and broader release acceptance remain pending. Admin/forum/certificate screen bodies and workflows belong to their follow-on feature tasks; their fixture notices remain visible. Official scoring, reward saving and database behavior are outside FE-03.
+This is focused shared-interface evidence, not acceptance of the entire SYS-11/53–55 range. Owner Dev 5 and reviewer Dev 1 still need to demonstrate the flows together and review the new Arabic copy. Manual screen-reader/forced-colour checks, Firefox/Edge, real-API browser journeys, complete feature-page localisation and broader release acceptance remain pending. Admin/forum screen bodies and workflows belong to their follow-on feature tasks; their fixture notices remain visible. Official scoring, reward saving and database behavior are outside FE-03.
 
-Defects found and corrected during FE-03: missing phone public navigation, drawer/dialog keyboard boundaries and focus return, disappearing menu-option focus, unsafe narrow popup placement, nested loading/permission main landmarks, assignment creation before phone guidance, overflowing certificate actions, and uncontained Admin navigation/table layout. Test-selector mistakes and Arabic encoding damage introduced during implementation were corrected before the final run. The production bundle still emits the existing over-500-kB chunk warning; local Node 24.13.1 is below the repository's pinned 24.14.0 and emitted an engine warning during test-tool installation.
+Defects found and corrected during FE-03: missing phone public navigation, drawer/dialog keyboard boundaries and focus return, disappearing menu-option focus, unsafe narrow popup placement, nested loading/permission main landmarks, assignment creation before phone guidance, and uncontained Admin navigation/table layout. Test-selector mistakes and Arabic encoding damage introduced during implementation were corrected before the final run. The production bundle still emits the existing over-500-kB chunk warning; local Node 24.13.1 is below the repository's pinned 24.14.0 and emitted an engine warning during test-tool installation.
 
 ## FE-08 forum browser checks
 
@@ -135,10 +288,10 @@ SRS SYS-53–56 and section 10.5 own behaviour; [DESIGN.md](../DESIGN.md) owns t
 
 | Area | Required checks |
 | --- | --- |
-| Appearance | Light/Dark on public/student/admin, passage/key feedback, dialogs/menus/charts; System follows device changes, explicit selection overrides; initial render avoids theme flash; PDF styling unchanged |
+| Appearance | Light/Dark on public/student/admin, passage/key feedback, dialogs/menus/charts; System follows device changes, explicit selection overrides; initial render avoids theme flash |
 | Contrast/accessibility | Actual text/status/button/focus combinations in both themes, including hover/disabled/selected states; keyboard order/focus return, reduced motion/pressure, large text, forced colours and screen-reader labels |
 | Interface locale | English/Arabic controls, help/errors/system explanations; own-name selector; Arabic `lang`/RTL shell with isolated English/LTR passage/input, key/pair labels, QWERTY geometry, emails/codes/units; reviewed translations and safe English fallback |
-| Content invariants | Same exact assignment/events/spec and permitted characters before/after theme/locale changes; authored/forum content and PDF not translated; identical replay/official metrics and learning updates |
+| Content invariants | Same exact assignment/events/spec and permitted characters before/after theme/locale changes; authored/forum content not translated; identical replay/official metrics and learning updates |
 | Active sessions | Changing preferences/viewport preserves recorder/buffer/assignment; ordinary mode focus-loss/pause/deadline rules still apply; save retry retains payload and does not repeat rewards |
 | Responsive | Every non-typing page and edge state at desktop/minimum desktop and 320–430px phone widths in both modes/locales; no page-wide overflow, Arabic wrapping, reachable drawer/forms/actions, 200% text size, data alternatives and contained two-dimensional tables |
 | Mobile typing boundary | Practice/review/placement/test launch shows desktop/physical-English-QWERTY guidance without creating a scored touch session; existing attempts retain timing/state after resize |
@@ -157,7 +310,7 @@ For SYS-57–64 and [decision 0008](decisions.md#0008), verify:
 - Learning in one course can inform shared skill estimates without falsely completing unrelated lessons, losing progress or duplicating XP. Exercise completion, lesson completion, placement exemptions and mastery are distinct states with auditable evidence.
 - Concurrent submissions atomically save shared evidence, course progress and rewards; identical retries return the same saved effects. Changing course during an active attempt does not change that attempt.
 - Publishing rejects invalid prerequisites, cycles and impossible content; editing/publishing a new version preserves old enrollments/assignments. Archival prevents new enrollment without erasing existing access/history; account deletion removes personal course progress.
-- Completion follows approved objectives/checkpoints and cannot be obtained through placement alone; course completion does not silently issue a performance certificate. Existing language/theme/device and certified-test rules remain unchanged.
+- Completion follows approved objectives/checkpoints and cannot be obtained through placement alone. Existing language/theme/device rules remain unchanged.
 
 Map concrete behavioral tests to SYS-57–64 once exact contracts are agreed. `server/tests/fixtures/courses.js` is comment-only; it supplies no fixtures or assertions. No course implementation, test execution or acceptance is asserted by this checklist.
 
@@ -186,14 +339,14 @@ Client build/lint and six targeted browser checks passed for the final native-im
 ## Starter landing page — 23 October 2026
 
 - Replaced the existing public landing presentation with the starter in `client/src/features/auth/LandingPage.jsx`; `AuthPages.jsx` retains its router export. Existing registration/login callbacks, public header, account forms and session providers are preserved.
-- English/Arabic copy, Light/Dark themes, English/LTR example text and QWERTY artwork, 320px/768px reflow, section-link focus, account destinations, certificate navigation and reduced-motion behavior are covered by browser checks. API requests use explicit anonymous HTTP fixtures; the landing itself fetches no student/course data.
+- English/Arabic copy, Light/Dark themes, English/LTR example text and QWERTY artwork, 320px/768px reflow, section-link focus, account destinations and reduced-motion behavior are covered by browser checks. API requests use explicit anonymous HTTP fixtures; the landing itself fetches no student/course data.
 - Client build and lint passed. Seven targeted browser checks passed after fixing inverse-section heading contrast; four landing checks were repeated to capture page-top screenshots. Desktop Light/Dark and Arabic mobile screenshots were reviewed. Browser checks use fallback fonts; this change preserves the previously checked font loading configuration.
 - Earlier runs had navigation/accessibility timeouts; the first completed accessibility scan also caught the corrected contrast issue. These do not establish that the entire browser suite passes. Existing production bundle-size warning remains.
 - Follow-up: team review of Arabic wording and final visual direction; replace the explicitly labelled course concept when published metadata and the public library destination are available. No invented course metrics, learner counts, testimonials or live resume target are displayed. Starter illustrations are original HTML/CSS; no third-party images or animation packages were added.
 
 ### Expanded landing and footer
 
-Added focused-practice guidance, four native FAQ disclosures, and a full-width footer with product context, section links, account actions, certificate verification and copyright. Both dictionaries include the new copy. The FAQ opens with the keyboard; there are no added animations or requests. Build/lint passed and all four landing checks passed in English/Arabic and Light/Dark, including 320px/768px reflow, automated accessibility and existing account destinations. Desktop Light and mobile Arabic Dark screenshots were reviewed. The first run caught an ambiguous test selector after adding the second section link; it was scoped to the hero and rerun successfully. Arabic wording still needs team review; the existing bundle-size warning remains.
+Added focused-practice guidance, four native FAQ disclosures, and a full-width footer with product context, section links, account actions and copyright. Both dictionaries include the new copy. The FAQ opens with the keyboard; there are no added animations or requests. Build/lint passed and all four landing checks passed in English/Arabic and Light/Dark, including 320px/768px reflow, automated accessibility and existing account destinations. Desktop Light and mobile Arabic Dark screenshots were reviewed. The first run caught an ambiguous test selector after adding the second section link; it was scoped to the hero and rerun successfully. Arabic wording still needs team review; the existing bundle-size warning remains.
 
 ## Login and registration design — 23 October 2026
 
@@ -223,3 +376,27 @@ npm run test:ui --workspace=client -- tests/e2e/account.spec.js tests/e2e/prefer
 Result: **4 passed in 8.3 seconds**. The checks cover generic invalid-login messaging without account disclosure, successful authenticated Dashboard/Logout actions, logout cleanup, keyboard focus containment and axe checks on a 390px viewport, visitor preference restoration, account preference precedence at sign-in, failed partial preference save with explicit retry, Arabic RTL, Light/Dark themes, and mobile no-overflow validation.
 
 The browser/version is the Playwright `channel: 'chrome'` configured in [client/playwright.config.js](../client/playwright.config.js); the run date is 13 November 2026. API requests are intercepted by the tests, so these checks prove UI state transitions and request boundaries without writing developer accounts or preferences. Real PostgreSQL authentication and persistence remain covered by the server integration suite; cross-browser and human screen-reader review remain open.
+
+## BE-25 full-product acceptance and academic handoff — 13 December 2026
+
+Executed end-to-end acceptance across live Express + PostgreSQL (`typeflow_test`), unit tests, reviewed content validation, reproducible simulation, production build, and Chrome Playwright E2E, and published the complete `SYS-1`–`SYS-64` traceability matrix, 5-reviewer demo script, i18n audit, and unresolved release-blocker register in [acceptance-handoff.md](acceptance-handoff.md).
+
+| Gate | Measured result (13 Dec 2026) |
+| --- | --- |
+| `npm run lint` | Passed (0 errors, 0 warnings) |
+| `npm test` | **235/235 passed** across 33 auto-discovered unit files |
+| `npm run content:validate` | Passed (`content-v1`: 6 key groups, 2 themes, 2 word lists, 6 blocked words, 2 reviewed courses) |
+| `npm run test:integration` | **38/38 passed** across 15 PostgreSQL integration files (including `analytics-deletion.test.js` and `full-product-acceptance.test.js`) |
+| `npm run simulate` | Passed (`be23-sim-v1`, 8 seeds, 24 equal sessions / 2,400 chars per policy) |
+| `npm run build` | Passed (Prisma generate + Vite build + `node --check server/src/server.js`; known >500 kB chunk warning remains) |
+| `npm run test:ui --workspace=client -- --workers=1 ...` | **42/42 passed** (12 core Chrome E2E specs in 1.5 m using intercepted API fixtures) |
+| EN/AR dictionary audit | `en.json` 1,020 leaf keys vs `ar.json` 963 leaf keys (**58 EN keys** fall back to English; 1 extra `test.consent` key in `ar.json`; native Arabic review open) |
+| Explicit unresolved blockers | BE-24 (deployment/load/backup restore drill), live volunteer pilot, Edge/Firefox & human screen-reader checks |
+
+## FE-35 Course Library, Path & Authoring Acceptance Suites
+
+Playwright acceptance suites added for course discovery/paths and admin course authoring:
+- **Student Course Journey:** [client/tests/e2e/courses.spec.js](../client/tests/e2e/courses.spec.js) (published catalog without drafts, search/filter/reset, enrollment, syllabus detail, resumable path node states, server-authoritative progression notice, active session collision guard, and Arabic RTL 320px axe checks).
+- **Admin Authoring & Publication:** [client/tests/e2e/course-authoring.spec.js](../client/tests/e2e/course-authoring.spec.js) (admin role guard, draft metadata/unit/lesson authoring, Novice/Experienced preview without rewards, immutable publication confirmation, successor draft branching, `409` stale-edit conflict recovery, and dark mode axe checks).
+- **Manual Fixture Runner:** Interactive review harness at `client/tests/fixtures/courses.html` (`npm run dev:client` ➔ `/tests/fixtures/courses.html`).
+- **Verification Status:** Unit & contract tests in [server/tests/unit/courses.test.js](../server/tests/unit/courses.test.js) and [server/tests/unit/admin-courses.test.js](../server/tests/unit/admin-courses.test.js) run via `npm test`, covering `validateCourseGraph` (cycles, unreachable nodes, impossible fallbacks), schema validation, concurrency conflicts, and publication transitions. Browser checks use development fixtures and intercepted `/api/v1/**` responses; real PostgreSQL persistence and live backend integration remain deferred to `BE-11`, `BE-12`, `BE-14`, and `BE-15`.

@@ -1,1 +1,47 @@
-[]
+{
+  "version": "content-v1",
+  "groups": [
+    {
+      "id": 1,
+      "name": "Home row",
+      "keys": ["a", "s", "d", "f", "j", "k", "l"],
+      "prerequisiteId": null,
+      "source": "team-authored"
+    },
+    {
+      "id": 2,
+      "name": "Index reach",
+      "keys": ["g", "h"],
+      "prerequisiteId": 1,
+      "source": "team-authored"
+    },
+    {
+      "id": 3,
+      "name": "Top row",
+      "keys": ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+      "prerequisiteId": 2,
+      "source": "team-authored"
+    },
+    {
+      "id": 4,
+      "name": "Bottom row",
+      "keys": ["z", "x", "c", "v", "b", "n", "m"],
+      "prerequisiteId": 3,
+      "source": "team-authored"
+    },
+    {
+      "id": 5,
+      "name": "Home row punctuation",
+      "keys": [";"],
+      "prerequisiteId": 1,
+      "source": "team-authored"
+    },
+    {
+      "id": 6,
+      "name": "Bottom row punctuation",
+      "keys": [",", ".", "/"],
+      "prerequisiteId": 4,
+      "source": "team-authored"
+    }
+  ]
+}

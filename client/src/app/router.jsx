@@ -24,28 +24,29 @@ import { DeviceGuidance } from '../components/layout/DeviceGuidance.jsx';
 import {
   LandingPage,
   AuthModal,
-  PublicCertificateVerification,
 } from '../features/auth/AuthPages.jsx';
 import { VerifyEmailPage } from '../features/auth/pages/VerifyEmailPage.jsx';
 import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage.jsx';
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage.jsx';
 import { Dashboard } from '../features/dashboard/Dashboard.jsx';
-import { LearningPath } from '../features/learning-path/LearningPath.jsx';
 import { TypingSessionPage } from '../features/typing/pages/TypingSessionPage.jsx';
 import { TestsView } from '../features/tests/TestsView.jsx';
 import { ProgressView } from '../features/progress/ProgressView.jsx';
 import { AchievementsView } from '../features/achievements/AchievementsView.jsx';
-import { CertificatesView } from '../features/certificates/CertificatesView.jsx';
 import { ForumView } from '../features/forum/ForumView.jsx';
 import { AdminView } from '../features/admin/AdminView.jsx';
 import { AdminCoursesPage } from '../features/admin/courses/pages/AdminCoursesPage.jsx';
 import { CourseEditorPage } from '../features/admin/courses/pages/CourseEditorPage.jsx';
+import { CoursePreviewPage } from '../features/admin/courses/pages/CoursePreviewPage.jsx';
 import { ProfileView } from '../features/profile/ProfileView.jsx';
 import { CourseLibraryPage } from '../features/courses/pages/CourseLibraryPage.jsx';
 import { CourseDetailPage } from '../features/courses/pages/CourseDetailPage.jsx';
 import { MyCoursesPage } from '../features/courses/pages/MyCoursesPage.jsx';
 import { CoursePathPage } from '../features/courses/pages/CoursePathPage.jsx';
+import { PlacementPage } from '../features/placement/PlacementPage.jsx';
+import { ReviewPage } from '../features/review/ReviewPage.jsx';
 
+import { idSchema } from '@typeflow/shared';
 import { useAuth } from '../hooks/useAuth.js';
 import { useTranslation } from '../i18n/useTranslation.js';
 import { useTypingSession } from '../features/typing/hooks/useTypingSession.js';
@@ -54,13 +55,13 @@ import { SessionRecovery } from '../features/typing/components/SessionRecovery.j
 const VIEW_PATHS = {
   landing: '/',
   dashboard: '/dashboard',
-  path: '/learning-path',
+  path: '/courses',
+  placement: '/placement',
   practice: '/practice',
   review: '/review',
   tests: '/tests',
   progress: '/progress',
   achievements: '/achievements',
-  certificates: '/certificates',
   forum: '/forum',
   admin: '/admin',
   'admin-courses': '/admin/courses',
@@ -70,7 +71,6 @@ const VIEW_PATHS = {
   'my-courses': '/my-courses',
   myCourses: '/my-courses',
   typing: '/typing',
-  'verify-cert': '/verify-certificate',
   login: '/login',
   register: '/register',
 };
@@ -118,19 +118,6 @@ function LandingRoute() {
       <LandingPage
         onStartLearning={() => navigate(destination)}
         onLogin={() => navigate(status === 'authenticated' ? destination : '/login')}
-      />
-    </PublicLayout>
-  );
-}
-
-function CertificateVerificationRoute() {
-  const navigate = useNavigate();
-  const [params] = useSearchParams();
-  return (
-    <PublicLayout activeTab="verify-cert">
-      <PublicCertificateVerification
-        initialCode={params.get('code') || ''}
-        onBack={() => navigate('/')}
       />
     </PublicLayout>
   );
@@ -233,50 +220,23 @@ function PracticeSetup({ onStart }) {
         {t('practice.title')}
       </h1>
       <p className="mb-6 text-muted">{t('practice.description')}</p>
-      <div className="rounded-card border border-border-subtle bg-surface p-7 shadow-card">
-        <h2 className="mb-2 font-display text-lg font-bold">
+      <div className="tf-card-interactive relative overflow-hidden rounded-card border border-border-subtle bg-surface p-7 shadow-card">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-learning-accent via-learning-accent/60 to-transparent"
+        />
+        <h2 className="mb-2 font-display text-xl font-bold">
           {t('practice.cardTitle')}
         </h2>
-        <p className="mb-5 text-sm text-muted">
+        <p className="mb-6 text-sm leading-relaxed text-muted">
           {t('practice.cardDescription')}
         </p>
         <button
           type="button"
           onClick={onStart}
-          className="min-h-12 rounded-full bg-action-primary px-7 py-2 font-bold text-action-foreground shadow-primary hover:bg-action-hover"
+          className="min-h-12 cursor-pointer rounded-full bg-action-primary px-7 py-2 font-bold text-action-foreground shadow-primary transition hover:bg-action-hover active:translate-y-[1px]"
         >
           {t('practice.start')}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function ReviewSetup() {
-  // NOTE FOR DEVS — FE-20 / backend mode contracts: review and test routes
-  // below remain labelled development fixtures. Connect reviewed mode DTOs to
-  // the shared lifecycle when those APIs exist; never disguise them as practice.
-  const { t } = useTranslation();
-  return (
-    <div className="mx-auto max-w-195">
-      <h1 className="mb-2 font-display text-[32px] font-bold leading-[44px] max-md:text-[24px] max-md:leading-[32px]">
-        {t('review.title')}
-      </h1>
-      <p className="mb-6 text-muted">{t('review.description')}</p>
-      <div className="rounded-card border border-border-subtle bg-surface p-7 shadow-card">
-        <h2 className="mb-2 font-display text-lg font-bold">
-          {t('review.cardTitle')}
-        </h2>
-        <p className="mb-5 text-sm text-muted">{t('review.cardDescription')}</p>
-        <p role="note" className="mb-4 rounded-control bg-warning-soft p-3 text-sm text-warning-text">
-          {t('review.unavailable')}
-        </p>
-        <button
-          type="button"
-          disabled
-          className="min-h-12 rounded-control bg-disabled-bg px-7 py-2 font-bold text-disabled-text"
-        >
-          {t('review.unavailableAction')}
         </button>
       </div>
     </div>
@@ -290,6 +250,7 @@ function AuthenticatedLayout({
   onNavigate,
   onLogout,
   onRetrySession,
+  onNextLesson,
   viewportWidth,
 }) {
   const { user } = useAuth();
@@ -297,11 +258,8 @@ function AuthenticatedLayout({
   const location = useLocation();
   const isTypingRoute = location.pathname === '/typing';
   const fixtureRoutes = [
+    '/placement',
     '/review',
-    '/tests',
-    '/achievements',
-    '/certificates',
-    '/admin',
   ];
   const usesFixtureData = fixtureRoutes.includes(location.pathname);
   const showDeviceGuidance = isTypingRoute && viewportWidth < 1024;
@@ -317,7 +275,11 @@ function AuthenticatedLayout({
     onClearSession();
     onNavigate(destination);
   };
-  const exitSession = () => leaveSessionFor('dashboard');
+  const exitSession = () => {
+    const courseId =
+      session.result?.courseEffect?.courseId ?? activeSessionConfig?.courseId;
+    return leaveSessionFor(courseId ? `/courses/${courseId}/path` : 'dashboard');
+  };
   const recovering = session.status === 'recovering';
   const needsRecovery =
     session.lostProgress ||
@@ -347,12 +309,7 @@ function AuthenticatedLayout({
           />
         )}
         <Shell
-          activeTab={
-            location.pathname === '/learning-path' ||
-            location.pathname === '/path'
-              ? 'path'
-              : location.pathname.slice(1)
-          }
+          activeTab={location.pathname.slice(1)}
           onNavigate={onNavigate}
           onLogout={onLogout}
           user={user}
@@ -391,10 +348,12 @@ function AuthenticatedLayout({
             sessionId={activeSessionConfig.sessionId}
             mode={activeSessionConfig.mode}
             assignedText={activeSessionConfig.assignedText}
+            durationMs={activeSessionConfig.durationMs ?? null}
             isFixture={activeSessionConfig.source !== 'server'}
             isActive={isTypingRoute && !showDeviceGuidance}
             controller={session.controller}
             onRetrySession={onRetrySession}
+            onNextLesson={onNextLesson}
             onExit={exitSession}
             onViewProgress={() => leaveSessionFor('progress')}
           />
@@ -448,10 +407,24 @@ function AppRoutes() {
           sessionId: assignment?.sessionId ?? session.result.sessionId,
           mode: assignment?.mode ?? 'Adaptive Practice',
           assignedText: assignment?.text ?? '',
+          durationMs: assignment?.rules?.durationMs ?? null,
           source: 'server',
-          courseId: assignment?.courseId ?? fixtureSession?.courseId,
-          lessonId: assignment?.lessonId ?? fixtureSession?.lessonId,
-          enrollmentId: assignment?.enrollmentId ?? fixtureSession?.enrollmentId,
+          courseId:
+            session.result?.courseEffect?.courseId ??
+            assignment?.courseId ??
+            fixtureSession?.courseId,
+          lessonId:
+            session.result?.courseEffect?.lessonId ??
+            session.courseContext?.lessonId ??
+            assignment?.rules?.lessonId ??
+            assignment?.lessonId ??
+            fixtureSession?.lessonId,
+          enrollmentId:
+            session.result?.courseEffect?.enrollmentId ??
+            session.courseContext?.enrollmentId ??
+            assignment?.rules?.enrollmentId ??
+            assignment?.enrollmentId ??
+            fixtureSession?.enrollmentId,
         }
       : fixtureSession?.ownerId === user?.id
         ? fixtureSession
@@ -465,7 +438,7 @@ function AppRoutes() {
   }, []);
 
   const onNavigate = (view) => {
-    const path = routeForView(view);
+    const path = typeof view === 'string' && view.startsWith('/') ? view : routeForView(view);
     navigate(path);
   };
 
@@ -475,6 +448,31 @@ function AppRoutes() {
     // allocate a server assignment; resizing an existing attempt keeps its state.
     if (window.innerWidth < 1024) {
       setDeviceGuidanceOpen(true);
+      return;
+    }
+    if (
+      config?.enrollmentId &&
+      config?.lessonId &&
+      idSchema.safeParse(config.enrollmentId).success
+    ) {
+      if (
+        await session.controller.startCourse({
+          enrollmentId: config.enrollmentId,
+          lessonId: config.lessonId,
+        })
+      ) {
+        navigate('/typing');
+      }
+      return;
+    }
+    if (config?.mode === 'timed' && config?.durationSeconds) {
+      if (
+        await session.controller.startTimed({
+          durationSeconds: config.durationSeconds,
+        })
+      ) {
+        navigate('/typing');
+      }
       return;
     }
     if (config?.serverPractice || activeSessionConfig?.source === 'server') {
@@ -517,6 +515,14 @@ function AppRoutes() {
     }
   };
 
+  /** Launch the newly unlocked next course lesson directly from the result screen. */
+  const startNextCourseLesson = async ({ enrollmentId, lessonId }) => {
+    if (!enrollmentId || !lessonId) {
+      return;
+    }
+    await launchTyping({ enrollmentId, lessonId });
+  };
+
   /** Replacement is explicit; a failed abandon must not create a new attempt. */
   const restartSession = async () => {
     if (window.innerWidth < 1024) {
@@ -543,14 +549,6 @@ function AppRoutes() {
       </Dialog>
       <Routes>
         <Route path="/" element={<LandingRoute />} />
-        <Route
-          path="/verify-certificate"
-          element={<CertificateVerificationRoute />}
-        />
-        <Route
-          path="/verify-cert"
-          element={<Navigate to="/verify-certificate" replace />}
-        />
         <Route path="/verify-email" element={<EmailVerificationRoute />} />
         <Route
           path="/forgot-password"
@@ -581,6 +579,7 @@ function AppRoutes() {
                 onNavigate={onNavigate}
                 onLogout={handleLogout}
                 onRetrySession={restartSession}
+                onNextLesson={startNextCourseLesson}
                 viewportWidth={viewportWidth}
               />
             }
@@ -606,20 +605,11 @@ function AppRoutes() {
               />
               <Route
                 path="/learning-path"
-                element={
-                  <LearningPath
-                    onStartExercise={() =>
-                      launchTyping({
-                        mode: 'Adaptive Practice',
-                        serverPractice: true,
-                      })
-                    }
-                  />
-                }
+                element={<Navigate to="/courses" replace />}
               />
               <Route
                 path="/path"
-                element={<Navigate to="/learning-path" replace />}
+                element={<Navigate to="/courses" replace />}
               />
               <Route
                 path="/practice"
@@ -635,23 +625,29 @@ function AppRoutes() {
                 }
               />
               <Route
-                path="/review"
-                element={<ReviewSetup />}
-              />
-              <Route
-                path="/tests"
-                element={<TestsView />}
-              />
-              <Route path="/progress" element={<ProgressView />} />
-              <Route path="/achievements" element={<AchievementsView />} />
-              <Route
-                path="/certificates"
+                path="/placement"
                 element={
-                  <CertificatesView
-                    onVerifyClick={() => onNavigate('verify-cert')}
+                  <PlacementPage
+                    onStartPlacement={(config) => launchTyping(config)}
                   />
                 }
               />
+              <Route
+                path="/review"
+                element={
+                  <ReviewPage
+                    onStartReview={(config) => launchTyping(config)}
+                  />
+                }
+              />
+              <Route
+                path="/tests"
+                element={
+                  <TestsView onStartTimed={(options) => launchTyping(options)} />
+                }
+              />
+              <Route path="/progress" element={<ProgressView />} />
+              <Route path="/achievements" element={<AchievementsView />} />
               <Route path="/forum" element={<ForumView />} />
               <Route path="/courses" element={<CourseLibraryPage />} />
               <Route path="/courses/:courseId" element={<CourseDetailPage />} />
@@ -686,6 +682,10 @@ function AppRoutes() {
               <Route
                 path="/admin/courses/:courseId/edit"
                 element={<CourseEditorPage />}
+              />
+              <Route
+                path="/admin/courses/:courseId/preview"
+                element={<CoursePreviewPage />}
               />
             </Route>
             <Route element={<RequireRole role={['student', 'admin']} />}>

@@ -100,6 +100,15 @@ jobs:
         run: npm test
 
       # -----------------------------------------------------------------------
+      # Reviewed content validation
+      # Checks schemas, references, cycles, blocked words and proves a usable
+      # fallback for every active lesson group. Invalid content fails CI before
+      # integration tests or deployment can activate it.
+      # -----------------------------------------------------------------------
+      - name: Validate content
+        run: npm run content:validate
+
+      # -----------------------------------------------------------------------
       # Database integration tests
       # Applies pending Prisma migrations to typeflow_test, then runs the
       # integration suite against it. Requires the postgres service above.
@@ -124,13 +133,19 @@ jobs:
       - name: Install Playwright browser (Chrome)
         # channel: 'chrome' uses system Google Chrome (/opt/google/chrome), not
         # ms-playwright's user cache, so install it directly with OS deps.
+        # Remove unrelated Microsoft apt sources preinstalled on GitHub's
+        # ubuntu-24.04 image so transient 403s from packages.microsoft.com do
+        # not abort apt-get update during Playwright dependency installation.
         working-directory: client
-        run: npx playwright install chrome --with-deps
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources
+          npx playwright install chrome --with-deps
 
       # -----------------------------------------------------------------------
-      # E2E — core feature specs (30 tests across 8 files)
+      # E2E — core feature specs
       # forum.spec.js and shared-ui.spec.js are excluded in CI because they
       # hang/fail in headless Linux Chrome and exceed runner timeouts.
+      # FE-33 adds integrated Admin acceptance specs below.
       # -----------------------------------------------------------------------
       - name: E2E browser tests
         run: >
@@ -141,6 +156,9 @@ jobs:
           "admin-analytics.spec.js"
           "analytics.spec.js"
           "dashboard-session.spec.js"
+          "admin.spec.js"
+          "admin-users.spec.js"
+          "admin-content-settings.spec.js"
           "preferences.spec.js"
           "progress.spec.js"
           "rewards.spec.js"

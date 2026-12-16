@@ -16,7 +16,7 @@ Foundation snapshot: 15 October 2026. Visual handoff updated 9 November 2026. Ke
 
 1. Confirm deadline, rubric and whether a trained model is required.
 2. During foundations, agree owners/contracts and implement/verify the README onboarding workflow.
-3. Resolve learning, reward and certificate-policy questions before their implementation phases.
+3. Resolve learning and reward-policy questions before their implementation phases.
 4. Use the linked frames for implementation; review translations and the preference contract and compare the rendered frontend against Figma.
 5. Select hosting/providers and verify operations before deployment.
 

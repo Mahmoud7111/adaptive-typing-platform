@@ -1,4 +1,4 @@
-﻿// Public navigation uses the same destinations on desktop and in the mobile dialog.
+// Public navigation uses the same destinations on desktop and in the mobile dialog.
 import {
   useEffect,
   useId,
@@ -48,7 +48,6 @@ export function PublicHeader({ activeTab, onNavigate }) {
 
   const destinations = [
     { id: 'landing', label: t('nav.home') },
-    { id: 'verify-cert', label: t('nav.verifyCertificate') },
   ];
 
   /** Keep phone and desktop destinations and selected-page semantics identical. */
@@ -82,7 +81,7 @@ export function PublicHeader({ activeTab, onNavigate }) {
           ) : (
             <button type="button" onClick={() => navigate('register')} className="min-h-11 rounded-full bg-action-primary px-3 py-2 text-sm font-bold text-action-foreground shadow-primary hover:bg-action-hover">{t('nav.register')}</button>
           )}
-          <button type="button" className="flex size-11 items-center justify-center rounded-control text-on-inverse hover:bg-subtle" aria-label={t('nav.openMenu')} aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(true)}>
+          <button type="button" className="flex size-11 items-center justify-center rounded-control text-on-inverse hover:bg-on-inverse/10" aria-label={t('nav.openMenu')} aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(true)}>
             <MenuIcon size={24} />
           </button>
         </div>

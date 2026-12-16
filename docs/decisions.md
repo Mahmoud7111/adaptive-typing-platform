@@ -11,6 +11,7 @@ This is the single decision log. Preserve dates, rationale and status; update th
 | [0005](#0005) | Structure retained; feature-removal scope superseded by 0006 | One active backend and workspace setup |
 | [0006](#0006) | Accepted migration task | Preserve teammate features in the new architecture |
 | [0007](#0007) | Accepted styling task | Migrate existing frontend styles to Tailwind utilities |
+| [0012](#0012) | Accepted BE-04 implementation policy | Unblock shared session lifecycle modes |
 
 <a id="0001"></a>
 ## 0001 — Organise project and agent documentation
@@ -47,7 +48,7 @@ The previous design brief specified Light only. SRS v1.1's phrase “languages o
 
 ### Decision
 
-Require Light/Dark appearance and English/Arabic interface localisation on public, Student and Admin pages. Arabic has an RTL shell; assigned typing text, English curriculum and the physical QWERTY guide stay English/LTR. Authored/user content and certificate PDFs are not automatically translated. Require desktop/mobile layouts for non-typing pages and their edge states. Mobile typing/touch keyboards remain out of scope; phone typing entry points show desktop guidance.
+Require Light/Dark appearance and English/Arabic interface localisation on public, Student and Admin pages. Arabic has an RTL shell; assigned typing text, English curriculum and the physical QWERTY guide stay English/LTR. Authored/user content is not automatically translated. Require desktop/mobile layouts for non-typing pages and their edge states. Mobile typing/touch keyboards remain out of scope; phone typing entry points show desktop guidance.
 
 Document labeled appearance/language controls, persistence and failure recovery. The design defaults are System appearance (resolving Light/Dark, Light fallback) and English interface; signed-in account preferences take precedence over guest choices. These defaults are design choices made within this task, not evidence of a separate team approval. They must not affect session timing, scoring, content generation, learning progress, timezone or authorisation.
 
@@ -139,11 +140,11 @@ This authorises edits to the frontend for the styling migration, beyond the earl
 - Authority: owner approved the proposed course model and requested frontend/backend/shared folders and comment-only files; no runtime implementation authorized
 - Affected baseline: SRS SYS-16–29, SYS-33, SYS-42–45, SYS-50 and section 9.6 / SYS-57–64; architecture, API contract, content guide and testing
 
-Adopt a published course library with versioned Course → Unit → Lesson paths, separate enrollments/progress and one shared skill profile/adaptive/session engine. Offer optional placement at first learning entry; reuse relevant evidence on later enrollments and offer targeted checks for gaps. Preserve the difference between placement exemptions, mastery and course completion. Admins author constraints and objectives; the engine chooses practice and the LLM supplies validated text with fallback. Existing rewards, reviews, assessments, certificates, forum and presentation requirements remain in scope.
+Adopt a published course library with versioned Course → Unit → Lesson paths, separate enrollments/progress and one shared skill profile/adaptive/session engine. Offer optional placement at first learning entry; reuse relevant evidence on later enrollments and offer targeted checks for gaps. Preserve the difference between placement exemptions, mastery and course completion. Admins author constraints and objectives; the engine chooses practice and the LLM supplies validated text with fallback. Existing rewards, reviews, assessments, forum and presentation requirements remain in scope.
 
-Rationale: courses make curriculum discoverable without restarting skill measurement or building a separate adaptive engine for each path. Immutable published versions protect current learners and assigned text. The tradeoff is additional enrollment, curriculum-version and objective-completion complexity. Do not treat course completion as the existing performance certificate or duplicate XP across courses.
+Rationale: courses make curriculum discoverable without restarting skill measurement or building a separate adaptive engine for each path. Immutable published versions protect current learners and assigned text. The tradeoff is additional enrollment, curriculum-version and objective-completion complexity. Do not duplicate XP across courses.
 
-The owner approved the initial optional-placement/targeted-check policy, shared evidence with separate progress, objective/checkpoint completion and immutable publication/archival model. Approval authorizes structural placeholders and documentation only; it does not authorize implementing or wiring routes, UI, models or migrations. Exact JSON/Prisma schemas, numerical freshness/reattempt policies, concrete lesson objectives and checkpoint thresholds, the initial course outlines and any future enrollment-migration mapping remain to agree before their implementation. Preserve existing teammate files.
+The owner approved the initial optional-placement/targeted-check policy, shared evidence with separate progress, objective/checkpoint completion and immutable publication/archival model. The original authorization covered structural placeholders only. On 26 November 2026, the user explicitly authorized runtime implementation of the student catalog and enrollment API slice; this supersedes the scaffold-only limit for that slice, but is not approval of the remaining course policies. Exact objective/checkpoint rules, numerical freshness/reattempt policies, initial outlines and enrollment migration remain open.
 
 <a id="0009"></a>
 ## 0009 — Adopt the current TypeFlow Figma file for visual implementation
@@ -157,18 +158,17 @@ Use [DESIGN.md](../DESIGN.md) and its live frame links for the ten main views, s
 | --- | --- |
 | Does the course require training a model? | Before committing to the engine implementation |
 | Actual deadline, marking rubric, required diagrams/prototypes | Before task allocation |
-| Default target WPM, permitted range and final curriculum groups | Before placement/mastery implementation |
+| Default target WPM and permitted range; changes to the accepted starter groups | Before placement/mastery implementation or any curriculum transition |
 | Course details: exact contracts/schema, freshness/reattempt limits, concrete objectives/checkpoints, initial course outlines and any enrollment-migration mapping | Before implementing the corresponding course features; overall model accepted in 0008 |
 | LLM provider/model, budget, timeout and service limits | Before integration; fallback can be built first |
 | Hosting and database/email services | Before deployment design |
-| Certified duration, net WPM/raw accuracy thresholds, cooldown/attempt limits and public display name | Before certificate implementation |
 | XP/level formulas, daily-goal units, minimum reward activity and timezone-change policy | Before gamification implementation |
 | Integrity thresholds, clock tolerance, session expiry and request-size limits | Before scoring acceptance tests are finalised |
 | Audit/operational/backup retention and deletion procedure | Before production data is collected |
 | Reference device/load environment and production capacity | Before performance acceptance |
 | Final project name/branding | Before polished UI and report submission |
 
-The earlier proposal of a 3-minute certificate at 30 net WPM and 95% raw accuracy remains a candidate, not an approved certification standard. Similarly, 250 WPM and 15 ms timing heuristics need calibration before becoming rejection rules.
+The existing 250 WPM and timing heuristics still need calibration before they become general rejection rules.
 
 The engine is a statistical adaptation system with LLM-assisted text. No trained-model component is currently specified. If the rubric requires one, revise the design and evaluation plan rather than presenting an API call as model training.
 ## Record template
@@ -191,3 +191,31 @@ Consequences / verification / replacement if superseded:
 Accepted, 12 November 2026. Visitors may explore courses, try a desktop lesson, inspect a guest result and replay before creating an account. Signed-in first entry recommends optional placement and explains provisional level, course and lesson. Subsequent recommendations distinguish evidence from this attempt from patterns across compatible saved sessions. Preserve account ownership and once-only reward rules from the SRS.
 
 [DESIGN.md](../DESIGN.md) records the consolidated component masters, theme swaps, desktop menus, mobile and Arabic studies, independent hand/pressure controls and recovery states. These are implementation targets. Guest transport, persistence and any conversion of guest activity into account history remain unspecified.
+
+<a id="0012"></a>
+## 0012 — Unblock the shared session lifecycle modes
+
+- Status: Accepted for BE-04 implementation by the project owner's instruction to unblock the modes
+- Date: 2026-11-25
+- Decision authority: project owner
+- Affected requirements/contracts: SYS-13, 15–16, 31–32, 36, 46–50; API session start/assignment and review schedule
+
+Use one session service for placement, standalone key-group lesson, practice, spaced review and timed tests. Capture mode policy, scoring/settings versions, target, timezone, text, expiry and mode-specific parameters at start. Placement text covers all letters; completion records assessment evidence and sets the one-time placement flag without mastery or XP rewards. Group skips require at least three attempts, zero errors and two eligible latency samples within 1.2 times the captured target interval for each prerequisite letter. Skipped group keys become in-progress, not mastered. The lesson start selects the earliest active key group with in-progress keys; it does not attach course enrollment or lesson IDs. Review starts only for mastered keys due at the captured start time, requires at least five attempts and three eligible latency samples per key, passes at 97% raw key accuracy and mean latency at most 1.2 times the captured target interval, and schedules 1/3/7/14/30-day stages. A failed assessable review returns the key to in-progress and clears its due date; an unassessable key keeps its stage unchanged.
+
+Timed tests allow 60, 180 or 300 seconds. Generate enough text for the captured configured speed ceiling plus a 15% margin; timed submissions use the complete selected duration and do not count the unattempted suffix as errors. Learning/mastery effects remain limited to lesson, practice and review; rewards follow the mode-policy map.
+
+These are operational defaults to let BE-04 start and complete the session modes. They do not approve course enrollment contracts, placement reassessment policy, or calibration of the general speed/integrity limits. Existing BE-01/FE-35 review records remain separate from this implementation decision.
+
+<a id="0013"></a>
+## 0013 — Reviewed starter content and generation validation
+
+- Status: Accepted by the project owner
+- Date: 2026-11-30
+- Decision authority: project owner
+- Affected requirements/contracts: SYS-24–27, SYS-42, SYS-51, SYS-63; generation specs, starter key groups and content validation
+
+Adopt the six team-authored starter groups in [content-guide.md](content-guide.md#key-groups): letter-only groups 1–4, followed by separate semicolon and bottom-row punctuation groups 5–6. Keep the approved home-row/top-row word lists and starter blocked list in `server/prisma/content/`. The source/license fields identify this material as team-authored. Updating the seeded groups must preserve existing `KeyStat` evidence and must not rewrite active assignments.
+
+Blocked text matching uses whole tokens after compatibility normalization, diacritic removal and case folding. Apostrophes are removed during normalization; punctuation otherwise separates tokens. A blocked token such as `ass` must not reject innocent substrings such as `class`, `pass` or `lass`.
+
+All session text, including fixed placement/review text and fallback assignments, passes the shared validator before session creation. Fallback first attempts compatible curated words and then constrained drills. If focus items cannot fit, permitted reductions are recorded; locked characters and blocked-content constraints are never relaxed. Persist spec/content/validation versions and relaxations in the session's stored rules without changing the assignment response. The root `content:validate` command must prove schema/reference integrity and a usable fallback for every group before content is activated.

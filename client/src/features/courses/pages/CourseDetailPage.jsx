@@ -20,7 +20,8 @@ export function CourseDetailPage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
 
-  const [expandedUnit, setExpandedUnit] = useState(1);
+  // null means default to the first unit once loaded; '' means user explicitly collapsed all.
+  const [expandedUnitId, setExpandedUnitId] = useState(null);
   const [enrollFeedback, setEnrollFeedback] = useState(null);
 
   const {
@@ -36,9 +37,9 @@ export function CourseDetailPage() {
 
   const course = courseData?.course;
   const enrollments = myCoursesData?.enrollments || [];
-  const existingEnrollment = enrollments.find(
-    (e) => e.courseId === course?.id || e.courseId === courseId,
-  );
+  const existingEnrollment =
+    enrollments.find((e) => course?.versionId && e.courseVersionId === course.versionId) ??
+    enrollments.find((e) => e.courseId === course?.id || e.courseId === courseId);
 
   const isArchived = course?.status === 'archived';
   const isEnrolled = Boolean(existingEnrollment);
@@ -247,8 +248,10 @@ export function CourseDetailPage() {
             </div>
 
             <div className="space-y-4">
-              {course.units.map((unit) => {
-                const isExpanded = expandedUnit === unit.unitIndex;
+              {course.units.map((unit, unitIdx) => {
+                const activeExpandedId =
+                  expandedUnitId === null ? course.units[0]?.id : expandedUnitId;
+                const isExpanded = activeExpandedId === unit.id;
                 return (
                   <div
                     key={unit.id}
@@ -257,14 +260,14 @@ export function CourseDetailPage() {
                     <button
                       type="button"
                       onClick={() =>
-                        setExpandedUnit(isExpanded ? null : unit.unitIndex)
+                        setExpandedUnitId(isExpanded ? '' : unit.id)
                       }
                       className="flex w-full items-center justify-between p-4 text-start hover:bg-subtle transition-colors"
                       aria-expanded={isExpanded}
                     >
                       <div className="flex items-center gap-3">
                         <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-learning-soft text-xs font-bold text-learning-strong">
-                          {unit.unitIndex}
+                          {unitIdx + 1}
                         </span>
                         <div>
                           <h3 className="font-display text-sm font-bold text-ink">
@@ -286,14 +289,14 @@ export function CourseDetailPage() {
                     {isExpanded && unit.lessons && (
                       <div className="border-t border-border-subtle bg-surface p-4">
                         <ul className="space-y-2.5">
-                          {unit.lessons.map((lesson) => (
+                          {unit.lessons.map((lesson, lessonIdx) => (
                             <li
                               key={lesson.id}
                               className="flex items-center justify-between rounded-control p-2 text-xs hover:bg-subtle"
                             >
                               <div className="flex items-center gap-2.5">
                                 <span className="font-mono text-muted">
-                                  {lesson.lessonIndex}.
+                                  {lessonIdx + 1}.
                                 </span>
                                 <span className="font-medium text-ink">
                                   {lesson.title}

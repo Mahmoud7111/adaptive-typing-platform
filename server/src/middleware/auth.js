@@ -21,7 +21,32 @@ export function createAuthMiddleware({ database, config, now = () => new Date() 
     } catch (error) { next(error); }
   };
 }
-export const requireRole = role => (request, _response, next) => request.user.role === role ? next() : next(new HttpError(403, 'FORBIDDEN', 'Insufficient role'));
+export const requireRole = (role) => (request, _response, next) => {
+  if (!request.user) {
+    return next(new HttpError(401, 'UNAUTHENTICATED', 'Authentication required'));
+  }
+  return request.user.role === role
+    ? next()
+    : next(new HttpError(403, 'FORBIDDEN', 'Insufficient role'));
+};
+
+/**
+ * Enforces resource ownership against the authenticated user ID.
+ *
+ * @param {(request: object) => string|null|undefined} resolveOwnerId Extracts owner UUID from request.
+ */
+export function requireOwner(resolveOwnerId) {
+  return (request, _response, next) => {
+    if (!request.user) {
+      return next(new HttpError(401, 'UNAUTHENTICATED', 'Authentication required'));
+    }
+    const ownerId = resolveOwnerId(request);
+    if (!ownerId || ownerId !== request.user.id) {
+      return next(new HttpError(403, 'FORBIDDEN', 'Resource access denied'));
+    }
+    return next();
+  };
+}
 export function csrf(config) {
   return (request, _response, next) => {
     if (!matchesToken(request.get('X-CSRF-Token'), csrfToken(request.authSessionId, config.JWT_SECRET))) return next(new HttpError(403, 'CSRF_FAILED', 'Invalid CSRF token'));

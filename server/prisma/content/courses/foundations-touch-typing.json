@@ -1,0 +1,148 @@
+{
+  "slug": "foundations-touch-typing",
+  "versionLabel": "v1.0.0",
+  "title": "Touch Typing Foundations: Home Row to Full Keyboard",
+  "description": "Build dependable English QWERTY muscle memory from home-row anchors through top and bottom rows, finishing with an accuracy-gated foundations checkpoint.",
+  "level": "beginner",
+  "topic": "foundations",
+  "estimatedHours": 4,
+  "keyFocus": "Home row anchors, center reach, top row, and lower row accuracy",
+  "tags": ["foundations", "home-row", "beginner", "qwerty"],
+  "source": "team-authored",
+  "license": "team-authored",
+  "contentVersion": "content-v1",
+  "reviewedBy": "Dev 4 / Dev 5 review",
+  "prerequisites": ["English desktop QWERTY keyboard"],
+  "objectives": [
+    "Anchor home-row fingers reliably without looking at the keyboard",
+    "Expand cleanly across top and lower English letter rows at >= 92% raw accuracy",
+    "Pass the final foundations checkpoint with verified server-replayed metrics"
+  ],
+  "units": [
+    {
+      "id": "ftt-u1",
+      "unitIndex": 0,
+      "title": "Home Row Foundations",
+      "description": "Establish consistent finger placement and clean home-row rhythm.",
+      "lessonCount": 3,
+      "lessons": [
+        {
+          "id": "ftt-l1",
+          "lessonIndex": 0,
+          "title": "Index & Middle Anchors (F, J, D, K)",
+          "type": "lesson",
+          "keysIntroduced": ["f", "j", "d", "k"],
+          "allowedModes": ["lesson", "practice"],
+          "difficulty": "beginner",
+          "prerequisites": [],
+          "completionCriteria": {
+            "minAccuracy": 92,
+            "targetWpm": 15
+          }
+        },
+        {
+          "id": "ftt-l2",
+          "lessonIndex": 1,
+          "title": "Full Home Row (A, S, L)",
+          "type": "practice",
+          "keysIntroduced": ["a", "s", "l"],
+          "allowedModes": ["lesson", "practice"],
+          "difficulty": "beginner",
+          "prerequisites": ["ftt-l1"],
+          "completionCriteria": {
+            "minAccuracy": 92,
+            "targetWpm": 18
+          }
+        },
+        {
+          "id": "ftt-l3",
+          "lessonIndex": 2,
+          "title": "Center Index Reach (G, H)",
+          "type": "practice",
+          "keysIntroduced": ["g", "h"],
+          "allowedModes": ["lesson", "practice"],
+          "difficulty": "beginner",
+          "prerequisites": ["ftt-l2"],
+          "completionCriteria": {
+            "minAccuracy": 92,
+            "targetWpm": 18
+          }
+        }
+      ]
+    },
+    {
+      "id": "ftt-u2",
+      "unitIndex": 1,
+      "title": "Top Row Expansion",
+      "description": "Reach smoothly to high-frequency upper-row vowels and consonants.",
+      "lessonCount": 2,
+      "lessons": [
+        {
+          "id": "ftt-l4",
+          "lessonIndex": 0,
+          "title": "Core Upper Reach (E, I, R, T)",
+          "type": "lesson",
+          "keysIntroduced": ["e", "i", "r", "t"],
+          "allowedModes": ["lesson", "practice"],
+          "difficulty": "beginner",
+          "prerequisites": ["ftt-l3"],
+          "completionCriteria": {
+            "minAccuracy": 92,
+            "targetWpm": 20
+          }
+        },
+        {
+          "id": "ftt-l5",
+          "lessonIndex": 1,
+          "title": "Outer Upper Row (O, U, W, Q, Y)",
+          "type": "lesson",
+          "keysIntroduced": ["o", "u", "w", "q", "y"],
+          "allowedModes": ["lesson", "practice"],
+          "difficulty": "beginner",
+          "prerequisites": ["ftt-l4"],
+          "completionCriteria": {
+            "minAccuracy": 92,
+            "targetWpm": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "ftt-u3",
+      "unitIndex": 2,
+      "title": "Lower Row & Final Checkpoint",
+      "description": "Consolidate lower-row reach and demonstrate complete foundations mastery.",
+      "lessonCount": 2,
+      "lessons": [
+        {
+          "id": "ftt-l6",
+          "lessonIndex": 0,
+          "title": "Lower Row Essentials (N, M, C, V, P)",
+          "type": "lesson",
+          "keysIntroduced": ["n", "m", "c", "v", "p"],
+          "allowedModes": ["lesson", "practice"],
+          "difficulty": "intermediate",
+          "prerequisites": ["ftt-l5"],
+          "completionCriteria": {
+            "minAccuracy": 92,
+            "targetWpm": 22
+          }
+        },
+        {
+          "id": "ftt-l7",
+          "lessonIndex": 1,
+          "title": "Foundations Final Checkpoint",
+          "type": "checkpoint",
+          "keysIntroduced": [],
+          "allowedModes": ["lesson", "practice"],
+          "difficulty": "intermediate",
+          "prerequisites": ["ftt-l6"],
+          "completionCriteria": {
+            "minAccuracy": 94,
+            "targetWpm": 25
+          }
+        }
+      ]
+    }
+  ]
+}

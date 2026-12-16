@@ -1,17 +1,20 @@
 /**
- * Shared progress, key-evidence and reporting DTO contracts.
+ * Shared progress, key-evidence, pair-evidence and reporting DTO contracts.
  * Current GET /progress returns { sessions, keys } without server-side query
  * filters; filter/pagination schemas below are draft contracts for future
  * server-side reporting endpoints and validated client-side filtering.
  */
 import { z } from 'zod';
+import { keyStatSchema } from './dashboard.js';
+
+export { keyStatSchema };
 
 const count = z.number().int().nonnegative();
 const metric = z.number().finite().nonnegative().nullable();
 const accuracy = z.number().min(0).max(100).nullable();
 
 export const LEARNING_MODES = ['lesson', 'practice', 'review'];
-export const ASSESSMENT_MODES = ['placement', 'timed', 'certified'];
+export const ASSESSMENT_MODES = ['placement', 'timed'];
 
 export const progressSessionModeSchema = z.enum([
   'placement',
@@ -19,7 +22,6 @@ export const progressSessionModeSchema = z.enum([
   'practice',
   'review',
   'timed',
-  'certified',
 ]);
 
 /** Return true when a session mode belongs to learning rather than assessment. */
@@ -27,20 +29,55 @@ export function isLearningMode(mode) {
   return LEARNING_MODES.includes(mode);
 }
 
-/** Return true when a session mode is an assessment (placement/timed/certified). */
+/** Return true when a session mode is an assessment (placement/timed). */
 export function isAssessmentMode(mode) {
   return ASSESSMENT_MODES.includes(mode);
 }
 
-/** Per-key evidence record; null accuracy/avgMs means unavailable, never zero. */
-export const keyStatSchema = z.object({
-  key: z.string().length(1),
-  status: z.enum(['locked', 'in_progress', 'mastered']),
+/** Tracked letter pair evidence record (SRS 9.1). */
+export const pairStatSchema = z.object({
+  pair: z.string().length(2),
   accuracy,
   avgMs: metric,
   attempts: count,
   latencySamples: count,
   sessions: count,
+});
+
+/** Difficulty level integer bounded between 1 and 3 (SRS 9.2). */
+export const difficultyLevelSchema = z.number().int().min(1).max(3);
+
+/** Stable reason codes for explainable adaptive decisions (SYS-22). */
+export const adaptiveReasonCodeSchema = z.enum([
+  'EXPLORATION',
+  'DUE_REVIEW',
+  'WEAK_KEY',
+  'WEAK_PAIR',
+  'PLACEMENT_RECOMMENDED',
+  'GATHER_EVIDENCE',
+  'WEAK_KEY_PRACTICE',
+  'ALL_MASTERED',
+  'REVIEW_DUE',
+  'DIFFICULTY_INCREASED',
+  'DIFFICULTY_DECREASED',
+  'DIFFICULTY_MIN_LEVEL',
+  'DIFFICULTY_MAX_LEVEL',
+  'DIFFICULTY_HELD_BELOW_GATE',
+  'DIFFICULTY_HELD_SPEED',
+  'DIFFICULTY_FEASIBILITY_LIMIT',
+  'DIFFICULTY_HELD_INSUFFICIENT_EVIDENCE',
+]);
+
+/** Structured adaptive event record for explainable progression. */
+export const adaptiveEventSchema = z.object({
+  engineVersion: z.string(),
+  reasonCode: adaptiveReasonCodeSchema,
+  reasonParams: z.record(z.string(), z.any()).optional(),
+  reason: z.string(),
+  previousDifficulty: difficultyLevelSchema.optional(),
+  difficulty: difficultyLevelSchema.optional(),
+  focusKeys: z.array(z.string()).optional(),
+  focusPairs: z.array(z.string()).optional(),
 });
 
 /** Completed session summary returned by GET /progress. */
@@ -54,8 +91,7 @@ export const progressSessionSchema = z.object({
   durationMs: z.number().finite().nonnegative(),
   xpEarned: count,
   completedAt: z.iso.datetime(),
-  // Optional future field; not emitted by the current practice-only server.
-  difficulty: z.number().int().min(1).max(3).nullable().optional(),
+  difficulty: difficultyLevelSchema.nullable().optional(),
 });
 
 /** Current GET /progress response DTO. */
@@ -80,7 +116,6 @@ export const progressFiltersSchema = z
         'practice',
         'review',
         'timed',
-        'certified',
       ])
       .default('all'),
     difficulty: z.enum(['all', '1', '2', '3']).default('all'),
@@ -89,3 +124,9 @@ export const progressFiltersSchema = z
     pageSize: z.number().int().positive().max(100).default(10),
   })
   .strict();
+
+/** Response DTO for the admin access probe (GET /admin/ping). */
+export const adminPingResponseSchema = z.object({
+  message: z.string(),
+});
+

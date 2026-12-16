@@ -1,13 +1,28 @@
 // Curriculum and provisional product defaults recovered from teammate commit 68d311f.
-// SRS scoring/evidence defaults supersede the old placeholder mastery thresholds.
+// Lesson groups now come from the validated content bundle; KeyStat evidence is
+// never modified so existing learner progress survives the starter reconciliation.
+import { getValidatedContent } from '../generation/content.js';
+
 export async function seedStarter(database) {
+  const content = await getValidatedContent();
   await database.$transaction(async tx => {
-    for (const group of [
-      { id: 1, name: 'Home row', keys: 'asdfjkl;', prerequisiteId: null },
-      { id: 2, name: 'Index reach', keys: 'gh', prerequisiteId: 1 },
-      { id: 3, name: 'Top row', keys: 'qwertyuiop', prerequisiteId: 2 },
-      { id: 4, name: 'Bottom row', keys: 'zxcvbnm,./', prerequisiteId: 3 },
-    ]) await tx.keyGroup.upsert({ where: { id: group.id }, create: group, update: {} });
+    for (const group of content.keyGroups) {
+      const values = {
+        id: group.id,
+        name: group.name,
+        keys: group.keys.join(''),
+        prerequisiteId: group.prerequisiteId,
+      };
+      await tx.keyGroup.upsert({
+        where: { id: group.id },
+        create: values,
+        update: {
+          name: values.name,
+          keys: values.keys,
+          prerequisiteId: values.prerequisiteId,
+        },
+      });
+    }
     await tx.settingVersion.upsert({ where: { id: 'teammate-migration-v1' }, update: {}, create: {
       id: 'teammate-migration-v1', values: {
         accuracyGate: 95, alpha: 0.2, masteryAccuracy: 97, masteryAttempts: 30, masteryLatencySamples: 30, masterySessions: 2,

@@ -1,15 +1,52 @@
-// Accessible, deduplicated official reward notifications rendered outside active
-// typing. Respects prefers-reduced-motion and the student's reducedPressure setting.
+// Accessible, deduplicated official reward toast notifications rendered outside
+// active typing. Auto-dismisses after a short delay while allowing manual
+// dismissal, and respects prefers-reduced-motion and reducedPressure.
+import { useEffect, useRef } from 'react';
 import { useAuth } from '../../../hooks/useAuth.js';
 import { useRewards } from '../../../hooks/useRewards.js';
 import { useTranslation } from '../../../i18n/useTranslation.js';
 import { FlameIcon, TrophyIcon, XIcon } from '../../../components/ui/Icons.jsx';
+
+const TOAST_AUTO_DISMISS_MS = 5000;
 
 export function RewardNotifications() {
   const { notifications, dismissNotification, clearNotifications } =
     useRewards();
   const { user } = useAuth();
   const { t } = useTranslation();
+  const timersRef = useRef(new Map());
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    const activeIds = new Set(notifications.map((event) => event.id));
+
+    for (const [id, timerId] of timers.entries()) {
+      if (!activeIds.has(id)) {
+        clearTimeout(timerId);
+        timers.delete(id);
+      }
+    }
+
+    for (const event of notifications) {
+      if (!timers.has(event.id)) {
+        const timerId = setTimeout(() => {
+          timers.delete(event.id);
+          dismissNotification(event.id);
+        }, TOAST_AUTO_DISMISS_MS);
+        timers.set(event.id, timerId);
+      }
+    }
+  }, [notifications, dismissNotification]);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      for (const timerId of timers.values()) {
+        clearTimeout(timerId);
+      }
+      timers.clear();
+    };
+  }, []);
 
   if (notifications.length === 0) {
     return null;
@@ -40,53 +77,62 @@ export function RewardNotifications() {
     <section
       aria-label={t('achievements.notificationsLabel')}
       aria-live="polite"
-      className="mx-auto mb-6 max-w-6xl rounded-card border border-reward-accent/40 bg-reward-soft p-4 text-reward-text shadow-card"
+      className="pointer-events-none fixed bottom-4 end-4 z-50 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2"
     >
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 font-bold">
-          <TrophyIcon size={18} />
-          <span>{t('achievements.notificationsTitle')}</span>
-        </div>
-        {notifications.length > 1 && (
-          <button
-            type="button"
-            onClick={clearNotifications}
-            className="min-h-11 rounded-control border border-border-control bg-surface px-3 py-1.5 text-xs font-bold text-ink hover:bg-subtle"
-          >
-            {t('achievements.dismissAll')}
-          </button>
-        )}
-      </div>
+      {notifications.length > 1 && (
+        <button
+          type="button"
+          onClick={clearNotifications}
+          className="pointer-events-auto self-end rounded-full border border-border-control bg-surface px-3 py-1 text-xs font-bold text-muted shadow-card hover:bg-subtle hover:text-ink"
+        >
+          {t('achievements.dismissAll')}
+        </button>
+      )}
 
       <ul className="flex flex-col gap-2">
-        {notifications.map((event) => (
-          <li
-            key={event.id}
-            className={[
-              'flex items-center justify-between gap-3 rounded-control border border-border-subtle bg-surface px-3.5 py-2 text-sm text-ink',
-              reducedMotion
-                ? 'transition-none'
-                : 'transition-opacity duration-200 motion-reduce:transition-none',
-            ].join(' ')}
-          >
-            <div className="flex min-w-0 items-center gap-2 font-semibold">
-              {event.type === 'streak' ? (
-                <FlameIcon size={16} className="shrink-0 text-streak-text" />
-              ) : (
-                <TrophyIcon size={16} className="shrink-0 text-reward-text" />
-              )}
-              <span className="wrap-anywhere">{labelFor(event)}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => dismissNotification(event.id)}
-              aria-label={t('achievements.dismissNotification')}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-control border border-transparent text-muted hover:border-border-control hover:bg-subtle hover:text-ink"
+        {notifications.map((event) => {
+          const isStreak = event.type === 'streak';
+          return (
+            <li
+              key={event.id}
+              className={[
+                'pointer-events-auto flex items-center justify-between gap-3 rounded-card border border-reward-accent/40 bg-surface px-3.5 py-2.5 text-sm text-ink shadow-card',
+                reducedMotion
+                  ? 'transition-none'
+                  : 'transition-opacity duration-200 motion-reduce:transition-none',
+              ].join(' ')}
             >
-              <XIcon size={16} />
-            </button>
-          </li>
-        ))}
+              <div
+                role="status"
+                className="flex min-w-0 items-center gap-2.5 font-semibold"
+              >
+                <span
+                  className={[
+                    'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
+                    isStreak
+                      ? 'bg-streak-panel text-streak-text'
+                      : 'bg-reward-soft text-reward-text',
+                  ].join(' ')}
+                >
+                  {isStreak ? (
+                    <FlameIcon size={16} />
+                  ) : (
+                    <TrophyIcon size={16} />
+                  )}
+                </span>
+                <span className="wrap-anywhere">{labelFor(event)}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => dismissNotification(event.id)}
+                aria-label={t('achievements.dismissNotification')}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-transparent text-muted hover:border-border-control hover:bg-subtle hover:text-ink"
+              >
+                <XIcon size={15} />
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

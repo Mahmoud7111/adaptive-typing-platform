@@ -1,5 +1,12 @@
 import { useTranslation } from '../../../i18n/useTranslation.js';
-import { ArrowRightIcon, CheckIcon, LockIcon } from '../../../components/ui/Icons.jsx';
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  KeyboardIcon,
+  LayersIcon,
+  LockIcon,
+  TimerIcon,
+} from '../../../components/ui/Icons.jsx';
 
 /**
  * Course summary card showing metadata, key focus, and enrollment status.
@@ -47,7 +54,7 @@ export function CourseCard({
     && enrollment.resumeLink.length > 0;
 
   return (
-    <article className="flex h-full flex-col justify-between rounded-card border border-border-subtle bg-surface p-6 shadow-card transition-colors hover:border-learning-accent/40">
+    <article className="tf-card-interactive flex h-full min-w-0 flex-col justify-between rounded-card border border-border-subtle bg-surface p-5 shadow-card sm:p-6">
       <div>
         {/* Header Badges */}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -81,35 +88,47 @@ export function CourseCard({
           ) : null}
         </div>
 
-        {/* Title */}
-        <h3 className="mb-2 font-display text-xl font-bold text-ink leading-snug">
+        {/* Title (authored content stays untouched, wraps safely at 320px) */}
+        <h3 className="mb-2 min-w-0 font-display text-xl font-bold text-ink leading-snug break-words">
           <button
             type="button"
+            dir="auto"
             onClick={() => onViewDetails(course.id)}
-            className="text-start hover:text-learning-strong hover:underline focus:outline-none focus:ring-1 focus:ring-learning-accent"
+            className="max-w-full break-words text-start hover:text-learning-strong hover:underline focus:outline-none focus:ring-1 focus:ring-learning-accent"
           >
             {course.title}
           </button>
         </h3>
 
         {/* Description */}
-        <p className="mb-4 text-sm leading-relaxed text-muted line-clamp-3">
+        <p dir="auto" className="mb-4 break-words text-sm leading-relaxed text-muted line-clamp-3">
           {course.description}
         </p>
 
-        {/* Focus Keys Tag */}
+        {/* Focus Keys Tag (LTR-isolated QWERTY key strings inside Arabic shell) */}
         {course.keyFocus && (
-          <div className="mb-4 rounded-control bg-page/80 px-3 py-1.5 text-xs font-mono text-muted border border-border-subtle/50">
+          <div className="mb-4 min-w-0 rounded-control bg-page/80 px-3 py-1.5 text-xs font-mono text-muted border border-border-subtle/50 break-words">
             <span className="font-semibold text-ink">{t('courses.keyFocus')}: </span>
-            <span>{course.keyFocus}</span>
+            <span dir="ltr" className="inline-block [unicode-bidi:isolate] break-words">
+              {course.keyFocus}
+            </span>
           </div>
         )}
 
         {/* Course Metrics */}
-        <div className="mb-5 flex flex-wrap items-center gap-4 text-xs font-medium text-muted">
-          <span>⏱️ {course.estimatedHours} {t('courses.hoursUnit')}</span>
-          <span>📚 {course.totalUnits} {t('courses.unitsUnit')}</span>
-          <span>⌨️ {course.totalLessons} {t('courses.lessonsUnit')}</span>
+        <div className="mb-5 flex flex-wrap items-center gap-2 text-xs font-medium text-muted">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-subtle/70 px-2.5 py-1">
+            <TimerIcon size={13} className="text-learning-strong" />
+            <span>{course.estimatedHours} {t('courses.hoursUnit')}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-subtle/70 px-2.5 py-1">
+            <LayersIcon size={13} className="text-learning-strong" />
+            <span>{course.totalUnits} {t('courses.unitsUnit')}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-subtle/70 px-2.5 py-1">
+            <KeyboardIcon size={13} className="text-learning-strong" />
+            <span>{course.totalLessons} {t('courses.lessonsUnit')}</span>
+          </span>
         </div>
 
         {/* Enrollment Progress Bar if enrolled */}
@@ -126,6 +145,7 @@ export function CourseCard({
             <div
               className="h-2 w-full overflow-hidden rounded-full bg-border-subtle"
               role="progressbar"
+              aria-label={t('courses.progressLabel')}
               aria-valuenow={enrollment.progressPercent}
               aria-valuemin="0"
               aria-valuemax="100"
