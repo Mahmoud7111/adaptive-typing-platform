@@ -102,19 +102,19 @@
   color-scheme: dark;
 
   /* Canvas & Surfaces */
-  --tf-color-bg-page: #171C26;
-  --tf-color-bg-surface: #242E3E;
-  --tf-color-bg-subtle: #2B3749;
-  --tf-color-bg-inverse: #101722;
+  --tf-color-bg-page: #0A0C0F;
+  --tf-color-bg-surface: #12151B;
+  --tf-color-bg-subtle: #1B1F27;
+  --tf-color-bg-inverse: #0A0C0F;
 
   /* Typography */
   --tf-color-text-primary: #F7F7F9;
-  --tf-color-text-secondary: #B3B9C1;
+  --tf-color-text-secondary: #B6BBC4;
   --tf-color-text-inverse: #F7F7F9;
 
   /* Borders */
-  --tf-color-border-subtle: #42576E;
-  --tf-color-border-control: #8997AA;
+  --tf-color-border-subtle: #2B3240;
+  --tf-color-border-control: #8A93A3;
 
   /* Action Buttons */
   --tf-color-action-primary: #145EFF;
@@ -152,7 +152,7 @@
   --tf-color-streak-text: #FDBA74;
 
   /* Disabled States */
-  --tf-color-disabled-bg: #354154;
+  --tf-color-disabled-bg: #232833;
   --tf-color-disabled-text: #B3B9C1;
   --tf-color-illustration-tangerine: #FF8D43;
 
@@ -170,7 +170,7 @@
   --tf-color-chart-accuracy: #84CDA8;
 
   /* Overlays & Shadows */
-  --tf-color-overlay: rgba(16, 23, 34, 0.72);
+  --tf-color-overlay: rgba(8, 10, 14, 0.74);
   --tf-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.25);
   --tf-shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.40);
   --lip-primary: 0 3px 0 var(--tf-color-learning-lip);
@@ -477,8 +477,9 @@ textarea {
   display: none;
 }
 
-/* Clip the duplicate image past the blue key; lighten the wordmark alone. */
-[data-theme="dark"] .brand-logo__dark-wordmark {
+/* Clip the duplicate image past the blue key; lighten the wordmark alone on dark surfaces. */
+[data-theme="dark"] .brand-logo__dark-wordmark,
+.public-site-header .brand-logo__dark-wordmark {
   display: block;
   clip-path: inset(0 0 0 26.5%);
   filter: brightness(0) invert(1);
@@ -539,9 +540,13 @@ textarea {
 .landing-lead {
   margin-block: 24px 28px;
   max-width: 58ch;
-  color: color-mix(in srgb, var(--tf-color-text-inverse) 78%, transparent);
+  color: var(--tf-color-text-secondary);
   font-size: 18px;
   line-height: 1.75;
+}
+
+.landing-hero .landing-lead {
+  color: color-mix(in srgb, var(--tf-color-text-inverse) 78%, transparent);
 }
 
 .landing-closing .landing-actions {

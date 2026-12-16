@@ -35,60 +35,60 @@ Public pages use large illustrations, curved section boundaries and editorial di
 
 Map these 34 semantic variables from the Figma collection to the application theme. Values are resolved sRGB hex. Illustrations can have local surface and edge shades. Use white text on cobalt in both modes; keep chart paper neutral and match inverse panels with inverse text.
 
-| Figma variable | Light | Dark | Role |
-| --- | --- | --- | --- |
-| `color/bg/page` | `#F5F3F0` | `#171C26` | Canvas |
-| `color/bg/surface` | `#FBFAF8` | `#242E3E` | Cards, inputs, passage, dialogs |
-| `color/bg/subtle` | `#EAE8E4` | `#2B3749` | Muted sections/table headings |
-| `color/bg/inverse` | `#242E3E` | `#101722` | Selected marketing sections |
-| `color/text/primary` | `#242E3E` | `#F7F7F9` | Main text/upcoming characters |
-| `color/text/secondary` | `#515B68` | `#B3B9C1` | Supporting copy/metadata |
-| `color/text/inverse` | `#F5F3F0` | `#F7F7F9` | Text on inverse sections |
-| `color/border/subtle` | `#D4D3D0` | `#42576E` | Decorative edges only |
-| `color/border/control` | `#78808B` | `#8997AA` | Identifying control outlines |
-| `color/action/primary` | `#145EFF` | `#145EFF` | Main CTA fill |
-| `color/action/hover` | `#0E52EB` | `#0E52EB` | Hovered CTA fill |
-| `color/action/pressed` | `#1344C6` | `#1344C6` | Pressed CTA fill |
-| `color/action/foreground` | `#FFFFFF` | `#FFFFFF` | Text/icons on all primary CTA states |
-| `color/action/link` | `#344459` | `#93C5FD` | Underlined prose links |
-| `color/focus/ring` | `#2858C1` | `#9CB9FF` | Focus/current-character caret |
-| `color/learning/accent` | `#145EFF` | `#145EFF` | Current node/learning accent |
-| `color/learning/foreground` | `#FFFFFF` | `#FFFFFF` | Text/icons on solid accent nodes |
-| `color/learning/strong` | `#2D4154` | `#BFDBFE` | Emphasized learning text, chart lines |
-| `color/learning/soft` | `#EBEEE9` | `#1E3551` | Selection/review-chip background |
-| `color/learning/lip` | `#163EA9` | `#163EA9` | Decorative dimensional key edge |
-| `color/success/accent` | `#28AF42` | `#86EFAC` | Progress decoration |
-| `color/success/text` | `#166534` | `#A7F3D0` | Success/correct characters |
-| `color/success/soft` | `#E8F7EC` | `#17352A` | Success/mastered backgrounds |
-| `color/warning/accent` | `#D97706` | `#FBBF24` | Attention icon |
-| `color/warning/text` | `#854D0E` | `#FDE68A` | Warning text |
-| `color/warning/soft` | `#FFF4DB` | `#3A2E16` | Attention background |
-| `color/error/text` | `#B42335` | `#FDA4AF` | Errors/incorrect characters/destructive text |
-| `color/error/soft` | `#FFF0F2` | `#3D202C` | Error panels/cells |
-| `color/reward/accent` | `#8A7355` | `#FACC15` | Reward decoration |
-| `color/reward/text` | `#554C40` | `#FDE68A` | XP/badge labels |
-| `color/reward/soft` | `#EFEBE4` | `#352D18` | Earned-reward background |
-| `color/disabled/bg` | `#E5E7EB` | `#354154` | Disabled fill |
-| `color/disabled/text` | `#556576` | `#B3B9C1` | Disabled label/explanation |
+| Figma variable                 | Light     | Dark      | Role                                         |
+| ------------------------------ | --------- | --------- | -------------------------------------------- |
+| `color/bg/page`                | `#F5F3F0` | `#0A0C0F` | Canvas                                       |
+| `color/bg/surface`             | `#FBFAF8` | `#12151B` | Cards, inputs, passage, dialogs              |
+| `color/bg/subtle`              | `#EAE8E4` | `#1B1F27` | Muted sections/table headings                |
+| `color/bg/inverse`             | `#242E3E` | `#0A0C0F` | Selected marketing sections                  |
+| `color/text/primary`           | `#242E3E` | `#F7F7F9` | Main text/upcoming characters                |
+| `color/text/secondary`         | `#515B68` | `#B6BBC4` | Supporting copy/metadata                     |
+| `color/text/inverse`           | `#F5F3F0` | `#F7F7F9` | Text on inverse sections                     |
+| `color/border/subtle`          | `#D4D3D0` | `#2B3240` | Decorative edges only                        |
+| `color/border/control`         | `#78808B` | `#8A93A3` | Identifying control outlines                 |
+| `color/action/primary`         | `#145EFF` | `#145EFF` | Main CTA fill                                |
+| `color/action/hover`           | `#0E52EB` | `#0E52EB` | Hovered CTA fill                             |
+| `color/action/pressed`         | `#1344C6` | `#1344C6` | Pressed CTA fill                             |
+| `color/action/foreground`      | `#FFFFFF` | `#FFFFFF` | Text/icons on all primary CTA states         |
+| `color/action/link`            | `#344459` | `#93C5FD` | Underlined prose links                       |
+| `color/focus/ring`             | `#2858C1` | `#9CB9FF` | Focus/current-character caret                |
+| `color/learning/accent`        | `#145EFF` | `#145EFF` | Current node/learning accent                 |
+| `color/learning/foreground`    | `#FFFFFF` | `#FFFFFF` | Text/icons on solid accent nodes             |
+| `color/learning/strong`        | `#2D4154` | `#BFDBFE` | Emphasized learning text, chart lines        |
+| `color/learning/soft`          | `#EBEEE9` | `#1E3551` | Selection/review-chip background             |
+| `color/learning/lip`           | `#163EA9` | `#163EA9` | Decorative dimensional key edge              |
+| `color/success/accent`         | `#28AF42` | `#86EFAC` | Progress decoration                          |
+| `color/success/text`           | `#166534` | `#A7F3D0` | Success/correct characters                   |
+| `color/success/soft`           | `#E8F7EC` | `#17352A` | Success/mastered backgrounds                 |
+| `color/warning/accent`         | `#D97706` | `#FBBF24` | Attention icon                               |
+| `color/warning/text`           | `#854D0E` | `#FDE68A` | Warning text                                 |
+| `color/warning/soft`           | `#FFF4DB` | `#3A2E16` | Attention background                         |
+| `color/error/text`             | `#B42335` | `#FDA4AF` | Errors/incorrect characters/destructive text |
+| `color/error/soft`             | `#FFF0F2` | `#3D202C` | Error panels/cells                           |
+| `color/reward/accent`          | `#8A7355` | `#FACC15` | Reward decoration                            |
+| `color/reward/text`            | `#554C40` | `#FDE68A` | XP/badge labels                              |
+| `color/reward/soft`            | `#EFEBE4` | `#352D18` | Earned-reward background                     |
+| `color/disabled/bg`            | `#E5E7EB` | `#232833` | Disabled fill                                |
+| `color/disabled/text`          | `#556576` | `#B3B9C1` | Disabled label/explanation                   |
 | `color/illustration/tangerine` | `#FF8D43` | `#FF8D43` | Illustration details, guides and annotations |
 
 ### Product colour pairs
 
 The [dark-mode handoff](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=122-598) supplements the semantic variables with implementation targets for local artwork and product surfaces. Select by role. Tangerine remains an illustration accent, cobalt carries actions and current keys, and chart paper uses the neutral surface token.
 
-| Surface or mark | Light | Dark |
-| --- | --- | --- |
-| Keyboard case | #E1E9F6 | #2B3749 |
+| Surface or mark       | Light   | Dark    |
+| --------------------- | ------- | ------- |
+| Keyboard case         | #E1E9F6 | #2B3749 |
 | Selected-key evidence | #DCE8FF | #1E3551 |
-| Map sand | #F9EFDA | #302D29 |
-| Sage terrace | #D5E9D6 | #283D34 |
-| Blue terrace | #D6E5F7 | #293C52 |
-| Apricot terrace | #F3C9A4 | #48372E |
+| Map sand              | #F9EFDA | #302D29 |
+| Sage terrace          | #D5E9D6 | #283D34 |
+| Blue terrace          | #D6E5F7 | #293C52 |
+| Apricot terrace       | #F3C9A4 | #48372E |
 | Worked exercise paper | #FFF6E9 | #292C31 |
-| Suggested drill band | #D9EDDF | #203A31 |
-| Streak panel | #F9E7D5 | #403129 |
-| Speed line | #245BC4 | #93B5FF |
-| Accuracy line | #24714F | #84CDA8 |
+| Suggested drill band  | #D9EDDF | #203A31 |
+| Streak panel          | #F9E7D5 | #403129 |
+| Speed line            | #245BC4 | #93B5FF |
+| Accuracy line         | #24714F | #84CDA8 |
 
 ### 3.1 Appearance control and persistence
 
@@ -109,22 +109,22 @@ Earlier palette audits cover historical CSS. For the current tokens, white on co
 
 Use Source Serif 4 Regular for selected English editorial headings and the captions in the left account illustrations. The landing hero is 99px with approximately 1.04 line height and −3% tracking at 1440px. The adaptive example heading is 58px, the curved course statement 63px, the closing invitation 60px and the account captions 46px. Scale display type for available width; preserve the centered hero and left-aligned evidence headings. Use Open Sans for app headings, controls, body and metrics, IBM Plex Mono for English passages, key legends and drill previews, and Noto Sans Arabic for Arabic UI. Keep Latin display styling scoped to its actual placements. Provide readable serif, sans-serif and monospace fallbacks.
 
-| Figma text style | Size / line height | Weight | Usage |
-| --- | --- | --- | --- |
-| `Display/Large` | 48 / 60px desktop; 32 / 42px narrow | Open Sans 800 | App display style; landing uses the editorial override above |
-| `Heading/Page` | 32 / 44px | Open Sans 700 | Page title |
-| `Heading/Section` | 24 / 34px | Open Sans 700 | Major section |
-| `Heading/Card` | 20 / 30px | Open Sans 700 | Card title |
-| `Body/Large` | 18 / 28px | Open Sans 400 | Intro copy |
-| `Body/Default` | 16 / 26px | Open Sans 400 | Main copy/forms |
-| `Body/Strong` | 16 / 26px | Open Sans 700 | Emphasis/navigation |
-| `Label/Default` | 14 / 22px | Open Sans 700 | Labels/chips |
-| `Caption/Default` | 14 / 22px | Open Sans 400 | Metadata |
-| `Action/Default` | 16 / 24px | Open Sans 700 | Sentence-case buttons |
-| `Metric/Large` | 32 / 40px | Open Sans 700 | Result numbers |
-| `Typing/Default` | 28 / 48px | IBM Plex Mono 400 | Passage |
-| `Typing/Large` | 36 / 60px | IBM Plex Mono 400 | Large-text preference |
-| `Keyboard/Legend` | 16 / 24px | IBM Plex Mono 500 | Key labels |
+| Figma text style  | Size / line height                  | Weight            | Usage                                                        |
+| ----------------- | ----------------------------------- | ----------------- | ------------------------------------------------------------ |
+| `Display/Large`   | 48 / 60px desktop; 32 / 42px narrow | Open Sans 800     | App display style; landing uses the editorial override above |
+| `Heading/Page`    | 32 / 44px                           | Open Sans 700     | Page title                                                   |
+| `Heading/Section` | 24 / 34px                           | Open Sans 700     | Major section                                                |
+| `Heading/Card`    | 20 / 30px                           | Open Sans 700     | Card title                                                   |
+| `Body/Large`      | 18 / 28px                           | Open Sans 400     | Intro copy                                                   |
+| `Body/Default`    | 16 / 26px                           | Open Sans 400     | Main copy/forms                                              |
+| `Body/Strong`     | 16 / 26px                           | Open Sans 700     | Emphasis/navigation                                          |
+| `Label/Default`   | 14 / 22px                           | Open Sans 700     | Labels/chips                                                 |
+| `Caption/Default` | 14 / 22px                           | Open Sans 400     | Metadata                                                     |
+| `Action/Default`  | 16 / 24px                           | Open Sans 700     | Sentence-case buttons                                        |
+| `Metric/Large`    | 32 / 40px                           | Open Sans 700     | Result numbers                                               |
+| `Typing/Default`  | 28 / 48px                           | IBM Plex Mono 400 | Passage                                                      |
+| `Typing/Large`    | 36 / 60px                           | IBM Plex Mono 400 | Large-text preference                                        |
+| `Keyboard/Legend` | 16 / 24px                           | IBM Plex Mono 500 | Key labels                                                   |
 
 Use zero tracking by default for interface text and logical-start alignment; never justify. Body lines should usually stay within 60–75 characters. Preserve exercise spaces, disable ligatures and keep glyph advances stable. Visual wrapping must not alter the assigned passage. Represent space errors with a visible marker and accessible description. Large text also enlarges surrounding instructions without clipping. Check `i/l/1`, `O/0`, punctuation and space markers before approving the typing font.
 
@@ -132,17 +132,17 @@ For Arabic interface text, align to logical start (right), use [Noto Sans Arabic
 
 ### 4.1 Interface language: English / العربية
 
-| Concern | Required design |
-| --- | --- |
-| Selector | Globe + visible **Language / اللغة** label; choices **English** and **العربية** in their own names, with current choice marked. No country flags. |
-| Location | Public/student/admin header, mobile navigation and Profile → Appearance & language; available before login. |
-| Default/save | English (`en`) initially; explicit choice Arabic (`ar`). Guest local choice persists; signed-in account choice persists across devices and takes precedence at login. Locale is independent of timezone and theme. |
-| Translated UI | Navigation, forms, buttons, help, validation/status messages, chart labels, device guidance and system-authored learning explanations. Stable translation keys/codes keep meanings equivalent. |
-| Content boundary | Assigned passages, authored lesson/content text, word lists, focus letters/pairs, keyboard legends and user/forum posts stay in their original language. No automatic translation or new content-language selector. |
-| RTL shell | Arabic uses RTL reading order, right-aligned labels and navigation at inline-start (right). English is LTR. Mirror directional navigation arrows; do not mirror wordmarks, universal icons, charts' data chronology or physical keyboard geometry. |
-| English island | Passage/input, caret progression and QWERTY guide remain `lang="en"`, `dir="ltr"`, left aligned in either shell. Isolate key/pair chips, emails, codes and metric units to prevent bidirectional reordering. |
-| Data formatting | Localize ordinary UI dates consistently with the saved timezone; do not reassign streak days. Keep exercise/test metrics and durations using Western digits and explicit units for consistency. Labels can be Arabic. |
-| Failure/loading | Keep current language/content visible while loading a dictionary. Missing messages fall back to English; show an English fallback annotation in prototype review and require complete translations before release. |
+| Concern          | Required design                                                                                                                                                                                                                                    |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Selector         | Globe + visible **Language / اللغة** label; choices **English** and **العربية** in their own names, with current choice marked. No country flags.                                                                                                  |
+| Location         | Public/student/admin header, mobile navigation and Profile → Appearance & language; available before login.                                                                                                                                        |
+| Default/save     | English (`en`) initially; explicit choice Arabic (`ar`). Guest local choice persists; signed-in account choice persists across devices and takes precedence at login. Locale is independent of timezone and theme.                                 |
+| Translated UI    | Navigation, forms, buttons, help, validation/status messages, chart labels, device guidance and system-authored learning explanations. Stable translation keys/codes keep meanings equivalent.                                                     |
+| Content boundary | Assigned passages, authored lesson/content text, word lists, focus letters/pairs, keyboard legends and user/forum posts stay in their original language. No automatic translation or new content-language selector.                                |
+| RTL shell        | Arabic uses RTL reading order, right-aligned labels and navigation at inline-start (right). English is LTR. Mirror directional navigation arrows; do not mirror wordmarks, universal icons, charts' data chronology or physical keyboard geometry. |
+| English island   | Passage/input, caret progression and QWERTY guide remain `lang="en"`, `dir="ltr"`, left aligned in either shell. Isolate key/pair chips, emails, codes and metric units to prevent bidirectional reordering.                                       |
+| Data formatting  | Localize ordinary UI dates consistently with the saved timezone; do not reassign streak days. Keep exercise/test metrics and durations using Western digits and explicit units for consistency. Labels can be Arabic.                              |
+| Failure/loading  | Keep current language/content visible while loading a dictionary. Missing messages fall back to English; show an English fallback annotation in prototype review and require complete translations before release.                                 |
 
 Use HTML `lang`/`dir` semantics and logical layout properties in the eventual implementation, following [W3C direction guidance](https://www.w3.org/International/questions/qa-html-dir). Dynamic system explanations should use agreed reason codes/parameters and reviewed dictionaries, never an LLM translation of session text. Editing display locale must not alter generation language/specifications, persisted events, raw accuracy or mastery. A language update preserves the current assignment and input; focus loss follows the active mode rather than creating a special pause.
 
@@ -154,22 +154,22 @@ Suggested control labels for the prototype (Arabic wording still needs native-la
 
 Spacing variables use their pixel values as names: `space/4` is 4px, `space/16` is 16px, through `space/96`. Card padding 24px, section gap 32px, form gap 20px, icon-label gap 8px.
 
-| Token / frame | Implementation reference |
-| --- | --- |
+| Token / frame                                | Implementation reference                   |
+| -------------------------------------------- | ------------------------------------------ |
 | `layout/public/header` / `layout/app/header` | 72px minimum; can grow for wrapped content |
-| `layout/app/sidebar` | 224px wide |
-| `layout/content/max` | 1200px |
-| `layout/rail/width` | 280px |
-| `layout/study/max` | 960px |
-| `layout/auth/max` | 440px field width |
-| `layout/gutter/desktop` | 32px |
-| `layout/gutter/compact` | 24px |
-| `layout/gutter/narrow` | 16px |
-| `layout/grid/gap` | 24px |
-| Main Figma desktop | 1440 × 1024; 12-column content grid |
-| Minimum typing frame | 1024 × 768 |
-| Non-typing tablet | 768 × 1024 |
-| Non-typing phone | 390 × 844; also check reflow at 320px |
+| `layout/app/sidebar`                         | 224px wide                                 |
+| `layout/content/max`                         | 1200px                                     |
+| `layout/rail/width`                          | 280px                                      |
+| `layout/study/max`                           | 960px                                      |
+| `layout/auth/max`                            | 440px field width                          |
+| `layout/gutter/desktop`                      | 32px                                       |
+| `layout/gutter/compact`                      | 24px                                       |
+| `layout/gutter/narrow`                       | 16px                                       |
+| `layout/grid/gap`                            | 24px                                       |
+| Main Figma desktop                           | 1440 × 1024; 12-column content grid        |
+| Minimum typing frame                         | 1024 × 768                                 |
+| Non-typing tablet                            | 768 × 1024                                 |
+| Non-typing phone                             | 390 × 844; also check reflow at 320px      |
 
 Frame heights are viewport sizes, not fixed page heights. Use auto-layout and scrolling; do not crop history, forms or long forum text.
 
@@ -184,12 +184,12 @@ Frame heights are viewport sizes, not fixed page heights. Use auto-layout and sc
 
 `layout/content/max` caps the content inside its shell; it is not a width added beside the sidebar. Subtract navigation, gutters and any rail before sizing the main column. At larger widths centre the capped content within the remaining workspace. The following budgets are for the English desktop student shell; Arabic mirrors placement with the same widths.
 
-| Viewport | Navigation | Content after gutters | Main / gap / rail |
-| --- | --- | --- | --- |
-| 1440px | 224px | 1152px after two 32px gutters | 848px / 24px / 280px |
-| 1280px | 224px | 992px after two 32px gutters | 688px / 24px / 280px |
-| 1024px | 224px | 752px after two 24px gutters | 752px main; rail moves below |
-| 390px | Drawer | 358px after two 16px gutters | One column; rail content follows recommendation |
+| Viewport | Navigation | Content after gutters         | Main / gap / rail                               |
+| -------- | ---------- | ----------------------------- | ----------------------------------------------- |
+| 1440px   | 224px      | 1152px after two 32px gutters | 848px / 24px / 280px                            |
+| 1280px   | 224px      | 992px after two 32px gutters  | 688px / 24px / 280px                            |
+| 1024px   | 224px      | 752px after two 24px gutters  | 752px main; rail moves below                    |
+| 390px    | Drawer     | 358px after two 16px gutters  | One column; rail content follows recommendation |
 
 These are composition checks, not new fixed-width tokens. If long Arabic labels or larger text make the main column unusable, move the rail below sooner. Never squeeze fields or introduce horizontal page scrolling to preserve a two-column mockup. The study shell has no sidebar: its maximum is 960px within the viewport minus its gutters.
 
@@ -197,12 +197,12 @@ Use open sections for page structure; a card groups one task or related evidence
 
 ### 5.2 Shells and responsive behaviour
 
-| Shell | Composition | Responsive behaviour |
-| --- | --- | --- |
-| Public | Wordmark, Log in/Get started, centred content, footer | Stack sections; keep account actions accessible |
-| Student | Inline-start navigation (left in English/right in Arabic), header, primary content, optional goal/review rail | At 1280px and above use content + rail. At 1024–1279px move rail below. Below 1024px use drawer + one column for non-typing pages. |
-| Study | Exit/mode/preferences top bar, progress, passage, keyboard guide | Centred 960px maximum; no dashboard rail. Below 1024px show desktop/physical-keyboard guidance and return action, not mobile typing. |
-| Admin | Role-labeled navigation, header, tables/editors | Drawer navigation, wrapped filters, labeled contained table scrolling where necessary |
+| Shell   | Composition                                                                                                   | Responsive behaviour                                                                                                                 |
+| ------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Public  | Wordmark, Log in/Get started, centred content, footer                                                         | Stack sections; keep account actions accessible                                                                                      |
+| Student | Inline-start navigation (left in English/right in Arabic), header, primary content, optional goal/review rail | At 1280px and above use content + rail. At 1024–1279px move rail below. Below 1024px use drawer + one column for non-typing pages.   |
+| Study   | Exit/mode/preferences top bar, progress, passage, keyboard guide                                              | Centred 960px maximum; no dashboard rail. Below 1024px show desktop/physical-keyboard guidance and return action, not mobile typing. |
+| Admin   | Role-labeled navigation, header, tables/editors                                                               | Drawer navigation, wrapped filters, labeled contained table scrolling where necessary                                                |
 
 Student navigation: **Dashboard, Courses, Learning path, Practice, Review, Tests, Progress, Achievements, Forum**. Courses groups the library and My courses; a selected course opens its own path. The general learning/keyboard view remains distinct from course completion. Profile/settings and logout are in the account menu. Review may show a real due count. Progress contains history; achievements contains XP/level, goals, streak and badges.
 
@@ -232,29 +232,29 @@ Narrow-screen menus have a labeled keyboard-accessible trigger. Charts resize an
 
 #### Responsive/theme/language coverage
 
-| Inventory | Desktop | Mobile phone |
-| --- | --- | --- |
-| Public/account, dashboard/path, progress/achievements, forum, profile and all admin pages | Full feature layout in Light/Dark and English/Arabic | Adapted functional layout in Light/Dark and English/Arabic |
-| Practice/review/placement/test setup | Full setup with device/mode rules | Summary and desktop guidance; no scored attempt launch |
-| Active typing and mode controls | Full stage at supported desktop sizes | Device guidance; an existing attempt retains mode timing/state on resize |
-| Saved results, errors and empty states | Full readable states | Reflowed readable states; no horizontal page overflow |
+| Inventory                                                                                 | Desktop                                              | Mobile phone                                                             |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------ |
+| Public/account, dashboard/path, progress/achievements, forum, profile and all admin pages | Full feature layout in Light/Dark and English/Arabic | Adapted functional layout in Light/Dark and English/Arabic               |
+| Practice/review/placement/test setup                                                      | Full setup with device/mode rules                    | Summary and desktop guidance; no scored attempt launch                   |
+| Active typing and mode controls                                                           | Full stage at supported desktop sizes                | Device guidance; an existing attempt retains mode timing/state on resize |
+| Saved results, errors and empty states                                                    | Full readable states                                 | Reflowed readable states; no horizontal page overflow                    |
 
 Use shared components and mode/locale/viewport properties for this matrix. Tablet is an intermediate reflow check, not a separate mobile-typing feature. Do not hide functionality simply because an Admin page is viewed on a phone.
 
 ### 5.3 Shape and elevation
 
-| Variable/style | Value | Usage |
-| --- | --- | --- |
-| `radius/control` | 12px | Inputs/buttons |
-| `radius/card` | 20px | Cards |
-| `radius/dialog` | 24px | Dialogs |
-| `radius/pill` | 999px | Pills and chips; standard primary buttons use the control radius |
-| `border/default` | 1px | Decorative edges |
-| `border/control` | 2px | Fields/interactive cards/keycaps |
-| `Effect/Card` | 0 2px 8px, `#122947` at 6% | Selective card elevation |
-| `Effect/Popover` | 0 8px 24px, `#122947` at 12% | Popovers/dialogs |
-| `Effect/PrimaryLip` | 0 3px 0, `color/learning/lip` | Optional main learning CTA depth, bound to theme |
-| `Effect/NodeLip` | 0 4px 0, `color/learning/lip` | Current path node in either mode |
+| Variable/style      | Value                         | Usage                                                            |
+| ------------------- | ----------------------------- | ---------------------------------------------------------------- |
+| `radius/control`    | 12px                          | Inputs/buttons                                                   |
+| `radius/card`       | 20px                          | Cards                                                            |
+| `radius/dialog`     | 24px                          | Dialogs                                                          |
+| `radius/pill`       | 999px                         | Pills and chips; standard primary buttons use the control radius |
+| `border/default`    | 1px                           | Decorative edges                                                 |
+| `border/control`    | 2px                           | Fields/interactive cards/keycaps                                 |
+| `Effect/Card`       | 0 2px 8px, `#122947` at 6%    | Selective card elevation                                         |
+| `Effect/Popover`    | 0 8px 24px, `#122947` at 12%  | Popovers/dialogs                                                 |
+| `Effect/PrimaryLip` | 0 3px 0, `color/learning/lip` | Optional main learning CTA depth, bound to theme                 |
+| `Effect/NodeLip`    | 0 4px 0, `color/learning/lip` | Current path node in either mode                                 |
 
 Normal dashboard/admin surfaces use flat borders; use open sections and dividers for history and reporting rather than wrapping everything in a card. Raised lips are reserved for main learning actions/path nodes. Standard action height is 48px; compact controls retain at least a 44 × 44 CSS-pixel hit area, even when the visual is smaller. Keep adjacent touch targets at least 8px apart where practical. These are TypeFlow usability targets, not a claim about the minimum size of every accessibility standard. Focus ring 3px with 2px separation; no clipping by cards or sticky headers.
 
@@ -266,26 +266,26 @@ Foundation implementation, 23 October 2026: shared timings/easing, immediate key
 
 Motion must explain an action or state change. Decide frequency and purpose before choosing an effect. Repeated typing, keyboard navigation, shortcut-triggered actions and live metric updates are immediate. Normal focus/selected/pressed feedback must still be visible.
 
-| Token | Value | Purpose |
-| --- | --- | --- |
-| `motion/fast` | 120ms | Subtle pointer feedback and optional opacity-only reduced-motion feedback |
-| `motion/standard` | 180ms | Occasional small overlays and inline acknowledgements |
-| `motion/panel` | 240ms | Drawer/dialog transitions and one confirmed milestone acknowledgement |
-| `motion/ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Enter/exit |
-| `motion/ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | Deliberate movement between on-screen positions |
-| `motion/ease-drawer` | `cubic-bezier(0.32, 0.72, 0, 1)` | Drawer movement |
+| Token                | Value                             | Purpose                                                                   |
+| -------------------- | --------------------------------- | ------------------------------------------------------------------------- |
+| `motion/fast`        | 120ms                             | Subtle pointer feedback and optional opacity-only reduced-motion feedback |
+| `motion/standard`    | 180ms                             | Occasional small overlays and inline acknowledgements                     |
+| `motion/panel`       | 240ms                             | Drawer/dialog transitions and one confirmed milestone acknowledgement     |
+| `motion/ease-out`    | `cubic-bezier(0.23, 1, 0.32, 1)`  | Enter/exit                                                                |
+| `motion/ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | Deliberate movement between on-screen positions                           |
+| `motion/ease-drawer` | `cubic-bezier(0.32, 0.72, 0, 1)`  | Drawer movement                                                           |
 
 These replace the earlier single curve and 600ms reward token. Map them into the existing styling system; do not add a parallel animation stylesheet. Use CSS `ease` for subtle colour transitions. No UI transition above 300ms is needed by this brief.
 
-| Interaction | Purpose and normal behaviour | Reduced motion / keyboard behaviour |
-| --- | --- | --- |
-| Button | Feedback: colour change at 120ms; a main learning CTA may depress up to 2px on pointer press | No movement; keyboard feedback immediate |
-| Menu/popover | Spatial consistency: 180ms opacity and scale from 0.97, origin aligned with its trigger | Immediate for keyboard activation; pointer version instant or opacity-only up to 120ms |
-| Dialog/drawer | Spatial consistency: 240ms entrance / 180ms exit, opacity/transform; drawer comes from logical inline-start and exits the same way | Keyboard activation: instant. Reduced motion: no slide/scale, instant or opacity-only up to 120ms; focus available immediately |
-| Save acknowledgement | State indication: persistent status text; optional 180ms fade | Instant or short opacity change; never colour alone |
-| Official milestone | Feedback: one contained 240ms check/badge acknowledgement after newly confirmed server evidence | Static earned state; no replay on reload, retry or cached results |
-| Landing illustration | Explanation: static by default; user may step through a labelled practice example | The same static steps and controls; no auto-typing, looping caret, parallax or scroll choreography |
-| Characters, caret, key guide, chart data, metrics | Immediate updates; stable reading/typing geometry | Same immediate state; no digit counters or animated progress interpolation |
+| Interaction                                       | Purpose and normal behaviour                                                                                                       | Reduced motion / keyboard behaviour                                                                                            |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Button                                            | Feedback: colour change at 120ms; a main learning CTA may depress up to 2px on pointer press                                       | No movement; keyboard feedback immediate                                                                                       |
+| Menu/popover                                      | Spatial consistency: 180ms opacity and scale from 0.97, origin aligned with its trigger                                            | Immediate for keyboard activation; pointer version instant or opacity-only up to 120ms                                         |
+| Dialog/drawer                                     | Spatial consistency: 240ms entrance / 180ms exit, opacity/transform; drawer comes from logical inline-start and exits the same way | Keyboard activation: instant. Reduced motion: no slide/scale, instant or opacity-only up to 120ms; focus available immediately |
+| Save acknowledgement                              | State indication: persistent status text; optional 180ms fade                                                                      | Instant or short opacity change; never colour alone                                                                            |
+| Official milestone                                | Feedback: one contained 240ms check/badge acknowledgement after newly confirmed server evidence                                    | Static earned state; no replay on reload, retry or cached results                                                              |
+| Landing illustration                              | Explanation: static by default; user may step through a labelled practice example                                                  | The same static steps and controls; no auto-typing, looping caret, parallax or scroll choreography                             |
+| Characters, caret, key guide, chart data, metrics | Immediate updates; stable reading/typing geometry                                                                                  | Same immediate state; no digit counters or animated progress interpolation                                                     |
 
 **Implementation rules for later work:**
 
@@ -301,13 +301,13 @@ These replace the earlier single curve and 600ms reward token. Map them into the
 
 The interaction table above decides whether motion exists. Use these exact recipes only for the permitted occasional pointer/touch interactions; keyboard-triggered overlays and repeated typing/navigation updates remain instant. The target state and controls are available immediately, even while a visual transition finishes.
 
-| Recipe | Start → end | Timing and origin | Exit / interruption |
-| --- | --- | --- | --- |
-| Small menu | Opacity 0 → 1; scale 0.97 → 1 | 180ms, `motion/ease-out`; origin at the trigger attachment | Reverse the same path at 180ms; a second activation retargets the current state |
-| Centred dialog | Opacity 0 → 1; scale 0.97 → 1 | 240ms, `motion/ease-out`; centre origin | Reverse at 180ms; dismissal and focus return never wait for the visual exit |
-| Navigation drawer | Opacity 0 → 1; translate from minus 100% of its own width in LTR, plus 100% in RTL, to 0 | 240ms, `motion/ease-drawer`; no content reflow | Return toward the same logical edge at 180ms; retarget without a queued replay |
-| Save acknowledgement | Existing status region changes to confirmed text; optional opacity 0 → 1 | 180ms, `motion/ease-out`; no position change | Text persists until the next relevant state; no duplicate toast on retry |
-| Newly earned milestone | One check/badge changes opacity 0 → 1 and scale 0.97 → 1 | 240ms, `motion/ease-out`; centre origin | Remains in its earned state; no loop, confetti or replay for an already-saved event |
+| Recipe                 | Start → end                                                                              | Timing and origin                                          | Exit / interruption                                                                 |
+| ---------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Small menu             | Opacity 0 → 1; scale 0.97 → 1                                                            | 180ms, `motion/ease-out`; origin at the trigger attachment | Reverse the same path at 180ms; a second activation retargets the current state     |
+| Centred dialog         | Opacity 0 → 1; scale 0.97 → 1                                                            | 240ms, `motion/ease-out`; centre origin                    | Reverse at 180ms; dismissal and focus return never wait for the visual exit         |
+| Navigation drawer      | Opacity 0 → 1; translate from minus 100% of its own width in LTR, plus 100% in RTL, to 0 | 240ms, `motion/ease-drawer`; no content reflow             | Return toward the same logical edge at 180ms; retarget without a queued replay      |
+| Save acknowledgement   | Existing status region changes to confirmed text; optional opacity 0 → 1                 | 180ms, `motion/ease-out`; no position change               | Text persists until the next relevant state; no duplicate toast on retry            |
+| Newly earned milestone | One check/badge changes opacity 0 → 1 and scale 0.97 → 1                                 | 240ms, `motion/ease-out`; centre origin                    | Remains in its earned state; no loop, confetti or replay for an already-saved event |
 
 In reduced motion, omit translation/scale; use instant states or an opacity-only change up to `motion/fast`. An instant option is always valid. Main learning-button pointer depression is at most 2px over `motion/fast`, with immediate release; it never changes layout or runs on keyboard activation. Ordinary hover uses colour only. No animation runs merely because a dashboard, path, table or chart enters the viewport.
 
@@ -325,15 +325,15 @@ Use the chapter flag, contour lines and dashed winding route from the course fra
 
 Sections reflect the configured prerequisite graph; do not invent final group names/order. A visually linear recommended route can coexist with several unlocked groups. Include a readable group-list alternative and QWERTY map. A node opens an eligible activity; it does not promise mastery after a fixed number of clicks.
 
-| Path presentation | Visual treatment | Meaning/action |
-| --- | --- | --- |
-| Locked | Neutral node, lock, prerequisite text | View why locked; Start unavailable |
-| Available | Surface-fill node, control outline, activity icon | Start eligible activity |
-| Recommended next | Raised cobalt face, darker beveled base, directional icon and adjacent label | Primary Start plus engine reason |
-| In progress | Blue outline, dot/progress cue, text | Evidence still developing |
-| Mastered | Success-soft node, success-text check, label | Confirmed server evidence |
-| Review due | Separate review chip/icon beside underlying state | Start review; does not replace mastery state |
-| Insufficient evidence | “More practice needed” and sample status | Explain unknown evidence, not fabricated 0% mastery |
+| Path presentation     | Visual treatment                                                             | Meaning/action                                      |
+| --------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------- |
+| Locked                | Neutral node, lock, prerequisite text                                        | View why locked; Start unavailable                  |
+| Available             | Surface-fill node, control outline, activity icon                            | Start eligible activity                             |
+| Recommended next      | Raised cobalt face, darker beveled base, directional icon and adjacent label | Primary Start plus engine reason                    |
+| In progress           | Blue outline, dot/progress cue, text                                         | Evidence still developing                           |
+| Mastered              | Success-soft node, success-text check, label                                 | Confirmed server evidence                           |
+| Review due            | Separate review chip/icon beside underlying state                            | Start review; does not replace mastery state        |
+| Insufficient evidence | “More practice needed” and sample status                                     | Explain unknown evidence, not fabricated 0% mastery |
 
 Node size is a visual value, not a learning parameter. Do not show percentage mastery unless an agreed contract defines it. First prototypes show discrete states and factual counts.
 
@@ -349,14 +349,14 @@ Reason example: “You have less evidence for these keys. Practise them before m
 
 ### 6.3 Required rewards
 
-| Feature | Proposed treatment | Policy boundary |
-| --- | --- | --- |
-| XP | Gold-icon earned-XP panel on official result | Server reward values; no invented fixed per-lesson XP |
-| Level | Label/progress to next configured level | Approved thresholds |
-| Daily goal | Progress card with configured unit/local-day context | Units remain TBD; do not assume minutes, sessions or XP |
-| Streak | Flame/day count/timezone help | No freezes, paid repairs or punishment copy |
-| Badges | Earned/unearned cards with names/criteria | Approved criteria; no duplicate award on recovery |
-| Mastery milestone | Keyboard/check illustration and newly available group | Returned mastery/unlock changes only |
+| Feature           | Proposed treatment                                    | Policy boundary                                         |
+| ----------------- | ----------------------------------------------------- | ------------------------------------------------------- |
+| XP                | Gold-icon earned-XP panel on official result          | Server reward values; no invented fixed per-lesson XP   |
+| Level             | Label/progress to next configured level               | Approved thresholds                                     |
+| Daily goal        | Progress card with configured unit/local-day context  | Units remain TBD; do not assume minutes, sessions or XP |
+| Streak            | Flame/day count/timezone help                         | No freezes, paid repairs or punishment copy             |
+| Badges            | Earned/unearned cards with names/criteria             | Approved criteria; no duplicate award on recovery       |
+| Mastery milestone | Keyboard/check illustration and newly available group | Returned mastery/unlock changes only                    |
 
 Reward persistence and accurate practice. A failed review can return a key to in-progress while later groups stay unlocked. Tests save history and qualifying rewards but do not alter curriculum/mastery. Placement has no XP celebration. No lives, currency, leaderboards or competition countdowns.
 
@@ -364,16 +364,16 @@ Reward persistence and accurate practice. A failed review can return a key to in
 
 Course paths reuse the learning components and the single typing experience. See SRS section 9.6 / [decision 0008](docs/decisions.md#0008); do not turn course artwork into a second progression system.
 
-| Moment | Show | Boundary |
-| --- | --- | --- |
-| Browse | Course title, objective, prerequisite summary and an honest availability state | No invented duration, popularity, price or completion percentage |
-| Enroll | Course/version context and the entry recommendation returned by the agreed contract | New enrollment does not reset the shared skill profile |
-| First learning entry | Optional broad placement or beginner entry | Never require placement at each login or for every course |
-| Later course entry | Explain compatible prior evidence; offer a targeted check when needed | Placement exemption is distinct from learned/mastered/completed work |
-| Course path | Units/lessons with locked, available, in-progress, completed or placement-exempt labels | Keep course lesson status separate from key mastery and due-review indicators |
-| Resume | Returned enrollment/lesson identity and the actual next action | With no agreed API, show a labelled review fixture; never guess a resume URL |
-| Completion | Confirmed course status and the next suitable learning action | Placement alone cannot complete a course |
-| Admin authoring | Draft → preview → validation → publish; successor versions and archive effects | Preview data is labelled; preserve enrolled versions and explain validation errors before publication |
+| Moment               | Show                                                                                    | Boundary                                                                                              |
+| -------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Browse               | Course title, objective, prerequisite summary and an honest availability state          | No invented duration, popularity, price or completion percentage                                      |
+| Enroll               | Course/version context and the entry recommendation returned by the agreed contract     | New enrollment does not reset the shared skill profile                                                |
+| First learning entry | Optional broad placement or beginner entry                                              | Never require placement at each login or for every course                                             |
+| Later course entry   | Explain compatible prior evidence; offer a targeted check when needed                   | Placement exemption is distinct from learned/mastered/completed work                                  |
+| Course path          | Units/lessons with locked, available, in-progress, completed or placement-exempt labels | Keep course lesson status separate from key mastery and due-review indicators                         |
+| Resume               | Returned enrollment/lesson identity and the actual next action                          | With no agreed API, show a labelled review fixture; never guess a resume URL                          |
+| Completion           | Confirmed course status and the next suitable learning action                           | Placement alone cannot complete a course                                                              |
+| Admin authoring      | Draft → preview → validation → publish; successor versions and archive effects          | Preview data is labelled; preserve enrolled versions and explain validation errors before publication |
 
 Use a compact, readable vertical path by default; connectors represent actual prerequisites. Decorative zigzags must not obscure lesson order or tab order. Unknown progress says “Not available”; zero completed lessons is shown only when the server confirms it.
 
@@ -385,30 +385,30 @@ Desktop button references are 48 px high with a 12 px radius and centered Open S
 
 Use the existing Figma components as the starting point for shared implementation. The file contains button variants, navigation states, keycaps, keyboard guide keys, typing characters, fields, metrics and the TypeFlow logo. Some sculpted casings and artwork are editable assemblies around an instance. Reproduce the whole placed composition. The catalogue below also includes implementation requirements beyond the component library. Bind semantic variables/text styles; states are variants, not detached copies. Target the existing React/Vite JavaScript/JSX and Tailwind stack. Reuse current UI components; shadcn/ui or any other component library is not assumed installed or authorized by this brief. Implementation targets JavaScript/JSX in root-level `client/`, shared runtime schemas in `packages/shared/` and backend behaviour in `server/`. The catalogue also covers required states beyond the ten framed views.
 
-| Component / properties | Requirements |
-| --- | --- |
-| `Action/Button` — primary/secondary/ghost/destructive; regular/compact; default/hover/pressed/focus/disabled/loading | Semantic primary fill/foreground; outlined surface secondary; persistent loading label; both themes |
-| `Form/Field` — text/email/password/select; default/focus/error/disabled/loading | Visible label/helper/error; no placeholder-only labels; labeled password toggle |
-| `Form/Preference` — checkbox/switch/radio | Selected mark/label, keyboard interaction, save success/failure |
-| `Preferences/Appearance` — light/dark/system; default/focus/saving/error | Text/icon/check selection; System resolves to a rendered mode; header and profile variants |
-| `Preferences/Language` — en/ar; default/focus/loading/error | Own-language labels, globe, selection mark and English-content helper; LTR/RTL-safe |
-| `Nav/Item` — selected/unselected/focus; badge | Learning-soft selection with learning-strong text, current-page semantics and icon/weight cue; real counts |
-| `Surface/Card` — default/selected/interactive | 20px radius/24px padding; interactive outline/focus |
-| `Feedback/Banner` — info/success/warning/error | Icon/title/explanation/action; colour is supplementary |
-| `Feedback/Empty` / `Feedback/Loading` | Useful message/action; matching skeletons, no fake scores |
-| `Overlay/Dialog` / `Overlay/Menu` | Heading, intentional focus handling, close/Escape and focus restoration |
-| `Learning/PathNode` | Section 6 states; due review independent; detail card |
-| `Learning/Recommendation` | Mode, focus chips, reason, one Start action |
-| `Course/Card` / `Course/Entry` / `Course/Lesson` | Objective/prerequisites, enrollment/entry states and distinct lesson/exemption status; no invented progress |
-| `Admin/CourseEditor` / `Admin/Publication` | Draft/version context, field validation, sample preview, publish/archive confirmation and returned outcome |
-| `Learning/Keycap` | Locked/in-progress/mastered; next/error/review overlays; legend/non-colour cues |
-| `Typing/Character` | Upcoming/current/correct/incorrect; whitespace variant; stable glyphs |
-| `Typing/Controls` | Mode and lifecycle-specific allowed actions |
-| `Metric/Tile` | Provisional/official/unavailable; metric/unit/authority label |
-| `Progress/Chart` / `Progress/Heatmap` | Filters, axes/legend, tooltip and data alternative |
-| `Rewards/Goal` / `Rewards/Level` / `Rewards/Badge` | Policy-bound values and earned/unearned states |
-| `Data/Table` | Caption, filters/sort, pagination proposal, actions, empty/loading/error |
-| `Forum/Post` / `Forum/Thread` | Author/date, pin/accepted labels, reply/report, moderation placeholders |
+| Component / properties                                                                                               | Requirements                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `Action/Button` — primary/secondary/ghost/destructive; regular/compact; default/hover/pressed/focus/disabled/loading | Semantic primary fill/foreground; outlined surface secondary; persistent loading label; both themes         |
+| `Form/Field` — text/email/password/select; default/focus/error/disabled/loading                                      | Visible label/helper/error; no placeholder-only labels; labeled password toggle                             |
+| `Form/Preference` — checkbox/switch/radio                                                                            | Selected mark/label, keyboard interaction, save success/failure                                             |
+| `Preferences/Appearance` — light/dark/system; default/focus/saving/error                                             | Text/icon/check selection; System resolves to a rendered mode; header and profile variants                  |
+| `Preferences/Language` — en/ar; default/focus/loading/error                                                          | Own-language labels, globe, selection mark and English-content helper; LTR/RTL-safe                         |
+| `Nav/Item` — selected/unselected/focus; badge                                                                        | Learning-soft selection with learning-strong text, current-page semantics and icon/weight cue; real counts  |
+| `Surface/Card` — default/selected/interactive                                                                        | 20px radius/24px padding; interactive outline/focus                                                         |
+| `Feedback/Banner` — info/success/warning/error                                                                       | Icon/title/explanation/action; colour is supplementary                                                      |
+| `Feedback/Empty` / `Feedback/Loading`                                                                                | Useful message/action; matching skeletons, no fake scores                                                   |
+| `Overlay/Dialog` / `Overlay/Menu`                                                                                    | Heading, intentional focus handling, close/Escape and focus restoration                                     |
+| `Learning/PathNode`                                                                                                  | Section 6 states; due review independent; detail card                                                       |
+| `Learning/Recommendation`                                                                                            | Mode, focus chips, reason, one Start action                                                                 |
+| `Course/Card` / `Course/Entry` / `Course/Lesson`                                                                     | Objective/prerequisites, enrollment/entry states and distinct lesson/exemption status; no invented progress |
+| `Admin/CourseEditor` / `Admin/Publication`                                                                           | Draft/version context, field validation, sample preview, publish/archive confirmation and returned outcome  |
+| `Learning/Keycap`                                                                                                    | Locked/in-progress/mastered; next/error/review overlays; legend/non-colour cues                             |
+| `Typing/Character`                                                                                                   | Upcoming/current/correct/incorrect; whitespace variant; stable glyphs                                       |
+| `Typing/Controls`                                                                                                    | Mode and lifecycle-specific allowed actions                                                                 |
+| `Metric/Tile`                                                                                                        | Provisional/official/unavailable; metric/unit/authority label                                               |
+| `Progress/Chart` / `Progress/Heatmap`                                                                                | Filters, axes/legend, tooltip and data alternative                                                          |
+| `Rewards/Goal` / `Rewards/Level` / `Rewards/Badge`                                                                   | Policy-bound values and earned/unearned states                                                              |
+| `Data/Table`                                                                                                         | Caption, filters/sort, pagination proposal, actions, empty/loading/error                                    |
+| `Forum/Post` / `Forum/Thread`                                                                                        | Author/date, pin/accepted labels, reply/report, moderation placeholders                                     |
 
 Save acknowledgements may use toasts; important errors/results need persistent inline content. Never rely solely on a toast for typing rejection or deletion outcome.
 
@@ -416,14 +416,14 @@ Save acknowledgements may use toasts; important errors/results need persistent i
 
 Build small, meaningful sets rather than one variant for every theme × language × viewport × data-state combination. Theme belongs to semantic variable modes; direction belongs to shell/layout variants; content uses text properties; optional icons/help use boolean or instance-swap properties. Create only valid component-state combinations and put screen-specific data states in named review frames.
 
-| Component family | Explicit component properties | Composition rule |
-| --- | --- | --- |
-| Button / field | Kind, size and interaction state; label/help/error text; optional icon | Focus is visible on any enabled state; loading preserves label/width and prevents duplicate activation |
-| Navigation | Current/unselected, focus, optional real badge; label/icon | Current page and keyboard focus can coexist; selection never replaces the focus ring |
+| Component family          | Explicit component properties                                            | Composition rule                                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Button / field            | Kind, size and interaction state; label/help/error text; optional icon   | Focus is visible on any enabled state; loading preserves label/width and prevents duplicate activation                           |
+| Navigation                | Current/unselected, focus, optional real badge; label/icon               | Current page and keyboard focus can coexist; selection never replaces the focus ring                                             |
 | Path node / course lesson | Eligibility/progress state, recommended flag, optional due-review marker | Locked explains its prerequisite; due review does not erase mastery; placement exemption never uses the mastered/completed label |
-| Typing character / keycap | Character state or key-learning state; independent next-key/error cue | The current position and latest error remain readable without changing glyph advance or physical key position |
-| Metric / status | Authority, availability and value/unit text | Unavailable has no fabricated numeric value; official authority is independent of positive/negative performance |
-| Dialog / menu / drawer | Open/closed, purpose/content, direction where relevant | Shared focus/close behaviour; long content scrolls inside the overlay and actions remain reachable |
+| Typing character / keycap | Character state or key-learning state; independent next-key/error cue    | The current position and latest error remain readable without changing glyph advance or physical key position                    |
+| Metric / status           | Authority, availability and value/unit text                              | Unavailable has no fabricated numeric value; official authority is independent of positive/negative performance                  |
+| Dialog / menu / drawer    | Open/closed, purpose/content, direction where relevant                   | Shared focus/close behaviour; long content scrolls inside the overlay and actions remain reachable                               |
 
 Keep `Surface/Card` neutral: selected, interactive, warning and reward treatments belong to named semantics, not a different shadow/gradient for every feature. Use dividers and rows for history, reports and preferences. A blank card is not an acceptable substitute for a loading, unavailable or empty state.
 
@@ -447,13 +447,13 @@ Arrange inside the study shell:
 
 ### 8.2 Character and key feedback
 
-| State | Non-colour cue | Colour |
-| --- | --- | --- |
-| Upcoming | Plain glyph, no completion underline | Primary text on surface in the selected mode |
-| Current | Caret/outline/current-position cue | Blue caret, primary glyph |
-| Correct | Before the caret, stable and unmarked in active practice | Quiet secondary ink |
-| Incorrect | Thick/double underline, tinted cell, persistent error summary | Error-text token on error-soft |
-| Wrong space | Visible space marker with matching state/description | Error semantic colours |
+| State       | Non-colour cue                                                | Colour                                       |
+| ----------- | ------------------------------------------------------------- | -------------------------------------------- |
+| Upcoming    | Plain glyph, no completion underline                          | Primary text on surface in the selected mode |
+| Current     | Caret/outline/current-position cue                            | Blue caret, primary glyph                    |
+| Correct     | Before the caret, stable and unmarked in active practice      | Quiet secondary ink                          |
+| Incorrect   | Thick/double underline, tinted cell, persistent error summary | Error-text token on error-soft               |
+| Wrong space | Visible space marker with matching state/description          | Error semantic colours                       |
 
 Do not replace assigned characters with decoration. Keep glyphs aligned across states. An accessible error summary can describe the latest mismatch/current position without announcing every keystroke. Screen-reader interaction requires prototyping and actual assistive-technology testing; tokens do not prove it works.
 
@@ -461,20 +461,20 @@ Next keyboard key: solid cobalt face, light legend and a named target in the liv
 
 ### 8.3 Session-state prototypes
 
-| UI state | Display/actions |
-| --- | --- |
-| Preparing | “Preparing your practice”; no running timer/fake scores |
-| Ready | “Start typing to begin”; exact text ready; timing starts on first printable input |
-| Active | Capture only in exercise; end-of-buffer correction/allowed Shift; block paste/drop/bulk edits |
-| Paused practice/review | Quiet overlay; deliberate Resume/focus; valid pauses excluded from active time |
-| Placement/test focus loss | Timing continues; reminder on return; no Pause control |
-| Restart/exit | Explain abandoned attempt/no result or rewards; new assignment on restart |
-| Submitting | “Scoring and saving your result”; preserve payload; prevent duplicate actions |
+| UI state                       | Display/actions                                                                                     |
+| ------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Preparing                      | “Preparing your practice”; no running timer/fake scores                                             |
+| Ready                          | “Start typing to begin”; exact text ready; timing starts on first printable input                   |
+| Active                         | Capture only in exercise; end-of-buffer correction/allowed Shift; block paste/drop/bulk edits       |
+| Paused practice/review         | Quiet overlay; deliberate Resume/focus; valid pauses excluded from active time                      |
+| Placement/test focus loss      | Timing continues; reminder on return; no Pause control                                              |
+| Restart/exit                   | Explain abandoned attempt/no result or rewards; new assignment on restart                           |
+| Submitting                     | “Scoring and saving your result”; preserve payload; prevent duplicate actions                       |
 | Retryable save/network failure | “We couldn't confirm your result yet. Retry saving.” Identical payload; no official rewards/unlocks |
-| Recovered saved result | Existing official result; no repeated reward animation |
-| Rejected/conflicting/expired | Useful reason/recovery; ordinary typing mistakes are not rejection |
-| No validated content | Retry/return; never serve unvalidated text |
-| Test text exhausted early | Content failure/fresh attempt; no full-duration test claim |
+| Recovered saved result         | Existing official result; no repeated reward animation                                              |
+| Rejected/conflicting/expired   | Useful reason/recovery; ordinary typing mistakes are not rejection                                  |
+| No validated content           | Retry/return; never serve unvalidated text                                                          |
+| Test text exhausted early      | Content failure/fresh attempt; no full-duration test claim                                          |
 
 Lesson/practice/review allow pause and auto-pause on focus loss. Placement and timed tests do not pause. SRS section 8 remains authoritative.
 
@@ -484,65 +484,65 @@ Lesson/practice/review allow pause and auto-pause on focus loss. Placement and t
 
 Reference widths, heights and content below come from the current file. The long landing frame is a scrolling composition. Desktop and mobile shell heights describe viewports. Scroll the document or workspace where content extends beyond the viewport.
 
-| Existing Figma frame | Reference px | Implementation details |
-| --- | --- | --- |
-| [01 Landing](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-2) | 1440 × 5476 | Full-width story following one keystroke from fingertip to next lesson. See section 9.3 for section order and surfaces. |
-| [02 Log in](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-3) | 1440 × 1024 | Full-height 50/50 split. Navy illustration fills the left 720px edge to edge. A tangerine glider crosses an engraved keyboard. The serif caption sits on a curved textured navy field. Center the 496px form with 440px fields in the right half. Logo, Appearance and language belong above the form in that half. |
-| [03 Register](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-4) | 1440 × 1024 | Same split and header as login. Two outlined hands reach toward cobalt F and J, with tangerine finger guides and individual QWERTY legends. Right panel holds email, password, confirmation and the verification explanation. |
-| [04 Dashboard](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-5) | 1440 × 1024 | Lead with a navy next-lesson panel, focus keys, monospaced drill excerpt, reason, glider and cobalt Continue practice. Follow with the path preview and practice journal. Right rail carries goal, streak and review. Current lesson links to the course. Matching journal entry opens its official result. |
-| [05 Course learning path](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-6) | 1440 × 1024 | Chapter header and flag, contour lines and a dashed winding path with sculpted keys. The recommendation rail explains eligibility and includes the separate review key. Current lesson opens the shared exercise. See section 6.1. |
-| [06 Active typing](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-7) | 1440 × 1024 | Study shell without student sidebar. Follow the caret in the exact passage; progress and provisional metrics stay quiet. F/J guide keys have tactile ridges. Pause, restart and reduced-pressure controls follow the active mode. |
-| [07 Official result](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-8) | 1440 × 1024 | Show official metrics together, then the marked passage, letter evidence and confirmed rewards. Connect the underlined missed character to its explanation. The navy next-drill panel names the focus keys, explains what the saved evidence supports, previews the sequence and offers Continue, View progress and Back to dashboard. |
-| [08 Progress](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-9) | 1440 × 1024 | Filters precede home-row key history. Connect the selected cobalt F to the evidence directly beneath it. Separate net-speed and raw-accuracy charts use ink lines; the history table gives exact values and a matching result link. |
-| [09 Admin overview](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-10) | 1440 × 1024 | Keep admin navigation, reporting period and denominators explicit. Activity chart and recent activity occupy the main column. The attention rail distinguishes course validation and forum reports with separate icons and text. |
-| [10 Mobile dashboard](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-11) | 390 × 844 | 390 × 844 reference. Use the mobile header and 16px gutters. Show the focus pair, compact drill excerpt, route illustration, course link and desktop-device guidance first. Put the journal directly below, then daily goal/review and streak. Latest matching entry links to the result. Allow vertical scrolling. |
+| Existing Figma frame                                                                       | Reference px | Implementation details                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [01 Landing](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-2)              | 1440 × 5476  | Full-width story following one keystroke from fingertip to next lesson. See section 9.3 for section order and surfaces.                                                                                                                                                                                                                |
+| [02 Log in](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-3)               | 1440 × 1024  | Full-height 50/50 split. Navy illustration fills the left 720px edge to edge. A tangerine glider crosses an engraved keyboard. The serif caption sits on a curved textured navy field. Center the 496px form with 440px fields in the right half. Logo, Appearance and language belong above the form in that half.                    |
+| [03 Register](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-4)             | 1440 × 1024  | Same split and header as login. Two outlined hands reach toward cobalt F and J, with tangerine finger guides and individual QWERTY legends. Right panel holds email, password, confirmation and the verification explanation.                                                                                                          |
+| [04 Dashboard](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-5)            | 1440 × 1024  | Lead with a navy next-lesson panel, focus keys, monospaced drill excerpt, reason, glider and cobalt Continue practice. Follow with the path preview and practice journal. Right rail carries goal, streak and review. Current lesson links to the course. Matching journal entry opens its official result.                            |
+| [05 Course learning path](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-6) | 1440 × 1024  | Chapter header and flag, contour lines and a dashed winding path with sculpted keys. The recommendation rail explains eligibility and includes the separate review key. Current lesson opens the shared exercise. See section 6.1.                                                                                                     |
+| [06 Active typing](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-7)        | 1440 × 1024  | Study shell without student sidebar. Follow the caret in the exact passage; progress and provisional metrics stay quiet. F/J guide keys have tactile ridges. Pause, restart and reduced-pressure controls follow the active mode.                                                                                                      |
+| [07 Official result](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-8)      | 1440 × 1024  | Show official metrics together, then the marked passage, letter evidence and confirmed rewards. Connect the underlined missed character to its explanation. The navy next-drill panel names the focus keys, explains what the saved evidence supports, previews the sequence and offers Continue, View progress and Back to dashboard. |
+| [08 Progress](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-9)             | 1440 × 1024  | Filters precede home-row key history. Connect the selected cobalt F to the evidence directly beneath it. Separate net-speed and raw-accuracy charts use ink lines; the history table gives exact values and a matching result link.                                                                                                    |
+| [09 Admin overview](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-10)      | 1440 × 1024  | Keep admin navigation, reporting period and denominators explicit. Activity chart and recent activity occupy the main column. The attention rail distinguishes course validation and forum reports with separate icons and text.                                                                                                       |
+| [10 Mobile dashboard](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-11)    | 390 × 844    | 390 × 844 reference. Use the mobile header and 16px gutters. Show the focus pair, compact drill excerpt, route illustration, course link and desktop-device guidance first. Put the journal directly below, then daily goal/review and streak. Latest matching entry links to the result. Allow vertical scrolling.                    |
 
 ### Linked journeys and screen treatments
 
-| Entry | Interaction and visual handoff |
-| --- | --- |
-| [Public navigation](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=142-1452) | How it works and Courses open wide rounded paper panels over the navy hero. Each has a serif introduction, featured action and three illustrated links. Support hover, switching triggers, click/tap, keyboard activation and Escape with focus return. Keep the menu open while moving into its links. |
-| [Guest explorer](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=145-1050) | Continue as a guest on landing, login and register opens the public Keyboard foundations map. Try a typing lesson → guest result with gross WPM and raw accuracy → practise again, explore courses or create an account. The map is a course preview, not earned progress. On [mobile](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=145-1708), provide browsing, a return link and physical-keyboard guidance. |
-| [First verified visit](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=107-340) | Lead with placement. Explain the physical keyboard and full-alphabet assessment. Skip leads directly to the beginner lesson. The [result](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=132-613) groups provisional level, recommended course, starting lesson and evidence-based reason. Beginner → Keyboard foundations → Find your home row is a fixture. Omit the journal until a session is saved. |
-| [Adaptive walkthrough](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=107-371) | Compare target **a s d f** with input **a s d d**. Underline the final D. The result explains this attempt; the recommendation uses repeated saved substitutions to justify **d f d f**, alternating left middle and index fingers. Keep illustrated headers and the sage drill band. |
-| Dashboard and course | Distinguish **Suggested drill / Practise F and J** from **Next course lesson**. Use sculpted F/J artwork, a neutral daily goal, apricot streak and mint review. On the course map use the deep-blue chapter banner, colored terraces and winding sculpted keys. Keep review quieter than the current lesson. |
-| [Active study](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-7) | Navy lesson heading, cobalt progress and pale-blue keyboard case. Editable outlined hands align with physical keys. Hand guide and Reduced pressure toggle independently in four combinations. Hiding hands retains the caret, active key and F/J ridges. Toggling either preserves focus, input, timer and scoring. The [Arabic dark study](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=108-533) mirrors the surrounding UI and preserves English passage and physical key order. |
-| [Save recovery](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=132-1552) and result | Preserve completed passage and input through **Saving practice…** and **Retry save**. Retry the same attempt. After confirmation show blue session evidence, neutral rewards and a deep-green explanation of the next drill. Keep **In this session** distinct from **Why this drill?** |
-| Progress and admin | Place the selected F alongside its evidence on blue. Use neutral chart surfaces, distinct labeled lines and tabular equivalents. Group admin reporting metrics in navy; differentiate validation, reports and retries with compact icons, readable labels and restrained accents. |
-| Public illustrations | Returning learner and first-time learner have distinct full-height left illustrations and a 50/50 desktop split. Slate blue closes the login scene, warm umber closes registration. Mobile uses a compact illustration above the form. Landing reuses the map terraces, dashboard artwork and enlarged F ridge next to the progress excerpt. |
+| Entry                                                                                            | Interaction and visual handoff                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Public navigation](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=142-1452)        | How it works and Courses open wide rounded paper panels over the navy hero. Each has a serif introduction, featured action and three illustrated links. Support hover, switching triggers, click/tap, keyboard activation and Escape with focus return. Keep the menu open while moving into its links.                                                                                                                                                                                            |
+| [Guest explorer](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=145-1050)           | Continue as a guest on landing, login and register opens the public Keyboard foundations map. Try a typing lesson → guest result with gross WPM and raw accuracy → practise again, explore courses or create an account. The map is a course preview, not earned progress. On [mobile](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=145-1708), provide browsing, a return link and physical-keyboard guidance.                                                                      |
+| [First verified visit](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=107-340)      | Lead with placement. Explain the physical keyboard and full-alphabet assessment. Skip leads directly to the beginner lesson. The [result](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=132-613) groups provisional level, recommended course, starting lesson and evidence-based reason. Beginner → Keyboard foundations → Find your home row is a fixture. Omit the journal until a session is saved.                                                                              |
+| [Adaptive walkthrough](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=107-371)      | Compare target **a s d f** with input **a s d d**. Underline the final D. The result explains this attempt; the recommendation uses repeated saved substitutions to justify **d f d f**, alternating left middle and index fingers. Keep illustrated headers and the sage drill band.                                                                                                                                                                                                              |
+| Dashboard and course                                                                             | Distinguish **Suggested drill / Practise F and J** from **Next course lesson**. Use sculpted F/J artwork, a neutral daily goal, apricot streak and mint review. On the course map use the deep-blue chapter banner, colored terraces and winding sculpted keys. Keep review quieter than the current lesson.                                                                                                                                                                                       |
+| [Active study](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=4-7)                  | Navy lesson heading, cobalt progress and pale-blue keyboard case. Editable outlined hands align with physical keys. Hand guide and Reduced pressure toggle independently in four combinations. Hiding hands retains the caret, active key and F/J ridges. Toggling either preserves focus, input, timer and scoring. The [Arabic dark study](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=108-533) mirrors the surrounding UI and preserves English passage and physical key order. |
+| [Save recovery](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=132-1552) and result | Preserve completed passage and input through **Saving practice…** and **Retry save**. Retry the same attempt. After confirmation show blue session evidence, neutral rewards and a deep-green explanation of the next drill. Keep **In this session** distinct from **Why this drill?**                                                                                                                                                                                                            |
+| Progress and admin                                                                               | Place the selected F alongside its evidence on blue. Use neutral chart surfaces, distinct labeled lines and tabular equivalents. Group admin reporting metrics in navy; differentiate validation, reports and retries with compact icons, readable labels and restrained accents.                                                                                                                                                                                                                  |
+| Public illustrations                                                                             | Returning learner and first-time learner have distinct full-height left illustrations and a 50/50 desktop split. Slate blue closes the login scene, warm umber closes registration. Mobile uses a compact illustration above the form. Landing reuses the map terraces, dashboard artwork and enlarged F ridge next to the progress excerpt.                                                                                                                                                       |
 
 ### Product coverage beyond the main frames
 
 These are **screen labels, not agreed browser URLs or new API endpoints**. Use architecture feature folders/draft API groups; complete DTOs/routes need phase agreement. Each screen needs loading, empty, error, success and unavailable/permission states where applicable.
 
-| Screen / module | Content and primary action | Requirements/boundaries |
-| --- | --- | --- |
-| Landing / public | “Find F without looking.”; Start learning/Log in; annotated exercise and illustrated course map | Guest entry; no invented efficacy claims/testimonials |
-| Register/login / auth | Full-height illustration and centered form on desktop, verification explanation, safe errors | SYS-1–8; email/password; no role picker/Google button |
-| Verify/resend / auth | Needed/success/expired/used states, actual resend guidance | SYS-3; login blocked until verified |
-| Forgot/reset / auth | Generic acknowledgement, invalid/expired/used token, return to login | SYS-5, SYS-48; no enumeration |
-| Placement / placement | Take or Skip, device/mode guidance, estimate/next step | SYS-16; no mastery/XP promise; skip uses initial configured group |
-| Dashboard / dashboard | Recommendation/reason first; goals/streak/XP, review, recent sessions | SYS-18, SYS-22, SYS-33–35; first use points to placement/path |
-| Course library / courses | Published course objectives/prerequisites; inspect a course | SYS-57–64; draft/archived eligibility follows the agreed contract |
-| Course detail/My courses / courses | Enrollment, captured version, entry/resume and separate progress | Shared skill evidence; fixture/unavailable clearly distinguished |
-| Course path / courses + learning-path | Units/lessons, eligibility/reason and returned next action | Reuse study/session flow; no guessed mastery or completion |
-| Path/map / keyboard-map | Configured groups/nodes, QWERTY states, prerequisites | SYS-17–23; due review/insufficient evidence |
-| Practice setup / typing | Focus/reason, permitted options, Start | SYS-18, SYS-24–29; theme only if contract supports it; cannot unlock characters |
-| Review / review | Due keys/rationale, Start; no-due return to practice | SYS-21; preserve later unlocks |
-| Typing / typing | Section 8 study shell | One mode-driven lifecycle |
-| Result / result | Four metrics, evidence, applicable rewards, next activity, Continue | SYS-30–35, SYS-46; official before reward updates |
-| Tests / tests | Timed test rules, 1/3/5-minute choices, Start | SYS-36 |
-| Progress/history / progress | Mode/difficulty/date filters, trends, heatmap, session table/detail | SYS-33; comparable data, unknown evidence, no raw logs |
-| Achievements / gamification | XP/level, goal, streak, badges | SYS-34–35; configuration-bound criteria |
-| Forum list/thread/compose / forum | Threads/replies, accepted answer, report; list/search proposal | SYS-39–40; student access; guest reading TBD |
-| Profile/preferences / profile | Name/timezone/target/goal/accessibility, Appearance & language, deletion | SYS-9, SYS-48, SYS-53–56; saved presentation settings, future-session target |
-| Admin overview / admin + analytics | Windowed usage, comparable performance, problem keys, validation/fallback rates | SYS-44; periods/denominators, no invented measurements |
-| Admin users / admin | Search/status, protected admin creation, deactivate/delete | SYS-6, SYS-41, SYS-45, SYS-48; last-admin protection |
-| Admin content / admin + generation | Lists/blocked words/themes/groups, prerequisites, validation preview/activation | SYS-25, SYS-42, SYS-51; feasible fallback checks |
-| Admin courses / admin + courses | Draft metadata, units/lessons/prerequisites, preview, validate, publish/version/archive | SYS-57–64; explicit version effects, audit and server validation |
-| Admin learning settings / settings | Current version, validated changes, save/activate | SYS-43; future sessions, not retroactive |
-| Admin moderation / forum + admin | Reports/context, pin/hide/delete | SYS-40, SYS-45; hidden/deleted content excluded from ordinary views |
-| Admin audit / admin | Actor/action/target/time/minimal summary | SYS-45; protected, no logs/secrets |
+| Screen / module                       | Content and primary action                                                                      | Requirements/boundaries                                                         |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Landing / public                      | “Find F without looking.”; Start learning/Log in; annotated exercise and illustrated course map | Guest entry; no invented efficacy claims/testimonials                           |
+| Register/login / auth                 | Full-height illustration and centered form on desktop, verification explanation, safe errors    | SYS-1–8; email/password; no role picker/Google button                           |
+| Verify/resend / auth                  | Needed/success/expired/used states, actual resend guidance                                      | SYS-3; login blocked until verified                                             |
+| Forgot/reset / auth                   | Generic acknowledgement, invalid/expired/used token, return to login                            | SYS-5, SYS-48; no enumeration                                                   |
+| Placement / placement                 | Take or Skip, device/mode guidance, estimate/next step                                          | SYS-16; no mastery/XP promise; skip uses initial configured group               |
+| Dashboard / dashboard                 | Recommendation/reason first; goals/streak/XP, review, recent sessions                           | SYS-18, SYS-22, SYS-33–35; first use points to placement/path                   |
+| Course library / courses              | Published course objectives/prerequisites; inspect a course                                     | SYS-57–64; draft/archived eligibility follows the agreed contract               |
+| Course detail/My courses / courses    | Enrollment, captured version, entry/resume and separate progress                                | Shared skill evidence; fixture/unavailable clearly distinguished                |
+| Course path / courses + learning-path | Units/lessons, eligibility/reason and returned next action                                      | Reuse study/session flow; no guessed mastery or completion                      |
+| Path/map / keyboard-map               | Configured groups/nodes, QWERTY states, prerequisites                                           | SYS-17–23; due review/insufficient evidence                                     |
+| Practice setup / typing               | Focus/reason, permitted options, Start                                                          | SYS-18, SYS-24–29; theme only if contract supports it; cannot unlock characters |
+| Review / review                       | Due keys/rationale, Start; no-due return to practice                                            | SYS-21; preserve later unlocks                                                  |
+| Typing / typing                       | Section 8 study shell                                                                           | One mode-driven lifecycle                                                       |
+| Result / result                       | Four metrics, evidence, applicable rewards, next activity, Continue                             | SYS-30–35, SYS-46; official before reward updates                               |
+| Tests / tests                         | Timed test rules, 1/3/5-minute choices, Start                                                   | SYS-36                                                                          |
+| Progress/history / progress           | Mode/difficulty/date filters, trends, heatmap, session table/detail                             | SYS-33; comparable data, unknown evidence, no raw logs                          |
+| Achievements / gamification           | XP/level, goal, streak, badges                                                                  | SYS-34–35; configuration-bound criteria                                         |
+| Forum list/thread/compose / forum     | Threads/replies, accepted answer, report; list/search proposal                                  | SYS-39–40; student access; guest reading TBD                                    |
+| Profile/preferences / profile         | Name/timezone/target/goal/accessibility, Appearance & language, deletion                        | SYS-9, SYS-48, SYS-53–56; saved presentation settings, future-session target    |
+| Admin overview / admin + analytics    | Windowed usage, comparable performance, problem keys, validation/fallback rates                 | SYS-44; periods/denominators, no invented measurements                          |
+| Admin users / admin                   | Search/status, protected admin creation, deactivate/delete                                      | SYS-6, SYS-41, SYS-45, SYS-48; last-admin protection                            |
+| Admin content / admin + generation    | Lists/blocked words/themes/groups, prerequisites, validation preview/activation                 | SYS-25, SYS-42, SYS-51; feasible fallback checks                                |
+| Admin courses / admin + courses       | Draft metadata, units/lessons/prerequisites, preview, validate, publish/version/archive         | SYS-57–64; explicit version effects, audit and server validation                |
+| Admin learning settings / settings    | Current version, validated changes, save/activate                                               | SYS-43; future sessions, not retroactive                                        |
+| Admin moderation / forum + admin      | Reports/context, pin/hide/delete                                                                | SYS-40, SYS-45; hidden/deleted content excluded from ordinary views             |
+| Admin audit / admin                   | Actor/action/target/time/minimal summary                                                        | SYS-45; protected, no logs/secrets                                              |
 
 Deletion views explain personal history and authored text removal before confirmation. Anonymous structural forum placeholders retain reply structure without deleted content.
 
@@ -584,11 +584,11 @@ Official result
 [Applicable confirmed rewards] [Explained next activity + Continue    ]
 ```
 
-| Anchor | First visual priority | Supporting content and checks |
-| --- | --- | --- |
-| Dashboard | Recommendation title, concise reason, focus chips and one Start action | Use section headings/rows for the path and recent sessions. Rail items remain quieter than Start; a due-review count is not a second competing hero. First-use and unavailable recommendation frames have their own honest action. |
-| Typing | The active passage line and current-position cue | Keep instructions compact and long reasons expandable before typing. At 1024 × 768 test the complete keyboard, essential controls and large-text variant together; reduce optional surrounding spacing and use a stable passage viewport with visible scroll affordance as needed, never shrink the specified exercise type or remove assigned text. Secondary help may scroll. |
-| Official result | Completion/authority and all four explicitly named metrics | At wide desktop use one shared metric band with separators, not four promotional cards. Evidence and next activity precede expanded reward detail. At phone width reflow metrics to two columns, then one if labels/text need it. Saving uncertainty is a separate frame, never a result frame with provisional rewards. |
+| Anchor          | First visual priority                                                  | Supporting content and checks                                                                                                                                                                                                                                                                                                                                                   |
+| --------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard       | Recommendation title, concise reason, focus chips and one Start action | Use section headings/rows for the path and recent sessions. Rail items remain quieter than Start; a due-review count is not a second competing hero. First-use and unavailable recommendation frames have their own honest action.                                                                                                                                              |
+| Typing          | The active passage line and current-position cue                       | Keep instructions compact and long reasons expandable before typing. At 1024 × 768 test the complete keyboard, essential controls and large-text variant together; reduce optional surrounding spacing and use a stable passage viewport with visible scroll affordance as needed, never shrink the specified exercise type or remove assigned text. Secondary help may scroll. |
+| Official result | Completion/authority and all four explicitly named metrics             | At wide desktop use one shared metric band with separators, not four promotional cards. Evidence and next activity precede expanded reward detail. At phone width reflow metrics to two columns, then one if labels/text need it. Saving uncertainty is a separate frame, never a result frame with provisional rewards.                                                        |
 
 For each anchor, show typical content plus a stress case: a wrapped Arabic recommendation, long focus-key list, unavailable optional metric or no-history state. Focus chips wrap and the reason may grow; neither should push the sole primary action out of reach. Fixture annotations sit beside review frames, with a visible sample-data notice whenever a preview could be mistaken for real progress. Do not derive mastery, daily-goal units or completion rules from sample numbers.
 
@@ -610,18 +610,18 @@ Admin metrics explain reporting windows/denominators. Raw streams, tokens, inter
 
 The landing page follows one keystroke from fingertip to an explained drill. Implement these sections in frame order. Heights are the measured 1440px-wide reference, not fixed responsive heights. Preserve the uninterrupted navy background from navigation through the course statement. The hero ends flat against the adaptive example. The single curved edge leads into a continuous paper field for the course map, history and FAQ.
 
-| Section and frame | Reference height (px) | Composition |
-| --- | ---: | --- |
-| [Public header](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=6-2) | 72 | Wordmark, page links, Appearance, language and Log in share the navy opening. |
-| [One keystroke / illustrated opening](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-302) | 824 | Centered “Find F without looking.” in Source Serif 4 Regular, 99/103px at reference width. Cropped outlined finger reaches toward a beveled cobalt F. Keep Start learning dominant. The 1024 × 164 navy preview strip separates device guidance, monospaced passage with tangerine caret, and the raised next-key F. The hero ends flat against the adaptive example. |
-| [Adaptive learning / annotated D–F example](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-386) | 546 | “One keystroke. A different drill.” Warm exercise sheet on navy with a sage recommendation band compares target `a s d f` with typed `a s d d`. Underline and name the final substitution. Draw the fine annotation to `d f d f`. Repeated substitutions in saved evidence may support a focused drill; the example is illustrative. |
-| [Inside TypeFlow / dashboard showcase](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=70-321) | 835 | Large inset of the learner dashboard framed by cobalt and tangerine keycap silhouettes. Use a static, sample product view with the same components as the real dashboard. |
-| [Learning by touch / curved statement](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=70-479) | 518 | Centered statement and Explore the course link above outlined hands and key shapes. The broad arc at the bottom is the transition from navy into paper. |
-| [A learning path made of keys](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-408) | 659 | On paper, pair the folded map and course link with the contour-lined, winding course preview. Use the sculpted key states of the student path. |
-| [Progress you can understand](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-506) | 619 | Stay on paper. Pair “A history for every key.” with the selected F, a legible practice-history excerpt and a sample speed chart. |
-| [Questions before you start](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-536) | 532 | Compact, readable device, placement and language answers on the same paper field. |
-| [Start your learning](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-557) | 516 | Return to navy. Center the F/J invitation and account actions over a frieze of outlined hands lifting individual keys. |
-| [Footer / product and navigation](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-565) | 355 | Paper footer with brand, section links, account links, Appearance and language. Only link to real destinations. |
+| Section and frame                                                                                               | Reference height (px) | Composition                                                                                                                                                                                                                                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------- | --------------------: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Public header](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=6-2)                                |                    72 | Wordmark, page links, Appearance, language and Log in share the navy opening.                                                                                                                                                                                                                                                                                         |
+| [One keystroke / illustrated opening](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-302)       |                   824 | Centered “Find F without looking.” in Source Serif 4 Regular, 99/103px at reference width. Cropped outlined finger reaches toward a beveled cobalt F. Keep Start learning dominant. The 1024 × 164 navy preview strip separates device guidance, monospaced passage with tangerine caret, and the raised next-key F. The hero ends flat against the adaptive example. |
+| [Adaptive learning / annotated D–F example](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-386) |                   546 | “One keystroke. A different drill.” Warm exercise sheet on navy with a sage recommendation band compares target `a s d f` with typed `a s d d`. Underline and name the final substitution. Draw the fine annotation to `d f d f`. Repeated substitutions in saved evidence may support a focused drill; the example is illustrative.                                  |
+| [Inside TypeFlow / dashboard showcase](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=70-321)      |                   835 | Large inset of the learner dashboard framed by cobalt and tangerine keycap silhouettes. Use a static, sample product view with the same components as the real dashboard.                                                                                                                                                                                             |
+| [Learning by touch / curved statement](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=70-479)      |                   518 | Centered statement and Explore the course link above outlined hands and key shapes. The broad arc at the bottom is the transition from navy into paper.                                                                                                                                                                                                               |
+| [A learning path made of keys](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-408)              |                   659 | On paper, pair the folded map and course link with the contour-lined, winding course preview. Use the sculpted key states of the student path.                                                                                                                                                                                                                        |
+| [Progress you can understand](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-506)               |                   619 | Stay on paper. Pair “A history for every key.” with the selected F, a legible practice-history excerpt and a sample speed chart.                                                                                                                                                                                                                                      |
+| [Questions before you start](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-536)                |                   532 | Compact, readable device, placement and language answers on the same paper field.                                                                                                                                                                                                                                                                                     |
+| [Start your learning](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-557)                       |                   516 | Return to navy. Center the F/J invitation and account actions over a frieze of outlined hands lifting individual keys.                                                                                                                                                                                                                                                |
+| [Footer / product and navigation](https://www.figma.com/design/OYtuX60oQ9GVoMn1ghUqgj?node-id=22-565)           |                   355 | Paper footer with brand, section links, account links, Appearance and language. Only link to real destinations.                                                                                                                                                                                                                                                       |
 
 On narrow pages, scale the illustration independently of the heading. Stack evidence copy and exercise sheet, preserve target/typed labels and underline, and keep controls reachable. Reflow wide dashboard/chart previews as contained illustrations. Adapt the 50/50 auth layout to a single readable form with reduced illustration at narrow widths. English keystrokes and keyboard geometry remain LTR in either interface language. Use the mobile landing, registration, dashboard and guest references for these layouts. Verify other widths in the browser.
 
@@ -644,14 +644,14 @@ The proposed team split is landing design/implementation by the project owner, w
 
 ### 10.1 Forms, data states and recovery
 
-| State | Required presentation | Recovery / safety |
-| --- | --- | --- |
-| Initial loading | Reserved content geometry, meaningful status and stable button labels | A static skeleton is enough; no mandatory shimmer or invented metrics |
-| Background refresh | Keep usable previous data if safe for the same owner; indicate refresh separately | Never carry protected data across an account change |
-| Empty | Explain the confirmed absence: no completed sessions, no due review or no matching filters | Offer the relevant first action or clear filters; empty is not an API outage |
-| Unavailable/future | Explicit “Not available yet” or labelled development fixture in review builds | No success-shaped empty array, guessed value or active unsupported action |
-| Error / offline | Brief problem, preserved safe input and a relevant Retry/return action | Unconfirmed session saves follow the identical-retry flow in section 8.3 |
-| Permission / expired login | Safe explanation and the correct login/return path | Do not reveal another account's data or let a visual guard replace server authorization |
+| State                      | Required presentation                                                                      | Recovery / safety                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Initial loading            | Reserved content geometry, meaningful status and stable button labels                      | A static skeleton is enough; no mandatory shimmer or invented metrics                   |
+| Background refresh         | Keep usable previous data if safe for the same owner; indicate refresh separately          | Never carry protected data across an account change                                     |
+| Empty                      | Explain the confirmed absence: no completed sessions, no due review or no matching filters | Offer the relevant first action or clear filters; empty is not an API outage            |
+| Unavailable/future         | Explicit “Not available yet” or labelled development fixture in review builds              | No success-shaped empty array, guessed value or active unsupported action               |
+| Error / offline            | Brief problem, preserved safe input and a relevant Retry/return action                     | Unconfirmed session saves follow the identical-retry flow in section 8.3                |
+| Permission / expired login | Safe explanation and the correct login/return path                                         | Do not reveal another account's data or let a visual guard replace server authorization |
 
 **Account dialog implementation:** login/register reuse the existing routed modal and native `Dialog` focus/scroll boundary. The branded header, start-aligned introduction, full-width fields/action, password visibility control, inline validation, verification notice and separated account-switch action use shared tokens in both themes. Email/password entry stays LTR within Arabic UI. Paste and password-manager autocomplete remain available; mobile dialogs scroll within the viewport.
 
@@ -675,13 +675,13 @@ Implement against one reference frame at a time. Compare at reference width and 
 
 The ten main compositions, semantic modes and prototype flows are documented. Browser parity, dark/RTL rendering, responsive coverage beyond the reference frames, font licensing, API integration, keyboard/screen-reader testing and learning policy approvals remain separate checks. Use the following matrix for implementation acceptance.
 
-| Check | Review coverage |
-| --- | --- |
-| Appearance and language | Light/Dark × English/Arabic, including long labels, mixed-direction codes and English exercises |
-| Layout | 1440, 1280, 1024 desktop; 768 tablet; 390 and 320 narrow non-typing views; 200% text/zoom |
-| Interaction | Keyboard-only, visible focus, labels/error recovery, screen-reader status and non-hover alternatives |
-| Motion | Default and reduced motion, preference changes, rapid reversal and no typing-stage movement |
-| Session continuity | Theme/locale/large-text changes and resize keep assignment/input; timing follows the active mode |
-| Data | First-use/returning, missing optional fields, failed refresh, unavailable future API and identical-save retry |
+| Check                   | Review coverage                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Appearance and language | Light/Dark × English/Arabic, including long labels, mixed-direction codes and English exercises               |
+| Layout                  | 1440, 1280, 1024 desktop; 768 tablet; 390 and 320 narrow non-typing views; 200% text/zoom                     |
+| Interaction             | Keyboard-only, visible focus, labels/error recovery, screen-reader status and non-hover alternatives          |
+| Motion                  | Default and reduced motion, preference changes, rapid reversal and no typing-stage movement                   |
+| Session continuity      | Theme/locale/large-text changes and resize keep assignment/input; timing follows the active mode              |
+| Data                    | First-use/returning, missing optional fields, failed refresh, unavailable future API and identical-save retry |
 
 Use labelled fixtures for visual comparison. Do not treat policy TBDs as agreed behaviour. Update the SRS/decision records if a later team choice changes requirements.

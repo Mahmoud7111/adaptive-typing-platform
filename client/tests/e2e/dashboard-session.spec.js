@@ -1,4 +1,4 @@
-/** Browser UI/failure fixtures only; the real API loop is tested separately in PostgreSQL. */
+﻿/** Browser UI/failure fixtures only; the real API loop is tested separately in PostgreSQL. */
 import { test, expect } from '../support/browser.js';
 import AxeBuilder from '@axe-core/playwright';
 import { studentUser } from '../fixtures/data.js';
@@ -154,7 +154,7 @@ for (const locale of ['en', 'ar']) {
         .locator('section[aria-labelledby="recommendation-title"]')
         .evaluate((section) => getComputedStyle(section).backgroundColor);
       expect(recommendationBackground).toBe(
-        theme === 'light' ? 'rgb(251, 250, 248)' : 'rgb(36, 46, 62)',
+        theme === 'light' ? 'rgb(251, 250, 248)' : 'rgb(18, 21, 27)',
       );
       await expect(page.locator('html')).toHaveAttribute(
         'dir',
