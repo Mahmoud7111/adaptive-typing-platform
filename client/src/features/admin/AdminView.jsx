@@ -60,7 +60,6 @@ export function AdminView() {
             { id: "users", label: t("adminNav.users") },
             { id: "content", label: t("adminNav.content") },
             { id: "settings", label: t("adminNav.settings") },
-            { id: "moderation", label: t("adminNav.moderation") },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -119,18 +118,6 @@ export function AdminView() {
       {activeTab === "settings" && (
         <div className="bg-surface border border-border-subtle rounded-card p-6 shadow-card">
           <SettingsManagement />
-        </div>
-      )}
-
-      {activeTab === "moderation" && (
-        <div className="bg-surface border border-border-subtle rounded-card p-6 shadow-card [transition:translate_var(--motion-fast),_box-shadow_var(--motion-fast),_border-color_var(--motion-fast)]">
-          <h2 className="font-display rtl:font-arabic text-[20px] leading-[30px] font-bold mb-4">
-            Reported Content Queue
-          </h2>
-          <p className="text-[14px] text-muted">
-            Zero reported threads or replies pending review. All learner content
-            is currently compliant.
-          </p>
         </div>
       )}
     </div>

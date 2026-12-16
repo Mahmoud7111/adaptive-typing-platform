@@ -30,10 +30,8 @@ import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage.js
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage.jsx';
 import { Dashboard } from '../features/dashboard/Dashboard.jsx';
 import { TypingSessionPage } from '../features/typing/pages/TypingSessionPage.jsx';
-import { TestsView } from '../features/tests/TestsView.jsx';
 import { ProgressView } from '../features/progress/ProgressView.jsx';
 import { AchievementsView } from '../features/achievements/AchievementsView.jsx';
-import { ForumView } from '../features/forum/ForumView.jsx';
 import { AdminView } from '../features/admin/AdminView.jsx';
 import { AdminCoursesPage } from '../features/admin/courses/pages/AdminCoursesPage.jsx';
 import { CourseEditorPage } from '../features/admin/courses/pages/CourseEditorPage.jsx';
@@ -59,10 +57,8 @@ const VIEW_PATHS = {
   placement: '/placement',
   practice: '/practice',
   review: '/review',
-  tests: '/tests',
   progress: '/progress',
   achievements: '/achievements',
-  forum: '/forum',
   admin: '/admin',
   'admin-courses': '/admin/courses',
   adminCourses: '/admin/courses',
@@ -465,16 +461,6 @@ function AppRoutes() {
       }
       return;
     }
-    if (config?.mode === 'timed' && config?.durationSeconds) {
-      if (
-        await session.controller.startTimed({
-          durationSeconds: config.durationSeconds,
-        })
-      ) {
-        navigate('/typing');
-      }
-      return;
-    }
     if (config?.serverPractice || activeSessionConfig?.source === 'server') {
       if (await session.controller.startPractice()) {
         navigate('/typing');
@@ -640,15 +626,8 @@ function AppRoutes() {
                   />
                 }
               />
-              <Route
-                path="/tests"
-                element={
-                  <TestsView onStartTimed={(options) => launchTyping(options)} />
-                }
-              />
               <Route path="/progress" element={<ProgressView />} />
               <Route path="/achievements" element={<AchievementsView />} />
-              <Route path="/forum" element={<ForumView />} />
               <Route path="/courses" element={<CourseLibraryPage />} />
               <Route path="/courses/:courseId" element={<CourseDetailPage />} />
               <Route

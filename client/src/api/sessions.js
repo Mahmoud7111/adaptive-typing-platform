@@ -41,21 +41,6 @@ export function startCourseSession(csrfToken, { enrollmentId, lessonId } = {}) {
 }
 
 /**
- * Request a server-assigned timed test session with an approved duration (60, 180, or 300s).
- *
- * @param {string} csrfToken Authenticated write token from the current auth session.
- * @param {number} durationSeconds SRS-approved timed test duration in seconds.
- * @returns {Promise<object>} Validated server assignment including `rules.durationMs`.
- */
-export function startTimedSession(csrfToken, durationSeconds) {
-  return request('/sessions', {
-    method: 'POST',
-    csrfToken,
-    body: { mode: 'timed', durationSeconds },
-  });
-}
-
-/**
  * Build an explicit mode launch configuration for the shared typing UI.
  * Keeps draft placement and review modes distinct from real server practice
  * without bypassing POST /sessions server mode guards (FE-17, SYS-16-23, SYS-60).
