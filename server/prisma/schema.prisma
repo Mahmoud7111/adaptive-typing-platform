@@ -16,13 +16,17 @@ model User {
   id              String    @id @default(uuid()) @db.Uuid
   email           String    @unique
   pendingEmail    String?   @unique
-  passwordHash    String
+  passwordHash    String?
+  googleId        String?   @unique
+  authProvider    String    @default("local")
   role            Role      @default(STUDENT)
   isActive        Boolean   @default(true)
   emailVerifiedAt DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   name             String?
+  username         String?   @unique
+  experienceLevel  String    @default("beginner")
   timezone         String    @default("UTC")
   targetWpm        Int       @default(40)
   dailyGoalMinutes Int       @default(10)
@@ -42,9 +46,7 @@ model User {
   activities       DailyActivity[]
   badges           UserBadge[]
   xpEvents         XpEvent[]
-  forumThreads     ForumThread[]
-  forumPosts       ForumPost[]
-  forumReports     ForumReport[]
+  gameScores       GameScore[]
   auditLogs        AdminAuditLog[]
   enrollments      CourseEnrollment[]
 }
@@ -136,6 +138,8 @@ model KeystrokeLog {
   session   TypingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   events    Json
   expiresAt DateTime
+
+  @@index([expiresAt])
 }
 
 model DailyActivity {
@@ -163,38 +167,25 @@ model UserBadge {
   earnedAt DateTime @default(now())
   @@id([userId, badgeId])
 }
-model ForumThread {
-  id String @id @default(uuid()) @db.Uuid
-  userId String? @db.Uuid
-  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
-  title String?
-  isPinned Boolean @default(false)
-  isHidden Boolean @default(false)
-  createdAt DateTime @default(now())
-  posts ForumPost[]
+
+// Signed-in arcade and contest game scores, kept strictly separate from adaptive KeyStat mastery (Decision 0014, SYS-66).
+model GameScore {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameType    String
+  mode        String   @default("arcade")
+  score       Int
+  wpm         Float?
+  accuracy    Float?
+  waveReached Int?
+  seed        String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, gameType, createdAt])
+  @@index([gameType, mode, score])
 }
-model ForumPost {
-  id String @id @default(uuid()) @db.Uuid
-  threadId String @db.Uuid
-  thread ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
-  userId String @db.Uuid
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  content String
-  isHidden Boolean @default(false)
-  isAccepted Boolean @default(false)
-  createdAt DateTime @default(now())
-  reports ForumReport[]
-}
-model ForumReport {
-  id String @id @default(uuid()) @db.Uuid
-  postId String @db.Uuid
-  post ForumPost @relation(fields: [postId], references: [id], onDelete: Cascade)
-  reporterId String @db.Uuid
-  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
-  reason String?
-  status String @default("open")
-  createdAt DateTime @default(now())
-}
+
 model AdminAuditLog {
   id String @id @default(uuid()) @db.Uuid
   adminId String? @db.Uuid
@@ -204,6 +195,9 @@ model AdminAuditLog {
   targetId String?
   details Json?
   createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([adminId, createdAt])
 }
 model Theme {
   id Int @id @default(autoincrement())

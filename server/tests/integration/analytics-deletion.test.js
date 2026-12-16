@@ -47,7 +47,6 @@ async function withServer(run, { initialNow = new Date('2026-12-13T12:00:00.000Z
   const database = createDatabase(assertLocalDatabase(process.env.DATABASE_URL, 'typeflow_test'));
   const prefix = `be22-${stamp}-${seq++}`;
   const emails = [];
-  const threadIds = [];
   const courseIds = [];
   const jobNames = [];
   let currentTime = new Date(initialNow.getTime());
@@ -116,15 +115,11 @@ async function withServer(run, { initialNow = new Date('2026-12-13T12:00:00.000Z
       prefix,
       createVerifiedUser,
       advanceClock,
-      threadIds,
       courseIds,
       jobNames,
     });
   } finally {
     await new Promise((resolve) => server.close(resolve));
-    if (threadIds.length > 0) {
-      await database.forumThread.deleteMany({ where: { id: { in: threadIds } } });
-    }
     if (courseIds.length > 0) {
       await database.courseEnrollment.deleteMany({ where: { courseId: { in: courseIds } } });
       await database.courseVersion.deleteMany({ where: { courseId: { in: courseIds } } });
