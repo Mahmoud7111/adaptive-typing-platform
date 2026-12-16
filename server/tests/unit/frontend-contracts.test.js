@@ -323,10 +323,7 @@ test('current and mode-specific session DTOs match the shared contracts', () => 
   publicUserSchema.parse(studentUser);
   sessionAssignmentSchema.parse(sessionAssignment);
   assert.deepEqual(startSessionSchema.parse({}), { mode: 'practice' });
-  assert.deepEqual(startSessionSchema.parse({ mode: 'timed', durationSeconds: 300 }), {
-    mode: 'timed',
-    durationSeconds: 300,
-  });
+  assert.equal(startSessionSchema.safeParse({ mode: 'timed', durationSeconds: 300 }).success, false);
   assert.equal(startSessionSchema.safeParse({ mode: 'timed', durationSeconds: 90 }).success, false);
   sessionResultSchema.parse(sessionResult);
   sessionDetailSchema.parse(sessionResult);

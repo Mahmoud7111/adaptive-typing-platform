@@ -4,7 +4,6 @@
  *
  * Guarantees:
  * - Inside the DB transaction: revokes active sessions, deletes auth tokens,
- *   anonymizes shared forum threads while deleting authored posts/reports,
  *   severs GenerationAttempt user/session links, pseudonymizes AdminAuditLog
  *   entries, and deletes the User graph (cascading sessions, raw logs, skill
  *   stats, course enrollments, and rewards).
@@ -23,50 +22,6 @@ import {
 
 /** Durable JobRun identifier for deferred privacy artifact cleanup catch-up. */
 export const PRIVACY_ARTIFACT_CLEANUP_JOB = 'privacy-artifact-cleanup';
-
-/**
- * Anonymizes shared discussion threads and removes authored forum posts before
- * deleting a user record, preserving replies from other contributors (SRS §10.4).
- *
- * @param {object} tx Prisma transaction client.
- * @param {string} userId User UUID being deleted.
- */
-export async function cleanupForumContributions(tx, userId) {
-  if (typeof tx.forumThread?.findMany === 'function') {
-    const authoredThreads = await tx.forumThread.findMany({
-      where: { userId },
-      select: {
-        id: true,
-        posts: {
-          select: { userId: true },
-        },
-      },
-    });
-
-    for (const thread of authoredThreads) {
-      const hasOtherAuthors = thread.posts.some((post) => post.userId !== userId);
-
-      if (hasOtherAuthors) {
-        // Keep the discussion structure for replies, but remove its author and title.
-        await tx.forumThread.update({
-          where: { id: thread.id },
-          data: { userId: null, title: null },
-        });
-      } else {
-        // A thread with no other contributors has no structure to preserve.
-        await tx.forumThread.delete({ where: { id: thread.id } });
-      }
-    }
-  }
-
-  if (typeof tx.forumPost?.deleteMany === 'function') {
-    await tx.forumPost.deleteMany({ where: { userId } });
-  }
-
-  if (typeof tx.forumReport?.deleteMany === 'function') {
-    await tx.forumReport.deleteMany({ where: { reporterId: userId } });
-  }
-}
 
 /**
  * Executes the atomic database portion of account deletion across all features.
@@ -105,8 +60,6 @@ export async function executeAccountDeletionInTransaction(
   if (typeof tx.emailToken?.deleteMany === 'function') {
     await tx.emailToken.deleteMany({ where: { userId: targetUserId } });
   }
-
-  await cleanupForumContributions(tx, targetUserId);
 
   // Sever linkability from GenerationAttempt rows (no FK cascade on that table).
   if (typeof tx.generationAttempt?.updateMany === 'function') {

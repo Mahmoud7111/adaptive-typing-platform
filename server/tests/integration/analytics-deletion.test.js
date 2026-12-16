@@ -201,11 +201,11 @@ test('GET /api/v1/admin/analytics enforces ADMIN role and returns accurate fixtu
     await database.typingSession.create({
       data: {
         userId: student.user.id,
-        mode: 'timed',
+        mode: 'lesson',
         text: 'asdf jkl asdf',
         source: 'fallback',
         status: 'completed',
-        rules: { mode: 'timed' },
+        rules: { mode: 'lesson' },
         settingsId: settings.id,
         startedAt: inWindow,
         expiresAt: new Date(inWindow.getTime() + 3600_000),
@@ -247,18 +247,18 @@ test('GET /api/v1/admin/analytics enforces ADMIN role and returns accurate fixtu
     assert.ok(body7d.activeUsers.count >= 1);
     assert.ok(body7d.sessions.total >= 2);
     assert.ok(body7d.speedByMode.some((row) => row.mode === 'practice'));
-    assert.ok(body7d.speedByMode.some((row) => row.mode === 'timed'));
+    assert.ok(body7d.speedByMode.some((row) => row.mode === 'lesson'));
     assert.ok(body7d.problemKeys.some((row) => row.key === 'f' && row.errorCount >= 3));
     assert.equal(rawJson.includes('"events"'), false);
     assert.equal(rawJson.includes(student.email), false);
     assert.equal(rawJson.includes(session1.id), false);
   }));
 
-test('account deletion removes full user graph, preserves shared forum placeholder, pseudonymizes audits, and cleans artifacts', async () => {
+test('account deletion removes full user graph, pseudonymizes audits, and cleans artifacts', async () => {
   const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'typeflow-be22-int-'));
   try {
     await withServer(
-      async ({ database, baseUrl, prefix, createVerifiedUser, threadIds }) => {
+      async ({ database, baseUrl, prefix, createVerifiedUser }) => {
         const admin = await createVerifiedUser({ role: 'ADMIN', label: 'admin' });
         const victim = await createVerifiedUser({ role: 'STUDENT', label: 'victim' });
         const peer = await createVerifiedUser({ role: 'STUDENT', label: 'peer' });
@@ -311,32 +311,6 @@ test('account deletion removes full user graph, preserves shared forum placehold
           },
         });
 
-        // Solo forum thread (should be deleted) + shared thread (should keep anonymous placeholder & peer post)
-        const soloThread = await database.forumThread.create({
-          data: {
-            userId: victim.user.id,
-            title: 'Solo thread by deleted user',
-            posts: {
-              create: [{ userId: victim.user.id, content: 'Solo body' }],
-            },
-          },
-        });
-        threadIds.push(soloThread.id);
-
-        const sharedThread = await database.forumThread.create({
-          data: {
-            userId: victim.user.id,
-            title: 'Shared thread title to clear',
-            posts: {
-              create: [
-                { userId: victim.user.id, content: 'Victim post to remove' },
-                { userId: peer.user.id, content: 'Peer reply must survive' },
-              ],
-            },
-          },
-        });
-        threadIds.push(sharedThread.id);
-
         // Create local private cache artifact to verify out-of-transaction cleanup
         const userArtifactDir = path.join(tempRoot, 'users', victim.user.id);
         await mkdir(userArtifactDir, { recursive: true });
@@ -359,18 +333,11 @@ test('account deletion removes full user graph, preserves shared forum placehold
         });
         assert.equal(meAfterDelete.status, 401);
 
-        // Solo thread deleted; shared thread anonymized with peer reply intact
-        assert.equal(await database.forumThread.findUnique({ where: { id: soloThread.id } }), null);
-        const remainingShared = await database.forumThread.findUnique({
-          where: { id: sharedThread.id },
-          include: { posts: true },
+        // Peer user remains unaffected
+        const peerMe = await fetch(`${baseUrl}/api/v1/auth/me`, {
+          headers: { Cookie: peer.cookie },
         });
-        assert.ok(remainingShared);
-        assert.equal(remainingShared.userId, null);
-        assert.equal(remainingShared.title, null);
-        assert.equal(remainingShared.posts.length, 1);
-        assert.equal(remainingShared.posts[0].userId, peer.user.id);
-        assert.equal(remainingShared.posts[0].content, 'Peer reply must survive');
+        assert.equal(peerMe.status, 200);
 
         // GenerationAttempt unlinked from deleted user/session
         const updatedAttempt = await database.generationAttempt.findUnique({

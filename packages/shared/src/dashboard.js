@@ -9,7 +9,7 @@ export const accuracySchema = z.number().min(0).max(100).nullable();
 // NOTE FOR DEVS — BE-06/BE-07: add reviewed reason codes/parameters before
 // translating adaptive explanations. Never parse the server's English prose.
 export const recommendationSchema = z.object({
-  activity: z.enum(['placement', 'practice', 'timed', 'review']),
+  activity: z.enum(['placement', 'practice', 'review']),
   reason: z.string().min(1),
   reasonCode: z.string().optional(),
   reasonParams: z.record(z.string(), z.any()).optional(),

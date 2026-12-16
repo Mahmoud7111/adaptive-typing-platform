@@ -59,11 +59,11 @@ export function recommendNext({
 
   const active = keys.filter((item) => item.status === 'in_progress');
 
-  // 3. All unlocked keys mastered -> timed test recommendation
+  // 3. All unlocked keys mastered -> free practice recommendation
   if (!active.length) {
     return {
-      activity: 'timed',
-      reason: 'You have mastered every key. Try a timed test.',
+      activity: 'practice',
+      reason: 'You have mastered every key. Keep your fluency sharp with practice.',
       reasonCode: 'ALL_MASTERED',
       reasonParams: {},
     };

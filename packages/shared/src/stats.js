@@ -14,14 +14,13 @@ const metric = z.number().finite().nonnegative().nullable();
 const accuracy = z.number().min(0).max(100).nullable();
 
 export const LEARNING_MODES = ['lesson', 'practice', 'review'];
-export const ASSESSMENT_MODES = ['placement', 'timed'];
+export const ASSESSMENT_MODES = ['placement'];
 
 export const progressSessionModeSchema = z.enum([
   'placement',
   'lesson',
   'practice',
   'review',
-  'timed',
 ]);
 
 /** Return true when a session mode belongs to learning rather than assessment. */
@@ -29,7 +28,7 @@ export function isLearningMode(mode) {
   return LEARNING_MODES.includes(mode);
 }
 
-/** Return true when a session mode is an assessment (placement/timed). */
+/** Return true when a session mode is an assessment (placement). */
 export function isAssessmentMode(mode) {
   return ASSESSMENT_MODES.includes(mode);
 }
@@ -115,7 +114,6 @@ export const progressFiltersSchema = z
         'lesson',
         'practice',
         'review',
-        'timed',
       ])
       .default('all'),
     difficulty: z.enum(['all', '1', '2', '3']).default('all'),

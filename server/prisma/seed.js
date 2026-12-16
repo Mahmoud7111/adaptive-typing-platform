@@ -607,7 +607,7 @@ export async function seedDevelopmentStudentAndActivity(database, config) {
     await database.typingSession.create({
       data: {
         userId: student.id,
-        mode: 'timed',
+        mode: 'practice',
         text: 'fall flask jaffa salad ask dad sad lad flask fall',
         source: 'fallback',
         status: 'completed',
@@ -668,34 +668,6 @@ export async function seedDevelopmentStudentAndActivity(database, config) {
           completedLessonIds,
         }],
         skipDuplicates: true,
-      });
-    }
-  }
-
-  // Seed sample forum thread and posts if none exist yet.
-  const existingThreads = await database.forumThread.count();
-  if (existingThreads === 0) {
-    const thread = await database.forumThread.create({
-      data: {
-        userId: student.id,
-        title: 'Tips for mastering home row without looking?',
-      },
-    });
-    await database.forumPost.create({
-      data: {
-        threadId: thread.id,
-        userId: student.id,
-        content: 'I keep peeking at the semicolon key when speeding up. Any drills that helped you?',
-      },
-    });
-    if (admin) {
-      await database.forumPost.create({
-        data: {
-          threadId: thread.id,
-          userId: admin.id,
-          content: 'Keep your wrists neutral, anchor index fingers on F and J ridges, and focus on 95%+ accuracy before pushing WPM.',
-          isAccepted: true,
-        },
       });
     }
   }

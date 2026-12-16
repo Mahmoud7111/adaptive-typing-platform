@@ -116,7 +116,7 @@ test('supports mode/difficulty/time filters, empty state recovery, and error ret
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
 
   await expect(page.getByText('Session records')).toBeVisible();
-  await page.getByLabel('Mode').selectOption('timed');
+  await page.getByLabel('Mode').selectOption('review');
   await expect(
     page.getByText('No sessions match these filters.'),
   ).toBeVisible();

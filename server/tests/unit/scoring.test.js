@@ -14,8 +14,7 @@ test('session modes share explicit pause, learning, reward, and focus policies',
   assert.equal(modePolicyFor('placement').earnsRewards, false);
   assert.equal(modePolicyFor('lesson').pauseAllowed, true);
   assert.equal(modePolicyFor('review').updatesLearning, true);
-  assert.equal(modePolicyFor('timed').timed, true);
-  assert.equal(modePolicyFor('timed').updatesLearning, false);
+  assert.throws(() => modePolicyFor('timed'), RangeError);
   assert.throws(() => modePolicyFor('unknown'), RangeError);
 });
 
@@ -129,7 +128,7 @@ test('invalid order, pause policy, and incomplete learning passages are rejected
     (error) => error instanceof ReplayValidationError && error.code === 'INVALID_ORDER',
   );
   assert.throws(
-    () => scoreSession({ text: 'ab', events: [insert(0, 'a', 0), { seq: 1, type: 'pause', t: 1 }, insert(2, 'b', 2)], finishTimeMs: 2, rules: { mode: 'timed', durationMs: 2 } }),
+    () => scoreSession({ text: 'ab', events: [insert(0, 'a', 0), { seq: 1, type: 'pause', t: 1 }, insert(2, 'b', 2)], finishTimeMs: 2, rules: { mode: 'placement' } }),
     (error) => error.code === 'PAUSE_NOT_ALLOWED',
   );
   assert.throws(
@@ -138,44 +137,14 @@ test('invalid order, pause policy, and incomplete learning passages are rejected
   );
 });
 
-test('timed replay uses the full deadline and does not penalize an unattempted suffix', () => {
-  const result = scoreSession({
-    text: 'abcde',
-    events: [insert(0, 'a', 0), insert(1, 'b', 1000), insert(2, 'c', 2000), insert(3, 'd', 60000)],
-    finishTimeMs: 60000,
-    rules: { mode: 'timed', durationMs: 60000 },
-  });
-  assert.equal(result.metrics.activeDurationMs, 60000);
-  assert.equal(result.metrics.rawAccuracy, 100);
-  assert.equal(result.metrics.finalAccuracy, 100);
-  assert.equal(result.metrics.grossWpm, 0.8);
-});
-
-test('timed replay ignores events after its deadline and rejects early text exhaustion', () => {
-  const afterDeadline = scoreSession({
-    text: 'abcd',
-    events: [insert(0, 'a', 0), insert(1, 'b', 1000), insert(2, 'c', 61000)],
-    finishTimeMs: 60000,
-    rules: { mode: 'timed', durationMs: 60000 },
-  });
-  assert.equal(afterDeadline.inserts, 2);
-  assert.equal(afterDeadline.metrics.finalAccuracy, 100);
+test('retired timed mode is rejected by authoritative replay validation', () => {
   assert.throws(
     () => scoreSession({
-      text: 'ab',
-      events: [insert(0, 'a', 0), insert(1, 'b', 100)],
+      text: 'abcde',
+      events: [insert(0, 'a', 0), insert(1, 'b', 1000)],
       finishTimeMs: 60000,
       rules: { mode: 'timed', durationMs: 60000 },
     }),
-    (error) => error.code === 'CONTENT_FAILURE',
-  );
-  assert.throws(
-    () => scoreSession({
-      text: 'ab',
-      events: [insert(0, 'a', 0), insert(1, 'b', 500), backspace(2, 600)],
-      finishTimeMs: 60000,
-      rules: { mode: 'timed', durationMs: 60000 },
-    }),
-    (error) => error.code === 'CONTENT_FAILURE',
+    (error) => error instanceof ReplayValidationError && error.code === 'INVALID_MODE',
   );
 });

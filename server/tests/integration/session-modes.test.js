@@ -151,34 +151,16 @@ test('practice lifecycle captures policy, fences restart/deadlines, and deduplic
       .expect(409);
     assert.equal(noReview.body.error.code, 'NO_REVIEWS_DUE');
 
-    const invalidTimedStart = await agent
+    const retiredTimedStart = await agent
       .post('/api/v1/sessions')
       .set('X-CSRF-Token', login.body.csrfToken)
-      .send({ mode: 'timed', durationSeconds: 90 })
+      .send({ mode: 'timed', durationSeconds: 60 })
       .expect(400);
-    assert.equal(invalidTimedStart.body.error.code, 'INVALID_REQUEST');
-    const timedStarts = [];
-    for (const durationSeconds of [60, 180, 300]) {
-      const timedStart = await agent
-        .post('/api/v1/sessions')
-        .set('X-CSRF-Token', login.body.csrfToken)
-        .send({ mode: 'timed', durationSeconds })
-        .expect(201);
-      sessionAssignmentSchema.parse(timedStart.body);
-      assert.equal(timedStart.body.mode, 'timed');
-      assert.equal(timedStart.body.rules.durationMs, durationSeconds * 1000);
-      assert.ok(timedStart.body.text.length >= Math.ceil(durationSeconds / 60 * 250 * 5 * 1.15));
-      assert.equal(timedStart.body.rules.pauseAllowed, false);
-      timedStarts.push(timedStart);
-      await agent.post(`/api/v1/sessions/${timedStart.body.sessionId}/abandon`)
-        .set('X-CSRF-Token', login.body.csrfToken)
-        .send({})
-        .expect(200);
-    }
+    assert.equal(retiredTimedStart.body.error.code, 'INVALID_REQUEST');
 
     assert.equal(
       await database.typingSession.count({ where: { userId } }),
-      5,
+      2,
     );
 
     const firstAssignment = await service.start(user);
@@ -258,7 +240,7 @@ test('practice lifecycle captures policy, fences restart/deadlines, and deduplic
     const restartedHistory = await service.history(userId);
     assert.equal(restartedHistory[0].id, restartedAssignment.sessionId);
     assert.ok(restartedHistory.some(session => session.id === firstAssignment.sessionId));
-    for (const assignment of [placementStart, lessonStart, ...timedStarts]) {
+    for (const assignment of [placementStart, lessonStart]) {
       assert.ok(restartedHistory.some(session => session.id === assignment.body.sessionId));
     }
 
@@ -443,58 +425,11 @@ test('practice lifecycle captures policy, fences restart/deadlines, and deduplic
       instant.getTime() - 1,
     );
 
-    const pathOnlyTimedSession = await database.typingSession.create({
-      data: {
-        userId: assessmentOnlyUser.id,
-        mode: 'timed',
-        text: 'timed assessment fixture',
-        rules: { fixture: true },
-        settingsId: settings.id,
-        status: 'completed',
-        startedAt: instant,
-        expiresAt: new Date(instant.getTime() + 60_000),
-        completedAt: instant,
-        durationMs: 60_000,
-        netWpm: 40,
-        rawAccuracy: 100,
-      },
-    });
-    assert.ok(pathOnlyTimedSession);
     const path = await createPathService({ database, now: () => instant })(assessmentOnlyUser);
     assert.equal(path.recommendation.activity, 'placement');
     const keyBeforeAssessment = await database.keyStat.findUnique({
       where: { userId_key: { userId, key: 'a' } },
     });
-    const timedSession = await database.typingSession.create({
-      data: {
-        userId,
-        mode: 'timed',
-        text: 'abcdefghij',
-        rules: assessmentRules,
-        settingsId: settings.id,
-        startedAt: new Date(instant.getTime() - 60_000),
-        expiresAt: new Date(instant.getTime() + 60_000),
-      },
-    });
-    const timedResult = await service.submit(userId, timedSession.id, {
-      events: [...'abcde'].map((char, seq) => ({
-        seq,
-        type: 'insert',
-        char,
-        t: seq * 200,
-      })),
-      finishTimeMs: 60_000,
-    });
-    assert.equal(timedResult.metrics.activeDurationMs, 60_000);
-    assert.equal(timedResult.xpEarned, 5);
-    assert.deepEqual(timedResult.masteredKeys, []);
-    assert.deepEqual(timedResult.unlockedKeys, []);
-    assert.equal(
-      (await database.keyStat.findUnique({
-        where: { userId_key: { userId, key: 'a' } },
-      })).attempts,
-      keyBeforeAssessment.attempts,
-    );
 
     const placementSession = await database.typingSession.create({
       data: {
@@ -530,9 +465,8 @@ test('practice lifecycle captures policy, fences restart/deadlines, and deduplic
       keyBeforeAssessment.attempts + 1,
     );
     const modeHistory = await service.history(userId);
-    assert.ok(modeHistory.some(session => session.id === timedSession.id && session.mode === 'timed'));
     assert.ok(modeHistory.some(session => session.id === placementSession.id && session.mode === 'placement'));
-    assert.equal((await service.get(userId, timedSession.id)).status, 'completed');
+    assert.equal((await service.get(userId, placementSession.id)).status, 'completed');
 
     const makeSession = (mode, text, startedAt) => database.typingSession.create({
       data: {
@@ -564,34 +498,6 @@ test('practice lifecycle captures policy, fences restart/deadlines, and deduplic
       assert.equal(result.xpEarned, 5);
       assert.ok(result.passed);
     }
-
-    const beforeTimedAssessment = await database.keyStat.findUnique({
-      where: { userId_key: { userId, key: 'a' } },
-    });
-    const timedAssessment = await makeSession(
-      'timed',
-      'abcdefghij',
-      new Date(instant.getTime() - 60_000),
-    );
-    const timedAssessmentResult = await service.submit(userId, timedAssessment.id, {
-      events: [
-        { seq: 0, type: 'insert', char: 'a', t: 0 },
-        { seq: 1, type: 'insert', char: 'b', t: 10_000 },
-        { seq: 2, type: 'insert', char: 'c', t: 20_000 },
-        { seq: 3, type: 'insert', char: 'd', t: 30_000 },
-        { seq: 4, type: 'insert', char: 'e', t: 40_000 },
-      ],
-      finishTimeMs: 60_000,
-    });
-    assert.equal(timedAssessmentResult.metrics.activeDurationMs, 60_000);
-    assert.equal(timedAssessmentResult.xpEarned, 5);
-    assert.deepEqual(timedAssessmentResult.masteredKeys, []);
-    assert.equal(
-      (await database.keyStat.findUnique({
-        where: { userId_key: { userId, key: 'a' } },
-      })).attempts,
-      beforeTimedAssessment.attempts,
-    );
 
     const terminalRaceAssignment = await service.start(user);
     instant = new Date(instant.getTime() + 60_000);

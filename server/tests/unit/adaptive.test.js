@@ -681,14 +681,14 @@ test('recommendNext emits explainable stable reason codes and backward-compatibl
   assert.equal(weakRec.reasonCode, 'WEAK_KEY_PRACTICE');
   assert.equal(weakRec.weakestKey, 'j');
 
-  // All mastered timed recommendation
-  const timedRec = recommendNext({
+  // All mastered free practice recommendation (timed tests retired in v2)
+  const masteredRec = recommendNext({
     placementDone: true,
     completedSessions: 10,
     keys: [{ key: 'f', status: 'mastered' }, { key: 'j', status: 'mastered' }],
   });
-  assert.equal(timedRec.activity, 'timed');
-  assert.equal(timedRec.reasonCode, 'ALL_MASTERED');
+  assert.equal(masteredRec.activity, 'practice');
+  assert.equal(masteredRec.reasonCode, 'ALL_MASTERED');
 });
 
 test('shared adaptive DTO schemas validate valid payloads and reject invalid structures', () => {

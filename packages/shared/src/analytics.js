@@ -31,7 +31,6 @@ export const analyticsModeFilterSchema = z.enum([
   'lesson',
   'practice',
   'review',
-  'timed',
 ]);
 
 /**

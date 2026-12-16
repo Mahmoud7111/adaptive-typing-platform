@@ -30,7 +30,6 @@ export const startSessionSchema = z
     z.object({ mode: z.literal('placement') }).strict(),
     z.object({ mode: z.literal('lesson'), ...courseStartFields }).strict(),
     z.object({ mode: z.literal('review'), ...courseStartFields }).strict(),
-    z.object({ mode: z.literal('timed'), durationSeconds: z.union([z.literal(60), z.literal(180), z.literal(300)]) }).strict(),
   ])
   .refine(hasPairedCourseContext, 'enrollmentId and lessonId must be provided together')
   .or(z.object({}).strict().transform(() => ({ mode: 'practice' })));
@@ -67,9 +66,6 @@ export const sessionAssignmentSchema = z
     }
     if (rules.focusKeys?.some(key => [...assignment.text].filter(char => char === key).length < 3)) {
       context.addIssue({ code: 'custom', path: ['rules', 'focusKeys'], message: 'Each focus key requires at least three occurrences in assigned text' });
-    }
-    if (mode === 'timed' && ![60_000, 180_000, 300_000].includes(rules.durationMs)) {
-      context.addIssue({ code: 'custom', path: ['rules', 'durationMs'], message: 'Timed assignments require an allowed duration' });
     }
   });
 // Values come from server replay. null means unavailable evidence, not zero;

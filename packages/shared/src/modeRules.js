@@ -28,12 +28,6 @@ const modePolicies = Object.freeze({
     updatesLearning: true,
     earnsRewards: true,
   }),
-  timed: Object.freeze({
-    pauseAllowed: false,
-    timed: true,
-    updatesLearning: false,
-    earnsRewards: true,
-  }),
 });
 
 /**
