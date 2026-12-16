@@ -1,4 +1,4 @@
-﻿/** Browser UI/failure fixtures only; the real API loop is tested separately in PostgreSQL. */
+/** Browser UI/failure fixtures only; the real API loop is tested separately in PostgreSQL. */
 import { test, expect } from '../support/browser.js';
 import AxeBuilder from '@axe-core/playwright';
 import { studentUser } from '../fixtures/data.js';
