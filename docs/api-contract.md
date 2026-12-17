@@ -194,6 +194,8 @@ This inventory includes mounted endpoints and future proposals. Current runtime 
 
 Outside `/api/v1`: implemented `GET /health/live` and database-backed `GET /health/ready`. Placement, review and timed tests are not implemented; future session modes require an agreed contract. No Google-login endpoint.
 
+Internal operations route `GET /api/v1/internal/cron` is not a user API: it requires `Authorization: Bearer <CRON_SECRET>` (or returns 503 when unconfigured) and runs due maintenance/pre-generation jobs through the durable `JobRun` runner.
+
 ## FE-08 forum development fixture boundary
 
 The forum routes, shared runtime schemas and public reading policy remain **Contract to agree**. FE-08 does not implement or call `/forum/*`, expose public reading, or approve a moderation policy. The current `createForumApi` boundary returns `FEATURE_UNAVAILABLE` without making a request. UI tests may inject presentation fixtures, but the API adapter itself does not provide in-memory forum data. There is no API-error-to-fixture fallback. No real forum reads or writes are available.

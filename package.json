@@ -16,6 +16,7 @@
     "test:integration": "node scripts/database.js test",
     "content:validate": "node server/src/scripts/validate-content.js",
     "content:generate": "node server/src/scripts/generate-texts.js",
+    "content:seed": "node server/src/scripts/seed-content.js",
     "simulate": "node server/src/scripts/simulate/index.js",
     "build": "npm run db:generate && npm run build --workspace=client && node --check server/src/server.js",
     "db:up": "docker compose up -d --wait db mailpit",

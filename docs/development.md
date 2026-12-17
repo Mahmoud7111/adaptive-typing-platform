@@ -223,6 +223,8 @@ CLIENT_URL=http://localhost:5173
 DATABASE_URL=postgresql://typeflow:typeflow_local_only@localhost:5432/typeflow_dev?schema=public
 TEST_DATABASE_URL=postgresql://typeflow:typeflow_local_only@localhost:5432/typeflow_test?schema=public
 JWT_SECRET=replace-with-a-generated-local-secret
+ARTIFACT_DIR=
+CRON_SECRET=
 SMTP_HOST=localhost
 SMTP_PORT=1025
 SMTP_USER=
@@ -265,6 +267,8 @@ Prisma owns schema and migrations in `server/prisma/`. Root scripts resolve the 
 | Inspect data in a browser | `npm run db:studio` opens Prisma Studio for the development database |
 | Integration tests | `npm run test:integration` explicitly targets `TEST_DATABASE_URL`, with an identity check before resets |
 | Deployment | Controlled release applies committed migrations; production procedure reviewed before release |
+| Production content seed | `npm run content:seed` imports starter key groups/settings and reviewed courses only; it never creates accounts |
+| Production maintenance cron | `GET /api/v1/internal/cron` with `Authorization: Bearer <CRON_SECRET>`; `server/vercel.json` schedules it daily on Hobby |
 
 Fresh Compose volumes create the separate test database automatically. For an existing volume or native PostgreSQL, create it once if missing:
 
@@ -292,6 +296,23 @@ These are public, synthetic local-development credentials. No verification email
 Existing accounts created with the previous seed password keep that password; rerunning `db:seed` does not change it. The short synthetic password above is for local seeding only; registration and password-reset requirements remain unchanged.
 
 Verified on 22 October 2026 before the seed password change: two `npm run db:seed` runs preserved every field of the existing local Admin, and the real authentication service accepted the previous seed credentials. All 32 unit tests, lint, seed-file syntax and diff checks passed; the added guard test rejects production/test modes and remote or unintended databases before database access.
+
+## Production deployment (Neon + Vercel)
+
+- **Database:** use Neon's pooled connection string for the API's `DATABASE_URL`. Run migrations with the direct (non-pooled) connection string and Prisma's production-safe deploy command; do not run `migrate dev`, `migrate reset`, or `db push` against Neon.
+
+  ```powershell
+  cd server
+  $env:DATABASE_URL = "<Neon direct connection string>"
+  npx prisma migrate deploy --config prisma.config.mjs
+  Remove-Item Env:DATABASE_URL
+  ```
+
+- **API project (`server`):** set the Vercel Root Directory to `server`, enable source files outside the root directory so `packages/shared` resolves, and keep the build command as `npm run build` (runs `prisma generate` because `server/generated/` is gitignored). Set pooled `DATABASE_URL`, `JWT_SECRET`, exact `CLIENT_URL`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=none` when client and API use different `vercel.app` origins, optional `CRON_SECRET` (at least 16 characters), and the SMTP/LLM/Google variables when enabled. Verify `/health/live` and `/health/ready` after deploy.
+- **Client project (`client`):** set the Vercel Root Directory to `client`, build with `npm run build`, and set `VITE_API_URL=https://<api-domain>/api/v1`. Then confirm the API project's `CLIENT_URL` matches the final client origin exactly.
+- **Content seed:** after migrations, run `npm run content:seed` with `DATABASE_URL` overridden to the Neon direct or pooled connection string. It validates the bundle, seeds starter key groups/settings, and idempotently imports reviewed courses. It creates no Admin, Student, or demo accounts; provision production Admin accounts separately.
+- **Scheduled maintenance:** Vercel Hobby cron runs at most once per day. `server/vercel.json` calls the `CRON_SECRET`-protected `/api/v1/internal/cron` endpoint daily, which runs due `purge-keystroke-logs`, `privacy-artifact-cleanup`, and `pregenerate-texts` jobs through the existing `JobRun` leases and checkpoints.
+- **Serverless limits:** rate limiting remains in-memory per instance (acceptable for a portfolio deployment; use a shared store for stricter enforcement). Local disk artifacts are ephemeral, so leave `ARTIFACT_DIR` unset on Vercel. Long LLM/SMTP work still runs in request/cron paths within function duration limits.
 
 ## Troubleshooting
 

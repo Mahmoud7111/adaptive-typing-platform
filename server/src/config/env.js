@@ -22,6 +22,13 @@ export function parseEnvironment(input) {
     CLIENT_URL: z.url().refine(value => hasProtocol(value, ['http:', 'https:'])),
     DATABASE_URL: z.url().refine(value => hasProtocol(value, ['postgres:', 'postgresql:'])),
     JWT_SECRET: z.string().min(32).refine(value => value !== 'replace-with-a-generated-local-secret'),
+    ARTIFACT_DIR: z.string().default(''),
+    CRON_SECRET: z
+      .string()
+      .default('')
+      .refine(value => value === '' || value.length >= 16, {
+        message: 'CRON_SECRET must be at least 16 characters when set',
+      }),
     SMTP_HOST: z.string().min(1).default('localhost'),
     SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
     SMTP_SECURE: z.enum(['auto', 'true', 'false']).default('auto'),
@@ -71,6 +78,7 @@ export function redactEnvironment(config = {}) {
     LLM_PROVIDER: config.LLM_PROVIDER,
     COOKIE_SAME_SITE: config.COOKIE_SAME_SITE,
     COOKIE_SECURE: config.COOKIE_SECURE,
+    CRON_CONFIGURED: Boolean(config.CRON_SECRET),
     GOOGLE_OAUTH_CONFIGURED: Boolean(config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET),
   };
 }

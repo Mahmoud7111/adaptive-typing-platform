@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "build": "prisma generate --config prisma.config.mjs",
     "db:generate": "prisma generate --config prisma.config.mjs"
   },
   "license": "ISC",
