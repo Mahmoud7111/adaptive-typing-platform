@@ -82,8 +82,8 @@ test('renders separated trends, QWERTY heat map with unavailable latency, and ac
     page.getByRole('heading', { name: 'Assessment Sessions' }),
   ).toBeVisible();
 
-  // Locked key 'q' has null avgMs and must show "Not available", never "0 ms".
-  await page.getByRole('button', { name: /^Q — Locked/i }).click();
+  // Unpracticed key 'q' has null avgMs and must show "Not available", never "0 ms".
+  await page.getByRole('button', { name: /^Q — No evidence yet/i }).click();
   const detailRegion = page.locator('[aria-live="polite"]');
   await expect(detailRegion).toContainText('Not available');
   await expect(detailRegion).not.toContainText('0 ms');

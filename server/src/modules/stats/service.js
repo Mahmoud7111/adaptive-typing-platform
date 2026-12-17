@@ -13,7 +13,9 @@ import {
 } from '../adaptive/spacedReview.js';
 
 /**
- * Initializes locked or in_progress key rows for all active curriculum groups if missing.
+ * Initializes unlocked (in_progress) key rows for all active curriculum groups if missing,
+ * and promotes any legacy locked key rows to in_progress so every key is unlocked for all
+ * users while unpracticed letters naturally start with no evidence data yet.
  *
  * @param {Object} tx Prisma transaction client.
  * @param {string} userId UUID of student user.
@@ -29,13 +31,18 @@ export async function ensureKeyProgress(tx, userId) {
     [...group.keys].map((key) => ({
       userId,
       key,
-      status: group.prerequisiteId === null ? 'in_progress' : 'locked',
+      status: 'in_progress',
     })),
   );
 
   await tx.keyStat.createMany({
     data: records,
     skipDuplicates: true,
+  });
+
+  await tx.keyStat.updateMany({
+    where: { userId, status: 'locked' },
+    data: { status: 'in_progress' },
   });
 
   return groups;

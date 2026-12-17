@@ -547,7 +547,7 @@ export async function seedDevelopmentStudentAndActivity(database, config) {
   if (existingKeys === 0) {
     const masteredHome = ['a', 's', 'd', 'f', 'j', 'k', 'l', ';'];
     const inProgressTop = ['e', 'i', 'o', 'u', 'r', 't'];
-    const lockedRest = [...'bcghmnpqvwxyz'];
+    const unpracticedRest = [...'bcghmnpqvwxyz'];
     const keyRows = [
       ...masteredHome.map((key) => ({
         userId: student.id,
@@ -570,10 +570,10 @@ export async function seedDevelopmentStudentAndActivity(database, config) {
         latencySamples: 14,
         sessions: 1,
       })),
-      ...lockedRest.map((key) => ({
+      ...unpracticedRest.map((key) => ({
         userId: student.id,
         key,
-        status: 'locked',
+        status: 'in_progress',
       })),
     ];
     await database.keyStat.createMany({ data: keyRows, skipDuplicates: true });

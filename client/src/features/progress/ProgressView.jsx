@@ -5,7 +5,7 @@ import { isAssessmentMode, isLearningMode } from '@typeflow/shared';
 import { Loading } from '../../components/Loading.jsx';
 import { ErrorMessage } from '../../components/ErrorMessage.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
-import { CheckIcon, LockIcon } from '../../components/ui/Icons.jsx';
+import { CheckIcon } from '../../components/ui/Icons.jsx';
 import { useTranslation } from '../../i18n/useTranslation.js';
 import { formatMetricNumber } from '../../lib/formatMetricNumber.js';
 import {
@@ -122,21 +122,14 @@ function TrendChart({ sessions, field, colorClass, label, unit }) {
 
 /** Resolve non-color and semantic token styling for one keycap in the heat map. */
 function keyVisualState(stat) {
-  if (!stat || stat.status === 'locked') {
-    return {
-      kind: 'locked',
-      classes:
-        'border-border-subtle bg-disabled-bg text-disabled-text',
-    };
-  }
-  if (stat.status === 'mastered') {
+  if (stat?.status === 'mastered') {
     return {
       kind: 'mastered',
       classes:
         'border-success-accent bg-success-soft text-success-text',
     };
   }
-  if (stat.attempts === 0 || stat.accuracy == null) {
+  if (!stat || stat.status === 'locked' || stat.attempts === 0 || stat.accuracy == null) {
     return {
       kind: 'unknown',
       classes:
@@ -259,7 +252,6 @@ export function ProgressView() {
   const keyStatusLabel = (stat) => {
     const visual = keyVisualState(stat);
     if (visual.kind === 'mastered') return t('progress.legendMastered');
-    if (visual.kind === 'locked') return t('progress.legendLocked');
     if (visual.kind === 'unknown') return t('progress.legendUnknown');
     return t('progress.legendInProgress');
   };
@@ -521,10 +513,6 @@ export function ProgressView() {
             <span aria-hidden="true">?</span>
             {t('progress.legendUnknown')}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-disabled-bg px-3 py-1 text-disabled-text">
-            <LockIcon size={12} aria-hidden="true" />
-            {t('progress.legendLocked')}
-          </span>
         </div>
 
         {keys.length === 0 ? (
@@ -580,11 +568,9 @@ export function ProgressView() {
                           <span className="text-[10px] leading-none">
                             {visual.kind === 'mastered'
                               ? '✓'
-                              : visual.kind === 'locked'
-                                ? '🔒'
-                                : visual.kind === 'unknown'
-                                  ? '?'
-                                  : '•'}
+                              : visual.kind === 'unknown'
+                                ? '?'
+                                : '•'}
                           </span>
                         </button>
                       );
