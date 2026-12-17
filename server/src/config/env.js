@@ -1,6 +1,5 @@
-import dotenv from 'dotenv';
-import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { loadEnvironmentFiles } from './env-files.js';
 
 function hasProtocol(value, protocols) {
   try {
@@ -11,7 +10,7 @@ function hasProtocol(value, protocols) {
 }
 
 export function loadEnvironment() {
-  dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)), quiet: true });
+  loadEnvironmentFiles();
   return parseEnvironment(process.env);
 }
 

@@ -42,6 +42,8 @@ CLIENT_URL=http://localhost:5173
 
 Use `VITE_API_URL=http://localhost:5000/api/v1` in `client/.env`. Existing environment files may need the values from the [environment example](docs/development.md#environment-variables); the helper never replaces them. JWT_SECRET must be a generated secret of at least 32 characters. Local email uses Mailpit on SMTP port 1025. Never commit actual `.env` files or put server secrets in `VITE_` values.
 
+Local development reads `server/.env` (`NODE_ENV=development`) against Docker PostgreSQL. An optional gitignored `server/.env.<NODE_ENV>` (for example `.env.production`) takes precedence over it, while real shell or Vercel environment variables take precedence over both. Production teammates use the tracked placeholder template `server/.env.production.example`; do not put Neon credentials in `server/.env`.
+
 ### 3. Start PostgreSQL and initialise the database
 
 ```powershell
@@ -109,6 +111,46 @@ Pull the latest changes, run `npm install` if dependency manifests changed, appl
 | `npm run db:stop` | Stop supporting services while keeping stored data |
 
 Before a PR, run lint, relevant tests, `npm run content:validate` when content changes, and build; report failures or missing checks. Create migrations only when intentionally changing the schema: see [database workflow](docs/development.md#database-workflow). Do not delete database volumes as an everyday cleanup step. Current checks cover the migrated backend and existing client, not the pending Figma frontend or all future product features.
+
+## Production: shared Neon and Vercel
+
+Local development stays on Docker PostgreSQL. Production uses a shared Neon project and two Vercel projects (API and client); full variable and project instructions are in [production deployment](docs/development.md#production-deployment-neon--vercel).
+
+### Join the shared environment
+
+Ask a project owner to invite you to the Neon project; never share Neon passwords or connection strings through git, chat, or docs. Copy the tracked placeholder template to your own gitignored file and fill in the shared values locally:
+
+```powershell
+Copy-Item server/.env.production.example server/.env.production
+```
+
+`server/.env.production` uses `NODE_ENV=production`, the Neon **pooled** connection string for `DATABASE_URL` (used by the deployed API), and the Neon **direct** connection string for `DIRECT_DATABASE_URL` (preferred by Prisma migrations and the content seed). Keep `server/.env` local. Generate random values for missing secrets with:
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Vercel projects do not read `.env.production`; configure the same production variables in each Vercel project's settings. For the API project use root directory `server`, include source files outside the root directory so `packages/shared` resolves, and build with `npm run build`. For the client project use root directory `client`, build with `npm run build`, and set `VITE_API_URL=https://<api-domain>/api/v1`; then set the API project's `CLIENT_URL` to the final client origin. Verify `/health/live` and `/health/ready` after deploy.
+
+### Shared database commands
+
+Run production-mode commands only with `NODE_ENV=production` so the gitignored `.env.production` is loaded; remove the shell setting afterwards. Shared Neon accepts `prisma migrate deploy` only — never run `migrate dev`, `migrate reset`, or `db push` against it. Develop and test schema migrations locally, then deploy them:
+
+```powershell
+cd server
+$env:NODE_ENV = 'production'
+npx prisma migrate deploy --config prisma.config.mjs
+Remove-Item Env:NODE_ENV
+
+cd ..
+$env:NODE_ENV = 'production'
+npm run content:seed
+Remove-Item Env:NODE_ENV
+```
+
+`npm run content:seed` validates and idempotently imports starter content and reviewed courses without creating accounts; provision production Admin accounts separately. Do not point `TEST_DATABASE_URL` or integration tests at Neon. Each teammate gets their own copy of `.env.production`; the template is tracked, real env files stay gitignored. Use Neon branches when you need isolated schema or data work.
+
+Vercel Hobby runs the daily `CRON_SECRET`-protected cron job in `server/vercel.json`. Leave `ARTIFACT_DIR` unset on Vercel; local disk artifacts are ephemeral.
 
 ## Where to work
 

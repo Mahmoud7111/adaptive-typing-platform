@@ -214,6 +214,8 @@ PostgreSQL CLI reference: [psql documentation](https://www.postgresql.org/docs/1
 
 Run `npm run setup:env` to create local files from the tracked `server/.env.example` and `client/.env.example` without replacing existing files. It checks for an existing destination before reading its template and generates a random local JWT secret for a newly created server environment. If you have set `TYPEFLOW_DB_PORT` in your shell or ignored root `.env`, newly created server database URLs use that port. Existing server files still require manual updates when changing the Compose port. Restart the affected process after changing its environment.
 
+The server loads optional, gitignored mode files before the base file: real process environment (shell or Vercel) wins, then `server/.env.<NODE_ENV>` (for example `.env.production`), then `server/.env`. Local development (`NODE_ENV=development`) therefore uses the local Docker database from `server/.env`; production on Vercel uses the project's environment variables pointing at Neon. Vite follows the same `.env.development` / `.env.production` convention on the client.
+
 Documented `server/.env` example:
 
 ```dotenv
@@ -223,6 +225,8 @@ CLIENT_URL=http://localhost:5173
 DATABASE_URL=postgresql://typeflow:typeflow_local_only@localhost:5432/typeflow_dev?schema=public
 TEST_DATABASE_URL=postgresql://typeflow:typeflow_local_only@localhost:5432/typeflow_test?schema=public
 JWT_SECRET=replace-with-a-generated-local-secret
+COOKIE_SAME_SITE=lax
+COOKIE_SECURE=auto
 ARTIFACT_DIR=
 CRON_SECRET=
 SMTP_HOST=localhost
@@ -299,7 +303,7 @@ Verified on 22 October 2026 before the seed password change: two `npm run db:see
 
 ## Production deployment (Neon + Vercel)
 
-- **Database:** use Neon's pooled connection string for the API's `DATABASE_URL`. Run migrations with the direct (non-pooled) connection string and Prisma's production-safe deploy command; do not run `migrate dev`, `migrate reset`, or `db push` against Neon.
+- **Database:** use Neon's pooled connection string for the API's `DATABASE_URL`. Run migrations with the direct (non-pooled) connection string and Prisma's production-safe deploy command; do not run `migrate dev`, `migrate reset`, or `db push` against Neon. The Prisma CLI prefers `DIRECT_DATABASE_URL` when set, so a gitignored `server/.env.production` can hold `NODE_ENV=production`, pooled `DATABASE_URL`, and direct `DIRECT_DATABASE_URL` for local production-mode commands. Teammates can start from the tracked `server/.env.production.example` template and copy it to the gitignored `server/.env.production` locally. Without that file, override the shell variable:
 
   ```powershell
   cd server
@@ -308,9 +312,12 @@ Verified on 22 October 2026 before the seed password change: two `npm run db:see
   Remove-Item Env:DATABASE_URL
   ```
 
+  To use the gitignored production env file instead, run commands with `$env:NODE_ENV = 'production'` set (or pass `NODE_ENV=production` in the shell) and remove it afterwards; development commands keep using the local database.
+
 - **API project (`server`):** set the Vercel Root Directory to `server`, enable source files outside the root directory so `packages/shared` resolves, and keep the build command as `npm run build` (runs `prisma generate` because `server/generated/` is gitignored). Set pooled `DATABASE_URL`, `JWT_SECRET`, exact `CLIENT_URL`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=none` when client and API use different `vercel.app` origins, optional `CRON_SECRET` (at least 16 characters), and the SMTP/LLM/Google variables when enabled. Verify `/health/live` and `/health/ready` after deploy.
 - **Client project (`client`):** set the Vercel Root Directory to `client`, build with `npm run build`, and set `VITE_API_URL=https://<api-domain>/api/v1`. Then confirm the API project's `CLIENT_URL` matches the final client origin exactly.
 - **Content seed:** after migrations, run `npm run content:seed` with `DATABASE_URL` overridden to the Neon direct or pooled connection string. It validates the bundle, seeds starter key groups/settings, and idempotently imports reviewed courses. It creates no Admin, Student, or demo accounts; provision production Admin accounts separately.
+- **Team access:** invite teammates to the Neon project instead of sharing credentials through git, chat, or docs. Each teammate copies the tracked `server/.env.production.example` to their gitignored `server/.env.production`, fills the shared pooled/direct strings, and uses `prisma migrate deploy` only against shared Neon. Use Neon branches when someone needs isolated schema or data changes.
 - **Scheduled maintenance:** Vercel Hobby cron runs at most once per day. `server/vercel.json` calls the `CRON_SECRET`-protected `/api/v1/internal/cron` endpoint daily, which runs due `purge-keystroke-logs`, `privacy-artifact-cleanup`, and `pregenerate-texts` jobs through the existing `JobRun` leases and checkpoints.
 - **Serverless limits:** rate limiting remains in-memory per instance (acceptable for a portfolio deployment; use a shared store for stricter enforcement). Local disk artifacts are ephemeral, so leave `ARTIFACT_DIR` unset on Vercel. Long LLM/SMTP work still runs in request/cron paths within function duration limits.
 

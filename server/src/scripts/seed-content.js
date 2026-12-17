@@ -7,29 +7,29 @@
  * published course versions are preserved.
  */
 import dns from 'node:dns';
-import dotenv from 'dotenv';
-import { fileURLToPath } from 'node:url';
+import { loadEnvironmentFiles } from '../config/env-files.js';
 import { createDatabase } from '../db/prisma.js';
 import { seedStarter } from '../modules/settings/starter.js';
 import { getValidatedContent } from '../modules/generation/content.js';
 import { importReviewedCourses } from '../modules/courses/importer.js';
 
-dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)), quiet: true });
+loadEnvironmentFiles();
 
 /**
  * Read and validate the PostgreSQL connection string from the environment.
+ * Prefers `DIRECT_DATABASE_URL` for one-off script connections when provided.
  * @returns {string} Validated PostgreSQL connection URL.
  */
 function readDatabaseUrl() {
-  const value = process.env.DATABASE_URL;
+  const value = process.env.DIRECT_DATABASE_URL || process.env.DATABASE_URL;
   let url;
   try {
     url = new URL(value);
   } catch {
-    throw new Error('DATABASE_URL must be a valid PostgreSQL connection string');
+    throw new Error('DATABASE_URL or DIRECT_DATABASE_URL must be a valid PostgreSQL connection string');
   }
   if (!['postgres:', 'postgresql:'].includes(url.protocol)) {
-    throw new Error('DATABASE_URL must use the postgres: or postgresql: protocol');
+    throw new Error('DATABASE_URL or DIRECT_DATABASE_URL must use the postgres: or postgresql: protocol');
   }
   return value;
 }
