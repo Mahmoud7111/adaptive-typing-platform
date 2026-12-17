@@ -278,18 +278,26 @@ function buildCuratedText(spec, curatedWords, random, { requireFullCoverage = fa
     }
   }
 
-  // 3. Fill remaining length with shuffled curated words so there are plenty
-  // of real words for natural punctuation placement.
+  // 3. Fill remaining length with shuffled curated words, strongly favoring
+  // words that contain the requested letter focus keys so targeted review
+  // passages concentrate practice on the chosen character(s).
+  const letterFocusKeys = (spec.focusKeys ?? []).filter((key) => /^[a-z]$/i.test(key));
+  const focusPool = letterFocusKeys.length > 0
+    ? pool.filter((word) => letterFocusKeys.some((key) => word.includes(key)))
+    : [];
   const fillGoal = Math.min(
     wordBudgetMax,
     Math.max(length.min, length.target - punctuationReserve),
   );
   let cursor = 0;
+  let focusCursor = 0;
   let attempts = 0;
   const attemptLimit = Math.max(pool.length * 4, Math.ceil(length.max / 3) + pool.length);
   while ((textLength < fillGoal || tokens.length < punctuationReserve) && attempts < attemptLimit) {
-    const word = pool[cursor % pool.length];
-    cursor += 1;
+    const useFocusPool = focusPool.length > 0 && attempts % 3 !== 2;
+    const word = useFocusPool
+      ? focusPool[focusCursor++ % focusPool.length]
+      : pool[cursor++ % pool.length];
     attempts += 1;
     if (!canAppend(word)) continue;
     appendToken(word);

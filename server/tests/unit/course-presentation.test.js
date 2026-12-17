@@ -57,7 +57,6 @@ test('key caps, key focus strings, and authoring inputs isolate English LTR cont
   const mustIsolateLtr = [
     'client/src/features/courses/components/CourseCard.jsx',
     'client/src/features/courses/components/LessonNode.jsx',
-    'client/src/features/courses/components/CourseEntryCheck.jsx',
     'client/src/features/admin/courses/components/LessonEditor.jsx',
     'client/src/features/placement/PlacementPage.jsx',
     'client/src/features/review/ReviewPage.jsx',

@@ -363,7 +363,6 @@ function AuthenticatedLayout({
   const isTypingRoute = location.pathname === '/typing';
   const fixtureRoutes = [
     '/placement',
-    '/review',
   ];
   const usesFixtureData = fixtureRoutes.includes(location.pathname);
   const showDeviceGuidance = isTypingRoute && viewportWidth < 1024;
@@ -569,8 +568,18 @@ function AppRoutes() {
       }
       return;
     }
+    if (config?.serverReview) {
+      if (await session.controller.startReview()) {
+        navigate('/typing');
+      }
+      return;
+    }
     if (config?.serverPractice || activeSessionConfig?.source === 'server') {
-      if (await session.controller.startPractice()) {
+      if (
+        await session.controller.startPractice({
+          focusKeys: config?.focusKeys,
+        })
+      ) {
         navigate('/typing');
       }
       return;

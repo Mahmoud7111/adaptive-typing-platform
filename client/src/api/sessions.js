@@ -11,11 +11,28 @@ import { request } from './client.js';
  * @param {string} csrfToken Authenticated write token from the current auth session.
  * @returns {Promise<object>} Validated server assignment, including its exact text.
  */
-export function startPracticeSession(csrfToken) {
+export function startPracticeSession(csrfToken, { focusKeys } = {}) {
+  const body = Array.isArray(focusKeys) && focusKeys.length > 0
+    ? { mode: 'practice', focusKeys }
+    : { mode: 'practice' };
   return request('/sessions', {
     method: 'POST',
     csrfToken,
-    body: { mode: 'practice' },
+    body,
+  });
+}
+
+/**
+ * Request a server-assigned spaced-repetition review session for due mastered keys.
+ *
+ * @param {string} csrfToken Authenticated write token from the current auth session.
+ * @returns {Promise<object>} Validated server assignment for due review keys.
+ */
+export function startReviewSession(csrfToken) {
+  return request('/sessions', {
+    method: 'POST',
+    csrfToken,
+    body: { mode: 'review' },
   });
 }
 

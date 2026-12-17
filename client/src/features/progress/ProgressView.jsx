@@ -10,6 +10,7 @@ import { formatMetricNumber } from '../../lib/formatMetricNumber.js';
 import {
   filterProgressSessions,
   paginateProgressSessions,
+  selectWorstKeys,
   summarizeModeGroup,
   useProgress,
 } from './hooks/useProgress.js';
@@ -120,7 +121,14 @@ function TrendChart({ sessions, field, colorClass, label, unit }) {
 }
 
 /** Resolve non-color and semantic token styling for one keycap in the heat map. */
-function keyVisualState(stat) {
+function keyVisualState(stat, isWeakest = false) {
+  if (isWeakest) {
+    return {
+      kind: 'weak',
+      classes:
+        'border-error-accent bg-error-soft text-error-text',
+    };
+  }
   if (stat?.status === 'mastered') {
     return {
       kind: 'mastered',
@@ -177,6 +185,10 @@ export function ProgressView() {
   const learningSummary = useMemo(
     () => summarizeModeGroup(learningSessions),
     [learningSessions],
+  );
+  const worstKeySet = useMemo(
+    () => new Set(selectWorstKeys(keys, 3).map((item) => item.key)),
+    [keys],
   );
 
   const filteredHistory = useMemo(
@@ -381,7 +393,8 @@ export function ProgressView() {
                   >
                     {row.map((keyChar) => {
                       const stat = keyMap.get(keyChar) ?? null;
-                      const visual = keyVisualState(stat);
+                      const isWeakest = worstKeySet.has(keyChar);
+                      const visual = keyVisualState(stat, isWeakest);
                       const isSelected = activeKeyChar === keyChar;
                       const accuracyText =
                         formatMetric(stat?.accuracy, '%') ??
@@ -414,11 +427,13 @@ export function ProgressView() {
                         >
                           <span>{keyChar.toUpperCase()}</span>
                           <span className="text-[10px] leading-none">
-                            {visual.kind === 'mastered'
-                              ? '✓'
-                              : visual.kind === 'unknown'
-                                ? '?'
-                                : '•'}
+                            {visual.kind === 'weak'
+                              ? '!'
+                              : visual.kind === 'mastered'
+                                ? '✓'
+                                : visual.kind === 'unknown'
+                                  ? '?'
+                                  : '•'}
                           </span>
                         </button>
                       );
@@ -435,7 +450,11 @@ export function ProgressView() {
             >
               <div className="mb-3 flex flex-wrap items-center gap-3">
                 <span
-                  className="inline-flex size-10 items-center justify-center rounded-control border-2 border-learning-accent bg-learning-soft font-mono text-lg font-bold text-learning-strong"
+                  className={`inline-flex size-10 items-center justify-center rounded-control border-2 font-mono text-lg font-bold ${
+                    worstKeySet.has(activeKeyChar)
+                      ? 'border-error-accent bg-error-soft text-error-text'
+                      : 'border-learning-accent bg-learning-soft text-learning-strong'
+                  }`}
                   dir="ltr"
                   lang="en"
                 >

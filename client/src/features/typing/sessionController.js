@@ -261,8 +261,15 @@ export function createSessionController({
       }
     },
     /** Start once per user action. Reuse any current attempt instead of replacing it. */
-    async startPractice() {
-      return startAssignment(() => api.startPracticeSession(csrfToken), null);
+    async startPractice(options = {}) {
+      return startAssignment(
+        () => api.startPracticeSession(csrfToken, options),
+        null,
+      );
+    },
+    /** Start one server-assigned spaced-repetition review session for due mastered keys. */
+    async startReview() {
+      return startAssignment(() => api.startReviewSession(csrfToken), null);
     },
     /** Start one server-assigned course lesson attempt using owned enrollment context. */
     async startCourse({ enrollmentId, lessonId }) {

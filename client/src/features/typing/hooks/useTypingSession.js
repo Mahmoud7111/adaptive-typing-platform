@@ -51,6 +51,7 @@ export function useTypingSession() {
             queryKeys.dashboard,
             queryKeys.path,
             queryKeys.progress,
+            queryKeys.reviews,
             queryKeys.gamification,
             queryKeys.sessions,
             queryKeys.myCourses,
