@@ -1,6 +1,6 @@
 // Existing public screens; authentication modal delegates keyboard and focus behavior to Dialog.
 import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Dialog } from '../../components/ui/Dialog.jsx';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -36,6 +36,7 @@ function authMessageFor(error, t) {
     EMAIL_REGISTERED: 'emailRegistered',
     USERNAME_TAKEN: 'usernameTaken',
     EMAIL_UNVERIFIED_CONFLICT: 'emailUnverifiedConflict',
+    access_denied: 'oauthAccessDenied',
     RATE_LIMITED: 'rateLimited',
     EMAIL_UNAVAILABLE: 'verifyUnavailable',
     ACCOUNT_INACTIVE: 'accountInactive',
@@ -52,6 +53,8 @@ export function AuthModal({
   onForgotPassword,
 }) {
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
+  const oauthError = searchParams.get('oauthError');
   const emailInputRef = useRef(null);
   const isRegister = mode === 'register';
   const [notice, setNotice] = useState('');
@@ -345,8 +348,14 @@ export function AuthModal({
                       max={250}
                       dir="ltr"
                       aria-invalid={Boolean(errors.targetWpm)}
+                      aria-describedby={errors.targetWpm ? 'auth-target-wpm-error' : undefined}
                       {...register('targetWpm', { valueAsNumber: true })}
                     />
+                    {errors.targetWpm && (
+                      <p id="auth-target-wpm-error" className="auth-field-error" role="alert">
+                        {t('auth.invalidTargetWpm')}
+                      </p>
+                    )}
                   </div>
 
                   <div className="auth-field">
@@ -354,12 +363,18 @@ export function AuthModal({
                     <input
                       id="auth-daily-goal"
                       type="number"
-                      min={5}
-                      max={180}
+                      min={1}
+                      max={240}
                       dir="ltr"
                       aria-invalid={Boolean(errors.dailyGoalMinutes)}
+                      aria-describedby={errors.dailyGoalMinutes ? 'auth-daily-goal-error' : undefined}
                       {...register('dailyGoalMinutes', { valueAsNumber: true })}
                     />
+                    {errors.dailyGoalMinutes && (
+                      <p id="auth-daily-goal-error" className="auth-field-error" role="alert">
+                        {t('auth.invalidDailyGoal')}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -370,12 +385,23 @@ export function AuthModal({
                     type="text"
                     dir="ltr"
                     aria-invalid={Boolean(errors.timezone)}
+                    aria-describedby={errors.timezone ? 'auth-timezone-error' : undefined}
                     {...register('timezone')}
                   />
+                  {errors.timezone && (
+                    <p id="auth-timezone-error" className="auth-field-error" role="alert">
+                      {t('auth.invalidTimezone')}
+                    </p>
+                  )}
                 </div>
               </>
             )}
 
+            {!errors.root?.server && oauthError && (
+              <p className="auth-feedback bg-error-soft text-error-text" role="alert">
+                {authMessageFor({ code: oauthError }, t)}
+              </p>
+            )}
             {errors.root?.server && (
               <p className="auth-feedback bg-error-soft text-error-text" role="alert">
                 {errors.root.server.message}
