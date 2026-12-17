@@ -4,6 +4,13 @@
  * These are API shapes, not database models or authentication implementations.
  */
 import { z } from 'zod';
+import { experienceLevelSchema } from './enums.js';
+import {
+  dailyGoalMinutesSchema,
+  targetWpmSchema,
+  timezoneSchema,
+  usernameSchema,
+} from './settings.js';
 export { profileSchema } from './settings.js';
 export {
   publicUserSchema,
@@ -12,6 +19,13 @@ export {
 } from './user.js';
 
 const email = z.string().trim().toLowerCase().max(255).pipe(z.email());
+const fullName = z.string().trim().min(1).max(100);
+// Blank optional form input normalizes to undefined so the database stores null
+// instead of failing the handle pattern when the user leaves username empty.
+const optionalUsername = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  usernameSchema.optional(),
+);
 // bcrypt accepts at most 72 bytes. The byte check also covers multibyte input;
 // a JavaScript string-length limit alone would not enforce that restriction.
 const password = z
@@ -22,15 +36,24 @@ const password = z
   .regex(/[0-9]/)
   .refine((value) => new TextEncoder().encode(value).length <= 72);
 export const passwordSchema = password;
-// Registration/reset confirmations are optional API fields, but must match
-// when supplied. Plain z.object strips unknown fields, including a client role.
+// Local registration requires full name, email, password and confirmation;
+// optional profile fields receive safe defaults per Decision 0014.
+// Plain z.object strips unknown fields, including any client-supplied role.
 export const registerSchema = z
-  .object({ email, password, confirmPassword: z.string().optional() })
-  .refine(
-    (value) =>
-      value.confirmPassword === undefined ||
-      value.password === value.confirmPassword,
-  );
+  .object({
+    name: fullName,
+    email,
+    password,
+    confirmPassword: z.string().min(1),
+    username: optionalUsername,
+    timezone: timezoneSchema.default('UTC'),
+    experienceLevel: experienceLevelSchema.default('beginner'),
+    targetWpm: targetWpmSchema.default(40),
+    dailyGoalMinutes: dailyGoalMinutesSchema.default(10),
+  })
+  .refine((value) => value.password === value.confirmPassword, {
+    path: ['confirmPassword'],
+  });
 // Login must accept existing passwords without reapplying new-password policy.
 export const loginSchema = z.object({
   email,
@@ -63,9 +86,11 @@ export const changePasswordSchema = z
     confirmPassword: z.string(),
   })
   .refine((value) => value.newPassword === value.confirmPassword);
-// Account deletion requires password confirmation, even with an active cookie.
+// Local accounts confirm deletion with their password; passwordless OAuth-only
+// accounts may omit password or supply confirmEmail (still gated by session + CSRF).
 export const deleteAccountSchema = z.object({
-  password: z.string().min(1).max(256),
+  password: z.string().min(1).max(256).optional(),
+  confirmEmail: email.optional(),
 });
 export const emailChangeSchema = z.object({
   currentPassword: z.string().min(1),

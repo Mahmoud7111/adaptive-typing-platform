@@ -6,7 +6,7 @@ import { createRoutes } from './routes.js';
 import { createMailer } from './integrations/mailer/index.js';
 import { HttpError } from './middleware/validate.js';
 
-export function createApp({ database, clientUrl, config = {}, sendMail, now, random }) {
+export function createApp({ database, clientUrl, config = {}, sendMail, googleOAuth, now, random }) {
   const app = express();
   const allowedOrigins = new Set([clientUrl]);
   if (config.NODE_ENV === 'development') {
@@ -38,7 +38,7 @@ export function createApp({ database, clientUrl, config = {}, sendMail, now, ran
     }
   });
   app.use('/api/v1', (_request, response, next) => { response.set('Cache-Control', 'no-store'); next(); }, createRoutes({ database, config: { ...config, CLIENT_URL: clientUrl },
-    sendMail: sendMail ?? createMailer(config), now, random }));
+    sendMail: sendMail ?? createMailer(config), googleOAuth, now, random }));
   app.use((_request, response) => response.status(404).json({ error: { code: 'NOT_FOUND' } }));
   app.use((error, _request, response, _next) => {
     if (error instanceof HttpError) return response.status(error.status).json({ error: { code: error.code, message: error.message } });
