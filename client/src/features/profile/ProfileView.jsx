@@ -43,8 +43,11 @@ export function ProfileView({ user, onAccountDeleted, onPasswordChanged }) {
   const [passwordError, setPasswordError] = useState('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmEmail, setDeleteConfirmEmail] = useState('');
   const [deleteStatus, setDeleteStatus] = useState('idle');
   const [deleteError, setDeleteError] = useState('');
+  // Default to true when legacy fixtures omit hasPassword.
+  const hasPassword = user?.hasPassword !== false;
 
   const saveProfile = async () => {
     setProfileStatus('saving');
@@ -121,7 +124,10 @@ export function ProfileView({ user, onAccountDeleted, onPasswordChanged }) {
     setDeleteStatus('deleting');
     setDeleteError('');
     try {
-      await deleteMyAccount(deletePassword, csrfToken);
+      const confirmation = hasPassword
+        ? { password: deletePassword }
+        : { confirmEmail: deleteConfirmEmail.trim().toLowerCase() };
+      await deleteMyAccount(confirmation, csrfToken);
       onAccountDeleted?.();
       await clearSession();
     } catch (error) {
@@ -130,7 +136,9 @@ export function ProfileView({ user, onAccountDeleted, onPasswordChanged }) {
         ? t('profile.lastAdmin')
         : error?.code === 'INVALID_PASSWORD'
           ? t('profile.invalidCurrentPassword')
-          : t('profile.deleteFailed'));
+          : error?.code === 'INVALID_CONFIRMATION'
+            ? t('profile.invalidDeleteConfirmation')
+            : t('profile.deleteFailed'));
     }
   };
 
@@ -165,19 +173,21 @@ export function ProfileView({ user, onAccountDeleted, onPasswordChanged }) {
             <label className="block text-[13px] font-bold mb-1.5" htmlFor="profile-timezone">{t('profile.timezone')}</label>
             <input id="profile-timezone" type="text" required value={timezone} onChange={(event) => setTimezone(event.target.value)} placeholder="Africa/Cairo" className="w-full h-12 py-0 px-4 font-body rtl:font-arabic text-[16px] text-ink bg-surface border-2 border-border-control rounded-control focus:border-focus-ring" />
           </div>
-          <form onSubmit={saveEmail} className="mt-4 flex flex-wrap items-end gap-3" noValidate>
-            <div className="min-w-0 basis-full flex-1 sm:basis-0">
-              <label className="mb-1.5 block text-[13px] font-bold" htmlFor="email-change-password">{t('profile.currentPassword')}</label>
-              <input id="email-change-password" type="password" required autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} className="h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring" />
-            </div>
-            <div className="min-w-0 basis-full flex-1 sm:basis-0">
-              <label className="mb-1.5 block text-[13px] font-bold" htmlFor="new-email">{t('profile.newEmail')}</label>
-              <input id="new-email" type="email" required value={newEmail} onChange={event => setNewEmail(event.target.value)} className="h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring" />
-            </div>
-            <button type="submit" disabled={emailStatus === 'saving'} className="rounded-full bg-action-primary px-5 py-3 font-bold text-action-foreground disabled:opacity-60">{emailStatus === 'saving' ? t('profile.sendingEmail') : t('profile.changeEmail')}</button>
-            {emailStatus === 'saved' && <span role="status" className="text-success-text">{t('profile.emailChangeSent')}</span>}
-            {emailError && <span role="alert" className="text-error-text">{emailError}</span>}
-          </form>
+          {hasPassword && (
+            <form onSubmit={saveEmail} className="mt-4 flex flex-wrap items-end gap-3" noValidate>
+              <div className="min-w-0 basis-full flex-1 sm:basis-0">
+                <label className="mb-1.5 block text-[13px] font-bold" htmlFor="email-change-password">{t('profile.currentPassword')}</label>
+                <input id="email-change-password" type="password" required autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} className="h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring" />
+              </div>
+              <div className="min-w-0 basis-full flex-1 sm:basis-0">
+                <label className="mb-1.5 block text-[13px] font-bold" htmlFor="new-email">{t('profile.newEmail')}</label>
+                <input id="new-email" type="email" required value={newEmail} onChange={event => setNewEmail(event.target.value)} className="h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring" />
+              </div>
+              <button type="submit" disabled={emailStatus === 'saving'} className="rounded-full bg-action-primary px-5 py-3 font-bold text-action-foreground disabled:opacity-60">{emailStatus === 'saving' ? t('profile.sendingEmail') : t('profile.changeEmail')}</button>
+              {emailStatus === 'saved' && <span role="status" className="text-success-text">{t('profile.emailChangeSent')}</span>}
+              {emailError && <span role="alert" className="text-error-text">{emailError}</span>}
+            </form>
+          )}
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -189,28 +199,35 @@ export function ProfileView({ user, onAccountDeleted, onPasswordChanged }) {
         </div>
       </div>
 
-      <form onSubmit={savePassword} className="mb-6 rounded-card border border-border-subtle bg-surface p-4 shadow-card sm:p-6">
-        <h2 className="mb-4 font-display text-xl font-bold">{t('profile.changePassword')}</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div>
-            <label className="mb-1.5 block text-sm font-bold" htmlFor="current-password">{t('profile.currentPassword')}</label>
-            <input id="current-password" type="password" autoComplete="current-password" required value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} className="h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring" />
+      {hasPassword ? (
+        <form onSubmit={savePassword} className="mb-6 rounded-card border border-border-subtle bg-surface p-4 shadow-card sm:p-6">
+          <h2 className="mb-4 font-display text-xl font-bold">{t('profile.changePassword')}</h2>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-sm font-bold" htmlFor="current-password">{t('profile.currentPassword')}</label>
+              <input id="current-password" type="password" autoComplete="current-password" required value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} className="h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring" />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-bold" htmlFor="new-password">{t('profile.newPassword')}</label>
+              <input id="new-password" type="password" autoComplete="new-password" required value={newPassword} onChange={event => setNewPassword(event.target.value)} className="h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring" />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-bold" htmlFor="confirm-new-password">{t('profile.confirmPassword')}</label>
+              <input id="confirm-new-password" type="password" autoComplete="new-password" required value={confirmNewPassword} onChange={event => setConfirmNewPassword(event.target.value)} className="h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring" />
+            </div>
           </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-bold" htmlFor="new-password">{t('profile.newPassword')}</label>
-            <input id="new-password" type="password" autoComplete="new-password" required value={newPassword} onChange={event => setNewPassword(event.target.value)} className="h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring" />
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button type="submit" disabled={passwordStatus === 'saving'} className="rounded-full bg-action-primary px-5 py-3 font-bold text-action-foreground disabled:opacity-60">{passwordStatus === 'saving' ? t('profile.updatingPassword') : t('profile.changePassword')}</button>
+            {passwordStatus === 'saved' && <span role="status" className="text-success-text">{t('profile.passwordChanged')}</span>}
+            {passwordError && <span role="alert" className="text-error-text">{passwordError}</span>}
           </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-bold" htmlFor="confirm-new-password">{t('profile.confirmPassword')}</label>
-            <input id="confirm-new-password" type="password" autoComplete="new-password" required value={confirmNewPassword} onChange={event => setConfirmNewPassword(event.target.value)} className="h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring" />
-          </div>
+        </form>
+      ) : (
+        <div className="mb-6 rounded-card border border-border-subtle bg-surface p-4 shadow-card sm:p-6">
+          <h2 className="mb-2 font-display text-xl font-bold">{t('profile.changePassword')}</h2>
+          <p className="text-sm text-muted">{t('profile.googlePasswordlessNote')}</p>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={passwordStatus === 'saving'} className="rounded-full bg-action-primary px-5 py-3 font-bold text-action-foreground disabled:opacity-60">{passwordStatus === 'saving' ? t('profile.updatingPassword') : t('profile.changePassword')}</button>
-          {passwordStatus === 'saved' && <span role="status" className="text-success-text">{t('profile.passwordChanged')}</span>}
-          {passwordError && <span role="alert" className="text-error-text">{passwordError}</span>}
-        </div>
-      </form>
+      )}
 
       {/* Appearance & Language Card */}
       <div className="bg-surface border border-border-subtle rounded-card p-4 shadow-card [transition:translate_var(--motion-fast),_box-shadow_var(--motion-fast),_border-color_var(--motion-fast)] mb-6 sm:p-6">
@@ -364,10 +381,19 @@ export function ProfileView({ user, onAccountDeleted, onPasswordChanged }) {
               {t('profile.confirmDelete')}
             </h3>
             <p className="text-[14px] text-muted mb-6">
-              {t('profile.deletePrompt')}
+              {hasPassword ? t('profile.deletePrompt') : t('profile.deletePromptOAuth')}
             </p>
-            <label className="mb-4 block text-start text-sm font-bold" htmlFor="delete-account-password">{t('profile.password')}</label>
-            <input id="delete-account-password" type="password" autoComplete="current-password" value={deletePassword} onChange={event => setDeletePassword(event.target.value)} className="mb-4 h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring" />
+            {hasPassword ? (
+              <>
+                <label className="mb-4 block text-start text-sm font-bold" htmlFor="delete-account-password">{t('profile.password')}</label>
+                <input id="delete-account-password" type="password" autoComplete="current-password" value={deletePassword} onChange={event => setDeletePassword(event.target.value)} className="mb-4 h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring" />
+              </>
+            ) : (
+              <>
+                <label className="mb-4 block text-start text-sm font-bold" htmlFor="delete-account-email">{t('profile.deleteConfirmEmail')}</label>
+                <input id="delete-account-email" type="email" dir="ltr" placeholder={user?.email ?? ''} value={deleteConfirmEmail} onChange={event => setDeleteConfirmEmail(event.target.value)} className="mb-4 h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring" />
+              </>
+            )}
             {deleteError && <p className="mb-4 text-start text-sm text-error-text" role="alert">{deleteError}</p>}
             <div className="flex flex-wrap justify-center gap-3">
               <button ref={deleteCancelRef} type="button" disabled={deleteStatus === 'deleting'} onClick={() => setShowDeleteModal(false)} className="inline-flex items-center justify-center gap-2 h-12 py-0 px-6 font-body rtl:font-arabic text-[16px] font-bold text-ink bg-surface border-2 border-border-control rounded-full cursor-pointer no-underline [transition:background-color_var(--motion-fast),_border-color_var(--motion-fast)] enabled:hover:bg-subtle enabled:hover:border-ink disabled:border-border-subtle disabled:text-disabled-text disabled:cursor-not-allowed">
@@ -375,8 +401,13 @@ export function ProfileView({ user, onAccountDeleted, onPasswordChanged }) {
               </button>
               <button
                 type="button"
-                  onClick={removeAccount}
-                  disabled={!deletePassword || deleteStatus === 'deleting'}
+                onClick={removeAccount}
+                disabled={
+                  deleteStatus === 'deleting'
+                  || (hasPassword
+                    ? !deletePassword
+                    : deleteConfirmEmail.trim().toLowerCase() !== (user?.email ?? '').toLowerCase())
+                }
                 className="inline-flex items-center justify-center gap-2 h-12 py-0 px-6 font-body rtl:font-arabic text-[16px] font-bold bg-error-soft text-error-text border border-error-text rounded-full cursor-pointer no-underline shadow-primary [transition:background-color_var(--motion-fast),_box-shadow_var(--motion-fast)] enabled:hover:opacity-90 enabled:active:shadow-none disabled:bg-disabled-bg disabled:text-disabled-text disabled:border-transparent disabled:cursor-not-allowed disabled:shadow-none"
               >
                 {deleteStatus === 'deleting' ? t('profile.deleting') : t('profile.deleteAction')}

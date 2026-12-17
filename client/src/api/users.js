@@ -19,8 +19,17 @@ export const requestEmailChange = (values, csrfToken) => request('/users/me/emai
   body: JSON.stringify(values),
 });
 
-export const deleteMyAccount = (password, csrfToken) => request('/users/me', {
-  method: 'DELETE',
-  csrfToken,
-  body: JSON.stringify({ password }),
-});
+/**
+ * Deletes the authenticated user's account. Accepts a password string for local
+ * accounts or an object `{ confirmEmail }` / `{ password }` for OAuth-only users.
+ */
+export const deleteMyAccount = (confirmation, csrfToken) => {
+  const payload = typeof confirmation === 'string'
+    ? { password: confirmation }
+    : (confirmation ?? {});
+  return request('/users/me', {
+    method: 'DELETE',
+    csrfToken,
+    body: JSON.stringify(payload),
+  });
+};
