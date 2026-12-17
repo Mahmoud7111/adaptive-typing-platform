@@ -552,6 +552,7 @@ for (const locale of ['en', 'ar']) {
       await dialog.locator('.auth-switch button').click();
       await expect(page).toHaveURL(/\/register$/);
       await expect(password).toHaveValue('');
+      await page.locator('#auth-name').fill('Design Learner');
       await email.fill('design@example.test');
       await password.fill('Example123');
       const confirmation = page.locator('#auth-confirm-password');

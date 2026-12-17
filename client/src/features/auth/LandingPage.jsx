@@ -534,6 +534,8 @@ export function LandingPage({ onStartLearning, onLogin }) {
             <nav aria-label={t('landing.exploreTitle')}>
               <h2>{t('landing.exploreTitle')}</h2>
               <Link to="/practice">{t('guest.tryAsGuest')}</Link>
+              <Link to="/about">{t('nav.about')}</Link>
+              <Link to="/privacy">{t('nav.privacy')}</Link>
               <a href="#how-it-works" onClick={focusExplanation}>{t('landing.howLink')}</a>
               <a href="#questions">{t('landing.questionsTitle')}</a>
             </nav>

@@ -148,6 +148,8 @@
     "openMenu": "Open navigation menu",
     "home": "Home",
     "guestPractice": "Try Practice",
+    "about": "About",
+    "privacy": "Privacy & How It Works",
     "dashboard": "Dashboard",
     "learningPath": "Learning Path",
     "practice": "Practice",
@@ -1133,5 +1135,44 @@
     "tryAnotherPassage": "Try another passage",
     "createAccountToSave": "Create account to save progress",
     "backToGuestPractice": "Back to guest practice"
+  },
+  "publicPages": {
+    "about": {
+      "eyebrow": "About TypeFlow",
+      "title": "Thoughtful English touch-typing practice, built around real key evidence.",
+      "lead": "TypeFlow focuses on steady accuracy first, then speed. Every completed practice session and structured course lesson feeds a single per-key skill profile so you always know which keys deserve attention next.",
+      "pillarAdaptiveTitle": "Adaptive per-key mastery",
+      "pillarAdaptiveBody": "Instead of repeating generic paragraphs, TypeFlow tracks accuracy and hesitation per English QWERTY key so practice and spaced review target the exact keys slowing you down.",
+      "pillarCoursesTitle": "Deterministic courses, adaptive practice",
+      "pillarCoursesBody": "Structured courses deliver authored, repeatable lessons for every unit, while standalone Practice and Review adapt dynamically to your saved key mastery.",
+      "pillarKeyboardTitle": "English QWERTY with bilingual UI",
+      "pillarKeyboardBody": "Exercises teach physical desktop English QWERTY touch typing left-to-right, while the surrounding interface supports both English and Arabic (RTL) in Light and Dark themes.",
+      "pillarPrivacyTitle": "Try first, sign up when ready",
+      "pillarPrivacyBody": "Guests can launch a curated desktop practice attempt immediately with local browser scoring and zero account writes, or create a free account to save progress and unlock courses.",
+      "storyTitle": "Designed for calm, measurable progress",
+      "storyBody": "Whether you are learning the home row for the first time or cleaning up recurring finger-swap mistakes at higher speeds, TypeFlow keeps metrics honest: corrections never erase original errors from your raw accuracy, and every recommendation explains why it was chosen.",
+      "readHowItWorks": "Read how TypeFlow works & privacy"
+    },
+    "privacy": {
+      "eyebrow": "Transparency & Privacy",
+      "title": "How TypeFlow works and how your data is handled.",
+      "lead": "Clear rules for official scoring, adaptive practice, Guest Mode boundaries, and your account data.",
+      "howHeading": "How TypeFlow works",
+      "howScoringTitle": "Server-replayed official metrics",
+      "howScoringBody": "Signed-in sessions are scored on the server from your submitted keystroke log. Raw accuracy counts every attempt including corrected mistakes and gates progression before speed.",
+      "howAdaptationTitle": "Shared key profile across modes",
+      "howAdaptationBody": "A single QWERTY key mastery profile connects standalone Practice, Spaced Review, and Courses. AI text generation is restricted strictly to standalone Practice and Review; Courses serve deterministic authored lessons only.",
+      "howGuestTitle": "Guest Mode stays local",
+      "howGuestBody": "Unauthenticated guest practice runs entirely in your browser on curated passages. It displays instant local WPM and accuracy without sending session data or modifying any account.",
+      "privacyHeading": "Privacy & data handling",
+      "dataStoredTitle": "What signed-in accounts store",
+      "dataStoredBody": "We store your profile details (name, email, optional username, timezone, learning preferences), completed session summaries, per-key mastery statistics, course enrollments, and official rewards.",
+      "keystrokeRetentionTitle": "Private keystroke logs",
+      "keystrokeRetentionBody": "Keystroke logs are used solely to verify session metrics and update your per-key skill profile. They are private to your account, never exposed publicly, and expire on a bounded retention schedule.",
+      "authSecurityTitle": "Secure sessions & Google OAuth",
+      "authSecurityBody": "Authentication uses httpOnly session cookies, CSRF protection, and revocable server sessions. You can sign in with email and password or verified Google OAuth.",
+      "accountControlTitle": "Full account control",
+      "accountControlBody": "You can update your profile, change your password, or permanently delete your account and associated learning records at any time from Profile & Settings."
+    }
   }
 }
