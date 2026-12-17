@@ -147,7 +147,6 @@ export function ProgressView() {
   const { isRTL, locale, t } = useTranslation();
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [selectedKey, setSelectedKey] = useState(null);
-  const [showTrendTable, setShowTrendTable] = useState(false);
   const [showKeyTable, setShowKeyTable] = useState(false);
 
   const { data, isPending, isError, error, isFetching, refetch } =
@@ -170,23 +169,15 @@ export function ProgressView() {
       : (keys[0]?.key ?? 'f');
   const activeKeyStat = keyMap.get(activeKeyChar) ?? null;
 
-  // Separate learning vs. assessment sessions so trends never mix incompatible modes.
+  // Learning session trends (practice, lesson, and review).
   const learningSessions = useMemo(
     () => sessions.filter((session) => isLearningMode(session.mode)),
-    [sessions],
-  );
-  const assessmentSessions = useMemo(
-    () => sessions.filter((session) => isAssessmentMode(session.mode)),
     [sessions],
   );
 
   const learningSummary = useMemo(
     () => summarizeModeGroup(learningSessions),
     [learningSessions],
-  );
-  const assessmentSummary = useMemo(
-    () => summarizeModeGroup(assessmentSessions),
-    [assessmentSessions],
   );
 
   const filteredHistory = useMemo(
@@ -278,69 +269,55 @@ export function ProgressView() {
         <p className="text-muted">{t('progress.description')}</p>
       </header>
 
-      {/* Separated Learning vs. Assessment Trends */}
+      {/* Learning Trends */}
       <section aria-labelledby="trends-heading" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 id="trends-heading" className="font-display text-xl font-bold">
-              {t('progress.trendsTitle')}
-            </h2>
-            <p className="text-sm text-muted">
-              {t('progress.trendSeparationNote')}
-            </p>
-          </div>
-          {sessions.length > 0 && (
-            <button
-              type="button"
-              aria-expanded={showTrendTable}
-              onClick={() => setShowTrendTable((prev) => !prev)}
-              className="min-h-11 rounded-control border border-border-control bg-surface px-4 py-2 text-sm font-bold text-ink hover:bg-subtle"
-            >
-              {showTrendTable
-                ? t('progress.hideTrendTable')
-                : t('progress.showTrendTable')}
-            </button>
-          )}
+        <div>
+          <h2 id="trends-heading" className="font-display text-xl font-bold">
+            {t('progress.trendsTitle')}
+          </h2>
+          <p className="text-sm text-muted">
+            {t('progress.trendSeparationNote')}
+          </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
-          {/* Learning group card */}
-          <article className="tf-panel relative overflow-hidden rounded-card border border-border-subtle bg-surface p-6 shadow-card">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-learning-accent via-learning-accent/50 to-transparent"
-            />
-            <h3 className="font-display text-lg font-bold text-learning-strong">
-              {t('progress.learningTrendTitle')}
-            </h3>
-            <p className="mt-1 text-xs text-muted">
-              {t('progress.sessionsCount', { count: learningSummary.count })}
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-              <div>
-                <p className="text-xs font-semibold text-muted">
-                  {t('progress.averageSpeed')}
-                </p>
-                <p
-                  className="mt-1 font-mono text-3xl font-extrabold text-learning-strong"
-                  dir="ltr"
-                >
-                  {formatMetric(learningSummary.averageNetWpm) ?? '—'}{' '}
-                  <span className="text-sm text-muted">WPM</span>
-                </p>
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-muted">
-                  {t('progress.averageAccuracy')}
-                </p>
-                <p
-                  className="mt-1 font-mono text-3xl font-extrabold text-success-text"
-                  dir="ltr"
-                >
-                  {formatMetric(learningSummary.averageRawAccuracy, '%') ?? '—'}
-                </p>
-              </div>
+        {/* Learning group card */}
+        <article className="tf-panel relative overflow-hidden rounded-card border border-border-subtle bg-surface p-6 shadow-card">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-learning-accent via-learning-accent/50 to-transparent"
+          />
+          <h3 className="font-display text-lg font-bold text-learning-strong">
+            {t('progress.learningTrendTitle')}
+          </h3>
+          <p className="mt-1 text-xs text-muted">
+            {t('progress.sessionsCount', { count: learningSummary.count })}
+          </p>
+          <div className="mt-4 grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+            <div>
+              <p className="text-xs font-semibold text-muted">
+                {t('progress.averageSpeed')}
+              </p>
+              <p
+                className="mt-1 font-mono text-3xl font-extrabold text-learning-strong"
+                dir="ltr"
+              >
+                {formatMetric(learningSummary.averageNetWpm) ?? '—'}{' '}
+                <span className="text-sm text-muted">WPM</span>
+              </p>
             </div>
+            <div>
+              <p className="text-xs font-semibold text-muted">
+                {t('progress.averageAccuracy')}
+              </p>
+              <p
+                className="mt-1 font-mono text-3xl font-extrabold text-success-text"
+                dir="ltr"
+              >
+                {formatMetric(learningSummary.averageRawAccuracy, '%') ?? '—'}
+              </p>
+            </div>
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-4 max-md:grid-cols-1">
             <TrendChart
               sessions={learningSessions}
               field="netWpm"
@@ -355,120 +332,8 @@ export function ProgressView() {
               label={t('progress.rawAccuracy')}
               unit="%"
             />
-          </article>
-
-          {/* Assessment group card */}
-          <article className="rounded-card border border-border-subtle bg-surface p-6 shadow-card">
-            <h3 className="font-display text-lg font-bold text-ink">
-              {t('progress.assessmentTrendTitle')}
-            </h3>
-            <p className="mt-1 text-xs text-muted">
-              {t('progress.sessionsCount', { count: assessmentSummary.count })}
-            </p>
-            {assessmentSummary.count === 0 ? (
-              <p className="mt-4 text-sm text-muted">
-                {t('progress.noAssessmentSessions')}
-              </p>
-            ) : (
-              <>
-                <div className="mt-4 grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-                  <div>
-                    <p className="text-xs font-semibold text-muted">
-                      {t('progress.averageSpeed')}
-                    </p>
-                    <p
-                      className="mt-1 font-mono text-3xl font-extrabold text-learning-strong"
-                      dir="ltr"
-                    >
-                      {formatMetric(assessmentSummary.averageNetWpm) ?? '—'}{' '}
-                      <span className="text-sm text-muted">WPM</span>
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-muted">
-                      {t('progress.averageAccuracy')}
-                    </p>
-                    <p
-                      className="mt-1 font-mono text-3xl font-extrabold text-success-text"
-                      dir="ltr"
-                    >
-                      {formatMetric(assessmentSummary.averageRawAccuracy, '%') ??
-                        '—'}
-                    </p>
-                  </div>
-                </div>
-                <TrendChart
-                  sessions={assessmentSessions}
-                  field="netWpm"
-                  colorClass="text-chart-speed"
-                  label={t('progress.netWpm')}
-                  unit=" WPM"
-                />
-                <TrendChart
-                  sessions={assessmentSessions}
-                  field="rawAccuracy"
-                  colorClass="text-chart-accuracy"
-                  label={t('progress.rawAccuracy')}
-                  unit="%"
-                />
-              </>
-            )}
-          </article>
-        </div>
-
-        {showTrendTable && sessions.length > 0 && (
-          <div
-            role="region"
-            aria-label={t('progress.trendsTitle')}
-            tabIndex={0}
-            className="overflow-x-auto rounded-card border border-border-subtle bg-surface shadow-card"
-          >
-            <table
-              className={`w-full min-w-[540px] border-collapse ${
-                isRTL ? 'text-right' : 'text-left'
-              }`}
-            >
-              <caption className="sr-only">
-                {t('progress.trendsTitle')}
-              </caption>
-              <thead>
-                <tr className="border-b border-border-subtle bg-subtle/50 text-xs text-muted">
-                  <th className="px-4 py-3">{t('progress.completed')}</th>
-                  <th className="px-4 py-3">{t('progress.modeCategory')}</th>
-                  <th className="px-4 py-3">{t('progress.mode')}</th>
-                  <th className="px-4 py-3">{t('progress.netWpm')}</th>
-                  <th className="px-4 py-3">{t('progress.rawAccuracy')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sessions.map((session) => (
-                  <tr
-                    key={session.id}
-                    className="border-b border-border-subtle text-sm last:border-0"
-                  >
-                    <td className="px-4 py-2.5">
-                      {dateLabel(session.completedAt, locale)}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {isAssessmentMode(session.mode)
-                        ? t('progress.categoryAssessment')
-                        : t('progress.categoryLearning')}
-                    </td>
-                    <td className="px-4 py-2.5 font-semibold">
-                      {modeLabel(session.mode)}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono" dir="ltr">
-                      {formatMetric(session.netWpm) ?? '—'}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono" dir="ltr">
-                      {formatMetric(session.rawAccuracy, '%') ?? '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
-        )}
+        </article>
       </section>
 
       {/* QWERTY Key Evidence Heat Map + Accessible Table Alternative */}
