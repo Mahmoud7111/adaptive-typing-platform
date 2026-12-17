@@ -6,6 +6,9 @@
 import { rewardNotificationEventSchema } from '@typeflow/shared';
 
 const HOME_ROW_KEYS = ['a', 's', 'd', 'f', 'j', 'k', 'l', ';'];
+const TOP_ROW_KEYS = ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'];
+const BOTTOM_ROW_KEYS = ['z', 'x', 'c', 'v', 'b', 'n', 'm'];
+const FULL_ALPHABET_KEYS = [...'abcdefghijklmnopqrstuvwxyz'];
 
 export const STARTER_BADGE_DEFINITIONS = Object.freeze([
   {
@@ -15,10 +18,40 @@ export const STARTER_BADGE_DEFINITIONS = Object.freeze([
     criteria: 'Complete a qualifying non-placement session.',
   },
   {
+    code: 'sessions_5',
+    title: 'Warming Up',
+    description: 'Completed 5 qualifying typing sessions.',
+    criteria: 'Complete 5 qualifying sessions.',
+  },
+  {
+    code: 'sessions_15',
+    title: 'Dedicated Learner',
+    description: 'Completed 15 qualifying typing sessions.',
+    criteria: 'Complete 15 qualifying sessions.',
+  },
+  {
+    code: 'sessions_50',
+    title: 'Typing Veteran',
+    description: 'Completed 50 qualifying typing sessions.',
+    criteria: 'Complete 50 qualifying sessions.',
+  },
+  {
     code: 'accuracy_95',
     title: 'Precision Typist',
     description: 'Reached 95% or higher raw accuracy.',
     criteria: 'Achieve >= 95% raw accuracy in a qualifying session.',
+  },
+  {
+    code: 'accuracy_98',
+    title: 'Razor Sharp',
+    description: 'Reached 98% or higher raw accuracy.',
+    criteria: 'Achieve >= 98% raw accuracy in a qualifying session.',
+  },
+  {
+    code: 'accuracy_100',
+    title: 'Flawless Run',
+    description: 'Finished a qualifying session with 100% raw accuracy.',
+    criteria: 'Achieve 100% raw accuracy with zero mistakes.',
   },
   {
     code: 'speed_40_wpm',
@@ -27,16 +60,76 @@ export const STARTER_BADGE_DEFINITIONS = Object.freeze([
     criteria: 'Achieve >= 40 net WPM in a qualifying session.',
   },
   {
+    code: 'speed_60_wpm',
+    title: 'Flow State',
+    description: 'Reached 60+ net WPM.',
+    criteria: 'Achieve >= 60 net WPM in a qualifying session.',
+  },
+  {
+    code: 'speed_80_wpm',
+    title: 'Speed Demon',
+    description: 'Reached 80+ net WPM.',
+    criteria: 'Achieve >= 80 net WPM in a qualifying session.',
+  },
+  {
+    code: 'speed_100_wpm',
+    title: 'Century Club',
+    description: 'Reached 100+ net WPM.',
+    criteria: 'Achieve >= 100 net WPM in a qualifying session.',
+  },
+  {
     code: 'streak_3_days',
     title: 'Consistent Habit',
     description: 'Practiced for 3 consecutive days.',
     criteria: 'Maintain a 3-day practice streak.',
   },
   {
+    code: 'streak_7_days',
+    title: 'Weekly Warrior',
+    description: 'Practiced for 7 consecutive days.',
+    criteria: 'Maintain a 7-day practice streak.',
+  },
+  {
+    code: 'streak_30_days',
+    title: 'Unstoppable',
+    description: 'Practiced for 30 consecutive days.',
+    criteria: 'Maintain a 30-day practice streak.',
+  },
+  {
+    code: 'daily_goal_done',
+    title: 'Goal Getter',
+    description: 'Reached your daily practice minute goal.',
+    criteria: 'Complete your daily practice goal in a single day.',
+  },
+  {
     code: 'home_row_master',
     title: 'Home Row Master',
     description: 'Mastered all home-row keys.',
     criteria: 'Master all home-row keys (a, s, d, f, j, k, l, ;).',
+  },
+  {
+    code: 'top_row_master',
+    title: 'Top Row Master',
+    description: 'Mastered all top-row letter keys.',
+    criteria: 'Master all top-row keys (q, w, e, r, t, y, u, i, o, p).',
+  },
+  {
+    code: 'bottom_row_master',
+    title: 'Bottom Row Master',
+    description: 'Mastered all bottom-row letter keys.',
+    criteria: 'Master all bottom-row keys (z, x, c, v, b, n, m).',
+  },
+  {
+    code: 'full_alphabet_master',
+    title: 'Full Alphabet Master',
+    description: 'Mastered every English letter from A to Z.',
+    criteria: 'Master all 26 English alphabet keys (a–z).',
+  },
+  {
+    code: 'level_5',
+    title: 'Rising Star',
+    description: 'Reached Level 5 through official practice.',
+    criteria: 'Reach Level 5.',
   },
 ]);
 
@@ -140,6 +233,9 @@ export function evaluateNewBadges({
   streak,
   masteredKeys = [],
   existingBadgeCodes = [],
+  completedSessionsCount = 0,
+  level = 1,
+  dailyGoalCompleted = false,
 }) {
   if (mode === 'placement' || xpEarned <= 0) return [];
 
@@ -151,16 +247,69 @@ export function evaluateNewBadges({
     if (owned.has(badge.code)) continue;
 
     let qualifies = false;
-    if (badge.code === 'first_session') {
-      qualifies = xpEarned > 0;
-    } else if (badge.code === 'accuracy_95') {
-      qualifies = (metrics?.rawAccuracy ?? 0) >= 95;
-    } else if (badge.code === 'speed_40_wpm') {
-      qualifies = (metrics?.netWpm ?? 0) >= 40;
-    } else if (badge.code === 'streak_3_days') {
-      qualifies = streak >= 3;
-    } else if (badge.code === 'home_row_master') {
-      qualifies = HOME_ROW_KEYS.every((key) => mastered.has(key));
+    switch (badge.code) {
+      case 'first_session':
+        qualifies = xpEarned > 0;
+        break;
+      case 'sessions_5':
+        qualifies = completedSessionsCount >= 5;
+        break;
+      case 'sessions_15':
+        qualifies = completedSessionsCount >= 15;
+        break;
+      case 'sessions_50':
+        qualifies = completedSessionsCount >= 50;
+        break;
+      case 'accuracy_95':
+        qualifies = (metrics?.rawAccuracy ?? 0) >= 95;
+        break;
+      case 'accuracy_98':
+        qualifies = (metrics?.rawAccuracy ?? 0) >= 98;
+        break;
+      case 'accuracy_100':
+        qualifies = (metrics?.rawAccuracy ?? 0) >= 100;
+        break;
+      case 'speed_40_wpm':
+        qualifies = (metrics?.netWpm ?? 0) >= 40;
+        break;
+      case 'speed_60_wpm':
+        qualifies = (metrics?.netWpm ?? 0) >= 60;
+        break;
+      case 'speed_80_wpm':
+        qualifies = (metrics?.netWpm ?? 0) >= 80;
+        break;
+      case 'speed_100_wpm':
+        qualifies = (metrics?.netWpm ?? 0) >= 100;
+        break;
+      case 'streak_3_days':
+        qualifies = streak >= 3;
+        break;
+      case 'streak_7_days':
+        qualifies = streak >= 7;
+        break;
+      case 'streak_30_days':
+        qualifies = streak >= 30;
+        break;
+      case 'daily_goal_done':
+        qualifies = Boolean(dailyGoalCompleted);
+        break;
+      case 'home_row_master':
+        qualifies = HOME_ROW_KEYS.every((key) => mastered.has(key));
+        break;
+      case 'top_row_master':
+        qualifies = TOP_ROW_KEYS.every((key) => mastered.has(key));
+        break;
+      case 'bottom_row_master':
+        qualifies = BOTTOM_ROW_KEYS.every((key) => mastered.has(key));
+        break;
+      case 'full_alphabet_master':
+        qualifies = FULL_ALPHABET_KEYS.every((key) => mastered.has(key));
+        break;
+      case 'level_5':
+        qualifies = level >= 5;
+        break;
+      default:
+        qualifies = false;
     }
 
     if (qualifies) {

@@ -548,7 +548,12 @@
     "notifyLevel": "تم الوصول إلى المستوى {level}",
     "notifyStreak": "تم تحديث السلسلة إلى {days} أيام",
     "notifyGoal": "تم إكمال هدف التدريب اليومي",
-    "notifyBadge": "تم فتح شارة: {title}"
+    "notifyBadge": "تم فتح شارة: {title}",
+    "earnedCount": "{earned} / {total} مفتوحة",
+    "filterAll": "الكل",
+    "filterEarned": "المفتوحة",
+    "filterLocked": "المقفلة",
+    "noFilteredBadges": "لا توجد إنجازات تطابق هذا الفلتر بعد."
   },
   "auth": {
     "showPassword": "إظهار كلمة المرور",

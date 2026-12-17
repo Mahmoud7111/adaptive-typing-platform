@@ -136,7 +136,7 @@ export async function applySessionRewards(
     });
   }
 
-  const [masteredRows, existingBadges] = await Promise.all([
+  const [masteredRows, existingBadges, completedSessionsCount] = await Promise.all([
     tx.keyStat?.findMany
       ? tx.keyStat.findMany({
         where: { userId, status: 'mastered' },
@@ -149,6 +149,15 @@ export async function applySessionRewards(
         include: { badge: { select: { code: true } } },
       })
       : [],
+    tx.typingSession?.count
+      ? tx.typingSession.count({
+        where: {
+          userId,
+          status: 'completed',
+          mode: { in: ['lesson', 'practice', 'review'] },
+        },
+      })
+      : 0,
   ]);
 
   const newBadges = evaluateNewBadges({
@@ -158,6 +167,9 @@ export async function applySessionRewards(
     streak: computed.streak,
     masteredKeys: masteredRows.map((row) => row.key),
     existingBadgeCodes: existingBadges.map((row) => row.badge.code),
+    completedSessionsCount,
+    level: computed.level,
+    dailyGoalCompleted: updatedMinutes >= user.dailyGoalMinutes,
   });
 
   if (newBadges.length > 0 && tx.badge?.upsert && tx.userBadge?.createMany) {
