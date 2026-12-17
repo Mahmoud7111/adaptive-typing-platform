@@ -60,15 +60,19 @@ test('anonymous visitor can enter Guest Practice from Landing, complete a passag
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
 
-  // Navigate to Guest Practice from the hero link.
+  // Navigate to Practice inside the dashboard shell from the hero link.
   await page
     .locator('.landing-hero')
     .getByRole('link', { name: 'Try practice as a guest' })
     .click();
-  await expect(page).toHaveURL(/\/guest\/practice$/);
+  await expect(page).toHaveURL(/\/practice$/);
   await expect(
-    page.getByRole('heading', { name: 'Try touch-typing practice right now' }),
+    page.getByRole('heading', { name: 'Adaptive Practice Setup' }),
   ).toBeVisible();
+
+  // Verify the guest sees the public header and NO dashboard sidebar.
+  await expect(page.locator('.public-site-header')).toBeVisible();
+  await expect(page.locator('aside nav')).toHaveCount(0);
 
   // Verify Guest Practice page passes WCAG 2.2 AA in Light mode.
   const setupAxe = await new AxeBuilder({ page })
@@ -77,8 +81,8 @@ test('anonymous visitor can enter Guest Practice from Landing, complete a passag
     .analyze();
   expect(setupAxe.violations).toEqual([]);
 
-  // Launch guest practice and complete the selected Home Row Warm-Up passage.
-  await page.getByRole('button', { name: 'Start guest practice' }).click();
+  // Launch guest practice and complete the passage.
+  await page.getByRole('button', { name: 'Start Practice' }).click();
   const input = page.getByRole('textbox', { name: 'Typing input stream' });
   await expect(input).toBeVisible();
   await input.focus();
@@ -120,9 +124,9 @@ test('protected student routes remain gated for guests and mobile shows desktop 
     await expect(page).toHaveURL(/\/register$/);
   }
 
-  // On mobile (<1024px), Guest Practice renders cleanly in Arabic Dark RTL and shows
-  // physical-keyboard guidance when attempting to start typing.
-  await page.goto('/guest/practice');
+  // On mobile (<1024px), /practice renders cleanly in Arabic Dark RTL inside the shell
+  // and shows physical-keyboard guidance when attempting to start typing.
+  await page.goto('/practice');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
@@ -132,6 +136,6 @@ test('protected student routes remain gated for guests and mobile shows desktop 
     .analyze();
   expect(mobileAxe.violations).toEqual([]);
 
-  await page.getByRole('button', { name: 'ابدأ تمرين الضيف' }).click();
+  await page.getByRole('button', { name: 'ابدأ التمرين' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
 });
