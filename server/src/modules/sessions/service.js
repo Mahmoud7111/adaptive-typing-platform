@@ -298,14 +298,21 @@ export function createSessionService({
       }
       if (input.mode === 'practice' || input.mode === 'lesson') {
         const selectedKeySet = new Set(selectedKeys.map(row => row.key));
-        const eligibleDueReviews = input.mode === 'practice'
-          ? startState.dueReviews.filter(row => selectedKeySet.has(row.key))
+        const requestedFocusKeys = input.mode === 'practice' && Array.isArray(input.focusKeys)
+          ? [...new Set(input.focusKeys.map(key => key.toLowerCase()).filter(key => selectedKeySet.has(key)))]
           : [];
-        modeFields.focusKeys = selectPracticeFocus(
-          selectedKeys,
-          startState.targetWpm,
-          eligibleDueReviews,
-        );
+        if (requestedFocusKeys.length > 0) {
+          modeFields.focusKeys = requestedFocusKeys;
+        } else {
+          const eligibleDueReviews = input.mode === 'practice'
+            ? startState.dueReviews.filter(row => selectedKeySet.has(row.key))
+            : [];
+          modeFields.focusKeys = selectPracticeFocus(
+            selectedKeys,
+            startState.targetWpm,
+            eligibleDueReviews,
+          );
+        }
       }
       if (input.mode === 'review') {
         // Repeated same-key runs guarantee enough observations for the review

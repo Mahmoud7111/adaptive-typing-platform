@@ -1,6 +1,7 @@
 // Achievements & Milestones view: renders real server-owned XP, level,
 // daily goal (in minutes), streak (with timezone context), and explicit
 // unavailable state when server badge policy is not yet implemented.
+import { useMemo, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useTranslation } from '../../i18n/useTranslation.js';
 import { Loading } from '../../components/Loading.jsx';
@@ -17,9 +18,24 @@ import {
 export function AchievementsView() {
   const { t, locale } = useTranslation();
   const { user } = useAuth();
+  const [badgeFilter, setBadgeFilter] = useState('all');
   const gamificationQuery = useGamification(true);
   const { data, isPending, isError, error, isFetching, refetch } =
     gamificationQuery;
+
+  const badgeList = useMemo(() => {
+    const badges = data?.badges;
+    if (!Array.isArray(badges)) return [];
+    const sorted = [...badges].sort((a, b) => Number(b.earned) - Number(a.earned));
+    if (badgeFilter === 'earned') return sorted.filter((b) => b.earned);
+    if (badgeFilter === 'locked') return sorted.filter((b) => !b.earned);
+    return sorted;
+  }, [data, badgeFilter]);
+
+  const earnedBadgesCount = useMemo(() => {
+    const badges = data?.badges;
+    return Array.isArray(badges) ? badges.filter((b) => b.earned).length : 0;
+  }, [data]);
 
   if (isPending) {
     return <Loading labelKey="achievements.loading" />;
@@ -241,12 +257,49 @@ export function AchievementsView() {
 
       {/* Badges Section */}
       <section aria-labelledby="badges-heading">
-        <h2
-          id="badges-heading"
-          className="mb-4 font-display text-xl font-bold"
-        >
-          {t('achievements.badgesTitle')}
-        </h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2
+              id="badges-heading"
+              className="font-display text-xl font-bold"
+            >
+              {t('achievements.badgesTitle')}
+            </h2>
+            {hasBadges && data.badges.length > 0 && (
+              <span className="rounded-full bg-success-soft px-3 py-1 font-mono text-xs font-bold text-success-text" dir="ltr">
+                {t('achievements.earnedCount', {
+                  earned: earnedBadgesCount,
+                  total: data.badges.length,
+                })}
+              </span>
+            )}
+          </div>
+
+          {hasBadges && data.badges.length > 0 && (
+            <div className="flex flex-wrap gap-2" role="group" aria-label={t('achievements.badgesTitle')}>
+              {[
+                { id: 'all', label: t('achievements.filterAll') },
+                { id: 'earned', label: t('achievements.filterEarned') },
+                { id: 'locked', label: t('achievements.filterLocked') },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={badgeFilter === tab.id}
+                  onClick={() => setBadgeFilter(tab.id)}
+                  className={[
+                    'min-h-10 rounded-full px-4 py-1.5 text-xs font-bold transition-colors',
+                    badgeFilter === tab.id
+                      ? 'bg-action-primary text-action-foreground shadow-primary'
+                      : 'border border-border-control bg-surface text-muted hover:bg-subtle hover:text-ink',
+                  ].join(' ')}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
         {!hasBadges ? (
           <EmptyState
@@ -258,9 +311,14 @@ export function AchievementsView() {
             title={t('achievements.badgesEmptyTitle')}
             description={t('achievements.badgesEmptyDescription')}
           />
+        ) : badgeList.length === 0 ? (
+          <EmptyState
+            title={t('achievements.badgesTitle')}
+            description={t('achievements.noFilteredBadges')}
+          />
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {data.badges.map((badge) => {
+            {badgeList.map((badge) => {
               const earnedDate = formatEarnedDate(badge.earnedAt);
               return (
                 <article

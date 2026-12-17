@@ -82,6 +82,25 @@ test('evaluateNewBadges enforces one-time criteria and placement exclusion', () 
     newlyEarned.map((b) => b.code),
     ['accuracy_95', 'speed_40_wpm', 'streak_3_days', 'home_row_master'],
   );
+
+  const milestoneBadges = evaluateNewBadges({
+    mode: 'practice',
+    xpEarned: 120,
+    metrics: { rawAccuracy: 100, netWpm: 105 },
+    streak: 30,
+    masteredKeys: [...'abcdefghijklmnopqrstuvwxyz;'],
+    existingBadgeCodes: ['first_session', 'accuracy_95', 'speed_40_wpm', 'streak_3_days', 'home_row_master'],
+    completedSessionsCount: 50,
+    level: 5,
+    dailyGoalCompleted: true,
+  });
+  assert.ok(milestoneBadges.some((b) => b.code === 'sessions_50'));
+  assert.ok(milestoneBadges.some((b) => b.code === 'accuracy_100'));
+  assert.ok(milestoneBadges.some((b) => b.code === 'speed_100_wpm'));
+  assert.ok(milestoneBadges.some((b) => b.code === 'streak_30_days'));
+  assert.ok(milestoneBadges.some((b) => b.code === 'daily_goal_done'));
+  assert.ok(milestoneBadges.some((b) => b.code === 'full_alphabet_master'));
+  assert.ok(milestoneBadges.some((b) => b.code === 'level_5'));
 });
 
 test('buildRewardEvents emits validated deduplicatable events', () => {

@@ -104,6 +104,33 @@ export function summarizeModeGroup(sessions = []) {
   };
 }
 
+/**
+ * Select the worst practiced keys (default top 3) ranked by lowest accuracy
+ * first, then slowest average latency, then overdue retention status.
+ */
+export function selectWorstKeys(keys = [], limit = 3) {
+  const candidates = keys
+    .filter((row) => (Number(row.attempts) || 0) > 0 || Boolean(row.reviewDue))
+    .map((row) => ({
+      key: row.key,
+      accuracy: row.accuracy == null ? null : Math.round(row.accuracy * 10) / 10,
+      avgMs: row.avgMs == null ? null : Math.round(row.avgMs),
+      attempts: Number(row.attempts) || 0,
+      reviewDue: Boolean(row.reviewDue),
+    }));
+
+  candidates.sort((a, b) => {
+    const accDiff = (a.accuracy ?? 100) - (b.accuracy ?? 100);
+    if (accDiff !== 0) return accDiff;
+    const latDiff = (b.avgMs ?? 0) - (a.avgMs ?? 0);
+    if (latDiff !== 0) return latDiff;
+    if (a.reviewDue !== b.reviewDue) return a.reviewDue ? -1 : 1;
+    return a.key.localeCompare(b.key);
+  });
+
+  return candidates.slice(0, limit);
+}
+
 /** Fetch only after identity is known; switching accounts selects a different cache. */
 export function useProgress() {
   const { user } = useAuth();

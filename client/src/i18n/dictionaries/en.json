@@ -1111,7 +1111,12 @@
     "notifyLevel": "Reached Level {level}",
     "notifyStreak": "{days}-day streak updated",
     "notifyGoal": "Daily practice goal completed",
-    "notifyBadge": "Badge unlocked: {title}"
+    "notifyBadge": "Badge unlocked: {title}",
+    "earnedCount": "{earned} / {total} unlocked",
+    "filterAll": "All",
+    "filterEarned": "Unlocked",
+    "filterLocked": "Locked",
+    "noFilteredBadges": "No achievements match this filter yet."
   },
   "guest": {
     "tryAsGuest": "Try practice as a guest",

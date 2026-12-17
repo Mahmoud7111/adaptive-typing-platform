@@ -78,19 +78,14 @@ test('renders separated trends, QWERTY heat map with unavailable latency, and ac
   await expect(
     page.getByRole('heading', { name: 'Learning Sessions' }),
   ).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: 'Assessment Sessions' }),
-  ).toBeVisible();
 
-  // Locked key 'q' has null avgMs and must show "Not available", never "0 ms".
-  await page.getByRole('button', { name: /^Q — Locked/i }).click();
+  // Unpracticed key 'q' has null avgMs and must show "Not available", never "0 ms".
+  await page.getByRole('button', { name: /^Q — No evidence yet/i }).click();
   const detailRegion = page.locator('[aria-live="polite"]');
   await expect(detailRegion).toContainText('Not available');
   await expect(detailRegion).not.toContainText('0 ms');
 
-  // Toggle accessible tables for trends and key evidence.
-  await page.getByRole('button', { name: 'View trend data table' }).click();
-  await expect(page.getByRole('table').first()).toBeVisible();
+  // Toggle accessible table for key evidence.
   await page.getByRole('button', { name: 'View key evidence table' }).click();
   await expect(
     page.getByRole('table', { name: 'Key Evidence Table' }),

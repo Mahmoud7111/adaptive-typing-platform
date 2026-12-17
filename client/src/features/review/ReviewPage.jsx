@@ -1,17 +1,16 @@
 /**
- * Due spaced-repetition review entry page with explicit insufficient-evidence
- * explanations (FE-17, SYS-16-23). Launches reviews through the shared typing UI.
+ * Live spaced-repetition review queue derived from server key evidence.
+ * Launches official server review sessions for due mastered keys or adaptive
+ * practice for weak keys through the shared typing UI.
  */
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../../i18n/useTranslation.js';
 import { useReviews } from './hooks/useReviews.js';
-import { createModeLaunchConfig } from '../../api/sessions.js';
 import { Loading } from '../../components/Loading.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { ErrorMessage } from '../../components/ErrorMessage.jsx';
 import {
   PlayIcon,
-  RotateCcwIcon,
   AlertCircleIcon,
   CheckIcon,
   ArrowRightIcon,
@@ -22,39 +21,30 @@ export function ReviewPage({ onStartReview }) {
   const navigate = useNavigate();
   const {
     queue,
-    isFixture,
     isPending,
     isError,
     error,
     refetch,
-    scenario,
-    setScenario,
-    resetFixture,
   } = useReviews();
 
   const handleLaunchCombinedReview = () => {
     if (!queue || queue.dueItems.length === 0) return;
-    const config = createModeLaunchConfig({
-      mode: 'review',
-      title: t('review.sessionTitle') || 'Due Spaced Review',
-      assignedText: queue.recommendedPassage,
-      targetKeys: queue.dueItems.map((item) => item.key),
-    });
     if (typeof onStartReview === 'function') {
-      onStartReview(config);
+      onStartReview({
+        mode: 'Adaptive Practice',
+        serverPractice: true,
+        focusKeys: queue.dueItems.map((item) => item.key),
+      });
     }
   };
 
   const handleLaunchSingleKeyReview = (item) => {
-    const keyChar = item.key.toLowerCase();
-    const config = createModeLaunchConfig({
-      mode: 'review',
-      title: `${t('review.targetedKeySession') || 'Targeted Review'}: ${item.key.toUpperCase()}`,
-      assignedText: `${keyChar}${keyChar} ${keyChar}a ${keyChar}s ${keyChar}d ${keyChar}f tree free refer reader ferret`,
-      targetKeys: [item.key],
-    });
     if (typeof onStartReview === 'function') {
-      onStartReview(config);
+      onStartReview({
+        mode: 'Adaptive Practice',
+        serverPractice: true,
+        focusKeys: [item.key],
+      });
     }
   };
 
@@ -75,43 +65,6 @@ export function ReviewPage({ onStartReview }) {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
-      {/* Reviewer Demonstration Scenario Switcher */}
-      <aside
-        aria-label="Review queue reviewer controls"
-        className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-control border border-border-subtle bg-subtle/70 px-4 py-2.5 text-[13px]"
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-bold text-ink">
-            {t('review.reviewerScenario') || 'Review State (FE-17)'}:
-          </span>
-          <select
-            value={scenario}
-            onChange={(e) => setScenario(e.target.value)}
-            aria-label="Select review queue state scenario"
-            className="rounded-control border border-border-control bg-surface px-2.5 py-1 text-[13px] font-medium text-ink"
-          >
-            <option value="weak_review">{t('review.scenarioWeak') || 'Weak & Due Keys + Insufficient Coverage'}</option>
-            <option value="insufficient_coverage">{t('review.scenarioInsufficient') || 'Insufficient Evidence Only'}</option>
-            <option value="empty">{t('review.scenarioEmpty') || 'All Caught Up (0 Due)'}</option>
-            <option value="error">{t('review.scenarioError') || 'Server Error (Retry)'}</option>
-          </select>
-          <button
-            type="button"
-            onClick={resetFixture}
-            className="inline-flex items-center gap-1 text-[12px] font-bold text-action-link underline"
-          >
-            <RotateCcwIcon size={12} aria-hidden="true" />
-            <span>{t('common.reset') || 'Reset'}</span>
-          </button>
-        </div>
-
-        {isFixture && (
-          <span className="rounded bg-surface px-2 py-0.5 font-mono text-[11px] text-muted shadow-xs">
-            {t('courses.frontendOnlyTag') || 'Frontend Preview'}
-          </span>
-        )}
-      </aside>
-
       {/* Header */}
       <div className="mb-7 flex flex-col items-start justify-between gap-4 border-b border-border-subtle pb-6 sm:flex-row sm:items-end">
         <div>
@@ -127,24 +80,13 @@ export function ReviewPage({ onStartReview }) {
 
         <button
           type="button"
-          onClick={() => navigate('/courses')}
+          onClick={() => navigate('/progress')}
           className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-control bg-surface px-5 text-sm font-bold text-ink transition-colors hover:border-learning-accent hover:bg-learning-soft hover:text-learning-strong"
         >
           <span>{t('review.viewKeyboardMap') || 'Inspect Keyboard Map'}</span>
           <ArrowRightIcon size={14} className="rtl:rotate-180" aria-hidden="true" />
         </button>
       </div>
-
-      {/* Explicit Draft Fixture Notice */}
-      {isFixture && (
-        <div
-          role="note"
-          className="mb-6 rounded-control border border-border-subtle bg-subtle/60 px-4 py-3 text-xs text-muted"
-        >
-          {t('review.fixtureNotice') ||
-            'Development fixture preview: review scheduling and outcomes remain server-owned once backend policy endpoints are enabled.'}
-        </div>
-      )}
 
       {/* Due & Weak Reviews Section */}
       <section aria-labelledby="due-reviews-heading" className="mb-8">

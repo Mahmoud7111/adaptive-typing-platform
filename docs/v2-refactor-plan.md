@@ -87,8 +87,10 @@ Review and confirm these differences before starting Task 1:
 - Wired expanded Registration fields (`name`, optional `username`, `experienceLevel`, `targetWpm`, `dailyGoalMinutes`, `timezone`) and the **Continue with Google** button in `client/src/features/auth/AuthPages.jsx`, plus all new routes and `en.json`/`ar.json` translations with 100% EN/AR parity and E2E coverage (`client/tests/e2e/public-pages.spec.js`).
 - Remaining for Task 10 handoff: add the **Games preview brief** section to `LandingPage.jsx` and the public `Games` page under `client/src/features/public/`.
 
-### 13. Build Unified User Progress UI
-- Update `client/src/features/progress/ProgressView.jsx` and `useProgress.js` to display combined Practice/Review trends, shared QWERTY key heat map, and Course progress/completions in one clear view.
+### 13. Build Unified User Progress UI — ✅ Completed (2026-12-17)
+- Added `summarizeCourseProgress()` in `client/src/features/progress/hooks/useProgress.js` to aggregate owned course enrollments, completed courses, total lessons completed, and overall course completion percentage from `GET /api/v1/progress`.
+- Updated `client/src/features/progress/ProgressView.jsx` with the **Course Progress & Completions** section displaying enrollment summary metrics, per-course progress bars, status badges, next-lesson/completion details, and direct Continue/Review course links alongside Practice/Review trends and the shared QWERTY key heat map.
+- Added matching EN/AR translations (`en.json`, `ar.json`) with 100% leaf-key parity and Playwright E2E coverage (`client/tests/e2e/progress.spec.js`).
 
 ### 14. Clean & Wire Real-Product Admin Panel
 - Remove all remaining frontend development fixtures from `client/src/features/admin/`.

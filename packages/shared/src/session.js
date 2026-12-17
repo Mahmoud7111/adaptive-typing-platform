@@ -24,9 +24,11 @@ function hasPairedCourseContext(value) {
   return Boolean(value.enrollmentId) === Boolean(value.lessonId);
 }
 
+const focusKeysField = z.array(z.string().length(1)).min(1).max(5).optional();
+
 export const startSessionSchema = z
   .discriminatedUnion('mode', [
-    z.object({ mode: z.literal('practice'), ...courseStartFields }).strict(),
+    z.object({ mode: z.literal('practice'), ...courseStartFields, focusKeys: focusKeysField }).strict(),
     z.object({ mode: z.literal('placement') }).strict(),
     z.object({ mode: z.literal('lesson'), ...courseStartFields }).strict(),
     z.object({ mode: z.literal('review'), ...courseStartFields }).strict(),

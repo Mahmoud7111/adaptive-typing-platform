@@ -269,14 +269,40 @@ test('typing assignment and entered characters survive theme, RTL and viewport c
   await expectReflow(page);
 });
 
-test('unsupported review mode stays unavailable and does not start practice', async ({ page }) => {
+test('live review queue shows only the worst 3 keys and sends selected focusKeys when starting practice', async ({ page }) => {
   const flow = await mockPracticeSession(page);
+  await page.route('**/api/v1/path', (route) =>
+    route.fulfill({
+      json: {
+        groups: [{ id: 1, name: 'Home row', keys: 'asdfjkl;', prerequisiteId: null, isActive: true }],
+        keys: [
+          { key: 'a', status: 'mastered', accuracy: 99, avgMs: 180, attempts: 40, latencySamples: 35, sessions: 3, reviewDue: false },
+          { key: 's', status: 'mastered', accuracy: 97, avgMs: 210, attempts: 30, latencySamples: 28, sessions: 2, reviewDue: false },
+          { key: 'f', status: 'in_progress', accuracy: 91, avgMs: 280, attempts: 12, latencySamples: 10, sessions: 1, reviewDue: false },
+          { key: 'q', status: 'in_progress', accuracy: 84, avgMs: 340, attempts: 8, latencySamples: 7, sessions: 1, reviewDue: false },
+          { key: 'z', status: 'in_progress', accuracy: 78, avgMs: 410, attempts: 6, latencySamples: 5, sessions: 1, reviewDue: false },
+        ],
+        recommendation: { activity: 'practice', reason: 'Focus on your weakest keys.' },
+      },
+    }),
+  );
   await page.setViewportSize({ width: 1280, height: 900 });
 
   await page.goto('/review');
-  await expect(page.getByRole('button', { name: 'Unavailable' })).toBeDisabled();
-  await expect(page.getByRole('note').last()).toContainText('No review attempt can be started');
-  expect(flow.startBodies).toEqual([]);
+  await expect(page.getByRole('heading', { name: 'Spaced Memory Review' })).toBeVisible();
+  await expect(page.getByLabel('Select review queue state scenario')).toHaveCount(0);
+
+  // Only the worst 3 keys (Z, Q, F) are displayed; stronger keys (A, S) are excluded.
+  await expect(page.getByText('Key Z', { exact: true })).toBeVisible();
+  await expect(page.getByText('Key Q', { exact: true })).toBeVisible();
+  await expect(page.getByText('Key F', { exact: true })).toBeVisible();
+  await expect(page.getByText('Key A', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Key S', { exact: true })).toHaveCount(0);
+
+  // Clicking "Review This Key" on the first card (Key Z) sends focusKeys: ['z'].
+  await page.getByRole('button', { name: 'Review This Key' }).first().click();
+  await expect(page).toHaveURL(/\/typing$/);
+  expect(flow.startBodies).toEqual([{ mode: 'practice', focusKeys: ['z'] }]);
 });
 
 test('admin sections and table remain reachable at 320px and increased text size', async ({ page }) => {
