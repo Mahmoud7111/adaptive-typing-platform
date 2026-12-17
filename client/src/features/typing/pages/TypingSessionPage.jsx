@@ -31,9 +31,12 @@ export function TypingSessionPage({
   assignedText = 'asdf jkl; asdf jkl; fdsa ;lkj asdf jkl; reed feed seek keel free',
   durationMs = null,
   isFixture = true,
+  isGuest = false,
   controller,
   onRetrySession,
   onNextLesson,
+  onGuestRegister,
+  onNextPassage,
   isActive = true,
   onExit,
   onViewProgress,
@@ -370,11 +373,14 @@ export function TypingSessionPage({
           assignedText={assignedText}
           typedText={buffer}
           isOfficial={!displayResult.sample}
-          showRewards={!isPlacement && !displayResult.sample}
+          isGuest={isGuest}
+          showRewards={!isPlacement && !displayResult.sample && !isGuest}
           xpEarned={displayResult.xpEarned}
           streakDays={displayResult.streakDays}
           onContinue={onExit}
           onNextLesson={onNextLesson}
+          onGuestRegister={onGuestRegister}
+          onNextPassage={onNextPassage}
           onViewProgress={onViewProgress}
           reason={
             isFixture || displayResult.sample

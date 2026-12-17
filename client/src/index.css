@@ -688,6 +688,7 @@ textarea {
   color: var(--tf-color-action-foreground);
   box-shadow: var(--lip-primary), 0 8px 20px color-mix(in srgb, var(--tf-color-action-primary) 26%, transparent);
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
   transition: background-color var(--motion-fast), box-shadow var(--motion-fast);
 }

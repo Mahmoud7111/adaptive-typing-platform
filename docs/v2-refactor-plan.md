@@ -77,9 +77,10 @@ Review and confirm these differences before starting Task 1:
 - Implement a fast-typing Chicken-Invaders-style arcade game (descending word/letter targets, combo multiplier, escalating waves, lives/shield, score summary, reduced-motion support) and a Contest / Challenge mode (timed/seeded high-score challenge).
 - Keep game scores separate from adaptive key mastery.
 
-### 11. Build Guest Mode (Practice & Games Without Account)
-- Add unauthenticated guest flows for **Practice** and **Games** with instant attempt metrics (WPM, accuracy, game score) and no account required.
-- Gate Dashboard, Courses, Progress, Achievements, and Profile behind sign-in with clear register/login prompts.
+### 11. Build Guest Mode (Practice & Games Without Account) — 🟡 Practice Completed (2026-12-17; Games pending Task 10)
+- Opened `/practice` (`PracticeSetup`) to unauthenticated visitors inside `PublicLayout` (no dashboard sidebar shown to guests; `/guest/practice` redirects to `/practice`), while Dashboard, Courses, Review, Progress, Achievements, and Profile remain gated behind sign-in.
+- Reuses `TypingSessionPage` + `OfficialResult` with curated passages (`client/src/features/guest/guestPassages.js`), instant local metrics (Net WPM, Raw/Final Accuracy), honest *"Guest attempt · not saved"* labeling, zero protected session API calls, desktop physical-keyboard viewport guidance, and English/Arabic + Light/Dark parity.
+- Added unit tests (`client/tests/unit/guest-mode.test.js`) and Playwright E2E tests (`client/tests/e2e/guest-mode.spec.js`). Guest Games entry will be wired once Task 10 lands.
 
 ### 12. Add Public Pages & Update Landing Page
 - Add a **Games preview brief** section to `client/src/features/auth/LandingPage.jsx`.

@@ -43,6 +43,10 @@ import { MyCoursesPage } from '../features/courses/pages/MyCoursesPage.jsx';
 import { CoursePathPage } from '../features/courses/pages/CoursePathPage.jsx';
 import { PlacementPage } from '../features/placement/PlacementPage.jsx';
 import { ReviewPage } from '../features/review/ReviewPage.jsx';
+import {
+  GUEST_PASSAGES,
+  getNextGuestPassage,
+} from '../features/guest/guestPassages.js';
 
 import { idSchema } from '@typeflow/shared';
 import { useAuth } from '../hooks/useAuth.js';
@@ -69,6 +73,7 @@ const VIEW_PATHS = {
   typing: '/typing',
   login: '/login',
   register: '/register',
+  guestPractice: '/practice',
 };
 
 function routeForView(view) {
@@ -116,6 +121,95 @@ function LandingRoute() {
         onLogin={() => navigate(status === 'authenticated' ? destination : '/login')}
       />
     </PublicLayout>
+  );
+}
+
+/**
+ * Shared Practice route accessible to both signed-in Students and anonymous Guests.
+ * Students see PracticeSetup inside StudentShell and run real server-assigned adaptive
+ * practice; Guests launch directly into the TypingSessionPage on desktop viewports
+ * (or see physical-keyboard DeviceGuidance on narrow/touch devices) with zero API writes.
+ */
+function PracticeEntryRoute({
+  onStartStudentPractice,
+  onNavigate,
+  onLogout,
+  viewportWidth,
+}) {
+  const { status, user } = useAuth();
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [guestAttempt, setGuestAttempt] = useState(() => ({
+    attemptKey: `${GUEST_PASSAGES[0].id}-initial`,
+    passage: GUEST_PASSAGES[0],
+  }));
+
+  if (status === 'loading') {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-page p-6 text-ink">
+        <Loading labelKey="auth.sessionLoading" />
+      </main>
+    );
+  }
+  if (status === 'error') {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-page p-6 text-ink">
+        <SessionError />
+      </main>
+    );
+  }
+  if (status === 'authenticated') {
+    if (user?.role?.toLowerCase() !== 'student') {
+      return <Navigate to="/admin" replace />;
+    }
+    return (
+      <StudentShell
+        activeTab="practice"
+        onNavigate={onNavigate}
+        onLogout={onLogout}
+        user={user}
+      >
+        <PracticeSetup onStart={onStartStudentPractice} />
+      </StudentShell>
+    );
+  }
+
+  const isTouchPrimary =
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+  const isDesktopEligible = viewportWidth >= 1024 && !isTouchPrimary;
+
+  if (!isDesktopEligible) {
+    return (
+      <PublicLayout activeTab="guestPractice">
+        <div className="mx-auto w-full max-w-[var(--content-max)] px-4 py-8 sm:px-6 sm:py-12 xl:px-8">
+          <DeviceGuidance
+            onBack={() => navigate('/')}
+            backLabel={t('guest.backHome')}
+          />
+        </div>
+      </PublicLayout>
+    );
+  }
+
+  return (
+    <TypingSessionPage
+      key={guestAttempt.attemptKey}
+      sessionId={guestAttempt.attemptKey}
+      mode={t('guest.modeLabel')}
+      assignedText={guestAttempt.passage.text}
+      isFixture
+      isGuest
+      onExit={() => navigate('/')}
+      onGuestRegister={() => navigate('/register')}
+      onNextPassage={() => {
+        const nextPassage = getNextGuestPassage(guestAttempt.passage.id);
+        setGuestAttempt({
+          attemptKey: `${nextPassage.id}-${Date.now()}`,
+          passage: nextPassage,
+        });
+      }}
+    />
   );
 }
 
@@ -208,14 +302,24 @@ function AuthRoute({ mode }) {
   );
 }
 
-function PracticeSetup({ onStart }) {
+function PracticeSetup({ onStart, isGuest = false }) {
   const { t } = useTranslation();
   return (
     <div className="mx-auto max-w-195">
+      {isGuest && (
+        <p
+          role="note"
+          className="mb-5 rounded-control border border-learning-accent/25 bg-learning-soft px-4 py-3 text-sm font-medium text-learning-strong"
+        >
+          {t('guest.localOnlyNote')}
+        </p>
+      )}
       <h1 className="mb-2 font-display text-[32px] font-bold leading-[44px] max-md:text-[24px] max-md:leading-[32px]">
         {t('practice.title')}
       </h1>
-      <p className="mb-6 text-muted">{t('practice.description')}</p>
+      <p className="mb-6 text-muted">
+        {isGuest ? t('guest.description') : t('practice.description')}
+      </p>
       <div className="tf-card-interactive relative overflow-hidden rounded-card border border-border-subtle bg-surface p-7 shadow-card">
         <div
           aria-hidden="true"
@@ -225,7 +329,7 @@ function PracticeSetup({ onStart }) {
           {t('practice.cardTitle')}
         </h2>
         <p className="mb-6 text-sm leading-relaxed text-muted">
-          {t('practice.cardDescription')}
+          {isGuest ? t('guest.choosePassageDescription') : t('practice.cardDescription')}
         </p>
         <button
           type="button"
@@ -535,6 +639,26 @@ function AppRoutes() {
       </Dialog>
       <Routes>
         <Route path="/" element={<LandingRoute />} />
+        <Route
+          path="/practice"
+          element={
+            <PracticeEntryRoute
+              onStartStudentPractice={() =>
+                launchTyping({
+                  mode: 'Adaptive Practice',
+                  serverPractice: true,
+                })
+              }
+              onNavigate={onNavigate}
+              onLogout={handleLogout}
+              viewportWidth={viewportWidth}
+            />
+          }
+        />
+        <Route
+          path="/guest/practice"
+          element={<Navigate to="/practice" replace />}
+        />
         <Route path="/verify-email" element={<EmailVerificationRoute />} />
         <Route
           path="/forgot-password"
@@ -596,19 +720,6 @@ function AppRoutes() {
               <Route
                 path="/path"
                 element={<Navigate to="/courses" replace />}
-              />
-              <Route
-                path="/practice"
-                element={
-                  <PracticeSetup
-                    onStart={() =>
-                      launchTyping({
-                        mode: 'Adaptive Practice',
-                        serverPractice: true,
-                      })
-                    }
-                  />
-                }
               />
               <Route
                 path="/placement"

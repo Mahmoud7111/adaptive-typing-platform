@@ -1,4 +1,5 @@
 /** Starter public landing: explains learning without fetching or inventing student data. */
+import { Link } from 'react-router-dom';
 import { useTranslation } from '../../i18n/useTranslation.js';
 import {
   ArrowRightIcon,
@@ -121,6 +122,10 @@ export function LandingPage({ onStartLearning, onLogin }) {
               {t('landing.start')}
               <ArrowRightIcon size={19} className={isRTL ? 'rotate-180' : ''} />
             </button>
+            <Link to="/practice" className="landing-primary">
+              {t('guest.tryAsGuest')}
+              <ArrowRightIcon size={19} className={isRTL ? 'rotate-180' : ''} />
+            </Link>
             <a href="#how-it-works" className="landing-text-link" onClick={focusExplanation}>
               {t('landing.howLink')}
             </a>
@@ -528,6 +533,7 @@ export function LandingPage({ onStartLearning, onLogin }) {
             </div>
             <nav aria-label={t('landing.exploreTitle')}>
               <h2>{t('landing.exploreTitle')}</h2>
+              <Link to="/practice">{t('guest.tryAsGuest')}</Link>
               <a href="#how-it-works" onClick={focusExplanation}>{t('landing.howLink')}</a>
               <a href="#questions">{t('landing.questionsTitle')}</a>
             </nav>
