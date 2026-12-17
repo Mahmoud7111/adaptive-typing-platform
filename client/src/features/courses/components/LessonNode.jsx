@@ -164,11 +164,6 @@ export function LessonNode({ lesson, onStart, disabled = false }) {
               {typeLabels[lesson.type] || lesson.type}
             </span>
             {statusBadge}
-            {isNext && (
-              <span className="rounded-full bg-learning-soft px-2 py-0.5 text-[11px] font-bold text-learning-strong border border-learning-accent/30">
-                ⭐ {t('courses.recommendedNextAction')}
-              </span>
-            )}
           </div>
 
           <h4

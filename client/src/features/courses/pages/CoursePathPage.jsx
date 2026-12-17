@@ -4,15 +4,11 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from '../../../i18n/useTranslation.js';
 import { useCoursePath } from '../hooks/useCoursePath.js';
 import { CoursePath } from '../components/CoursePath.jsx';
-import { CourseEntryCheck } from '../components/CourseEntryCheck.jsx';
 import { Loading } from '../../../components/Loading.jsx';
 import { ErrorMessage } from '../../../components/ErrorMessage.jsx';
 import { ConfirmDialog } from '../../../components/ConfirmDialog.jsx';
 import {
   ArrowLeftIcon,
-  PlayIcon,
-  ArrowRightIcon,
-  ShieldIcon,
   AlertCircleIcon,
 } from '../../../components/ui/Icons.jsx';
 
@@ -140,13 +136,6 @@ export function CoursePathPage({
     );
   }
 
-  // Find next action lesson and its parent unit if applicable
-  const nextLessonObj = path.nextAction
-    ? path.units
-        ?.flatMap((u) => u.lessons.map((l) => ({ lesson: l, unit: u })))
-        .find((item) => item.lesson.id === path.nextAction.lessonId)
-    : null;
-
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
       {/* Top Navigation */}
@@ -240,24 +229,6 @@ export function CoursePathPage({
               {t('courses.coursePathSubtitle')}
             </p>
           </div>
-
-          {/* Placement Exemptions Indicator */}
-          {path.placementExemptionsCount > 0 && (
-            <div
-              className="flex items-center gap-2 rounded-control border border-learning-accent/30 bg-terrace-blue p-3 text-xs text-learning-strong shrink-0"
-              role="status"
-            >
-              <ShieldIcon size={18} aria-hidden="true" />
-              <div>
-                <div className="font-bold">
-                  {path.placementExemptionsCount} {t('courses.placementExemptBadge')}
-                </div>
-                <div className="text-[11px] text-learning-strong">
-                  {t('courses.placementExemptDesc')}
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Progress Bar Strip */}
@@ -295,47 +266,6 @@ export function CoursePathPage({
           </div>
         </div>
       </div>
-
-      {/* Course Entry Check Recommendation (FE-17, SYS-60-61) */}
-      <CourseEntryCheck courseId={courseId} />
-
-      {/* Next Up Hero Card (Server-selected recommended action) */}
-      {path.nextAction && (
-        <div className="mb-8 rounded-card border-2 border-learning-accent bg-gradient-to-r from-learning-soft/40 via-surface to-surface p-6 shadow-md">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="flex size-6 items-center justify-center rounded-full bg-learning-accent text-learning-foreground text-xs font-bold">
-                  ⭐
-                </span>
-                <span className="font-bold text-xs uppercase tracking-wider text-learning-strong">
-                  {t('courses.recommendedNextAction')}
-                </span>
-              </div>
-              <h2 className="font-display text-xl font-bold text-ink">
-                {path.nextAction.title}
-              </h2>
-              <p className="mt-1 text-sm text-muted">
-                {path.nextAction.reason}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                if (nextLessonObj) {
-                  handleStartLesson(nextLessonObj.lesson, nextLessonObj.unit);
-                }
-              }}
-              className="inline-flex min-h-12 w-full sm:w-auto shrink-0 items-center justify-center gap-2.5 rounded-full bg-action-primary px-7 py-3 font-bold text-action-foreground shadow-primary transition-colors hover:bg-action-hover"
-            >
-              <PlayIcon size={18} aria-hidden="true" />
-              <span>{path.nextAction.actionLabel}</span>
-              <ArrowRightIcon size={18} aria-hidden="true" className="rtl:rotate-180" />
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Main Ordered Course Path */}
       <CoursePath

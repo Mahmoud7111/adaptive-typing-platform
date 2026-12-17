@@ -91,8 +91,6 @@ test.describe('Student courses & resumable path acceptance (FE-07, FE-12, FE-35)
 
     // Open resumable course path
     await page.goto('/courses/c-foundations-01/path');
-    await expect(page.getByText('Recommended Next').first()).toBeVisible();
-    await expect(page.getByText('Exempt by Placement').first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Resume Lesson' }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Review Lesson' }).first()).toBeVisible();
 
