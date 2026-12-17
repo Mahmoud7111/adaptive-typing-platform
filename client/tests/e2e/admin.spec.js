@@ -37,6 +37,28 @@ async function routeAdmin(page, role = 'admin', locale = 'en', theme = 'light') 
             json: { error: { code: 'FORBIDDEN' } },
           });
     }
+    if (path.endsWith('/admin/audit-logs')) {
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              id: '20000000-0000-4000-8000-000000000001',
+              action: 'settings.activate',
+              adminName: 'Admin User',
+              adminEmail: 'admin@example.test',
+              targetType: 'SettingVersion',
+              targetId: 'v1.1.0',
+              details: { accuracyGate: 95 },
+              createdAt: '2026-12-17T10:00:00.000Z',
+            },
+          ],
+          page: 1,
+          pageSize: 20,
+          totalItems: 1,
+          totalPages: 1,
+        },
+      });
+    }
     return route.fulfill({
       status: 404,
       json: { error: { code: 'NOT_FOUND' } },
@@ -69,6 +91,10 @@ test.describe('Integrated supporting and Admin flows (FE-33)', () => {
     await page.getByRole('button', { name: 'Learning Settings' }).click();
     await expect(page.getByRole('heading', { name: 'Versioned learning settings' })).toBeVisible();
     await expect(page.getByText(/future sessions only/i)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Audit Log' }).click();
+    await expect(page.getByRole('heading', { name: 'Admin Audit Log' })).toBeVisible();
+    await expect(page.getByText('settings.activate')).toBeVisible();
 
     const noOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

@@ -9,13 +9,11 @@ import {
   useAdminCourses,
   useCreateSuccessorDraft,
   useArchiveCourse,
-  useAdminCourseScenario,
 } from '../hooks/useAdminCourses.js';
 import { Loading } from '../../../../components/Loading.jsx';
 import { ErrorMessage } from '../../../../components/ErrorMessage.jsx';
 import {
   PlusIcon,
-  RotateCcwIcon,
   KeyboardIcon,
   ArrowRightIcon,
 } from '../../../../components/ui/Icons.jsx';
@@ -38,7 +36,6 @@ export function AdminCoursesPage() {
 
   const successorMutation = useCreateSuccessorDraft();
   const archiveMutation = useArchiveCourse();
-  const { scenario, setScenario, resetFixture } = useAdminCourseScenario();
 
   const courses = data?.courses || [];
 
@@ -69,39 +66,6 @@ export function AdminCoursesPage() {
 
   return (
     <div className="mx-auto my-0 w-full min-w-0 max-w-270 pb-12">
-      {/* Reviewer Demonstration Scenario Switcher */}
-      <aside
-        aria-label="Reviewer demonstration controls"
-        className="mb-6 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-control border border-border-subtle bg-subtle/70 px-4 py-2.5 text-[13px]"
-      >
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
-          <span className="max-w-full break-words font-bold text-ink">Reviewer Scenario (FE-22):</span>
-          <select
-            value={scenario}
-            onChange={(e) => setScenario(e.target.value)}
-            aria-label="Select simulation scenario for review"
-            className="min-w-0 w-full max-w-full rounded-control border border-border-control bg-surface px-2.5 py-1 text-[13px] font-medium text-ink sm:w-auto"
-          >
-            <option value="default">Default (Drafts & Published Curricula)</option>
-            <option value="empty">Empty Course List (0 Curricula)</option>
-            <option value="serverError">Server Error (500 Load Failure)</option>
-          </select>
-
-          <button
-            type="button"
-            onClick={resetFixture}
-            className="inline-flex items-center gap-1 text-[12px] font-bold text-action-link underline"
-          >
-            <RotateCcwIcon size={12} aria-hidden="true" />
-            <span>Reset Fixtures</span>
-          </button>
-        </div>
-
-        <span className="rounded bg-surface px-2 py-0.5 font-mono text-[11px] text-muted shadow-xs">
-          SYS-58 / SYS-62 Admin Course Scenarios
-        </span>
-      </aside>
-
       {/* Header and New Course Action */}
       <div className="mb-6 flex flex-col items-start justify-between gap-4 border-b border-border-subtle pb-6 md:flex-row md:items-center">
         <div>

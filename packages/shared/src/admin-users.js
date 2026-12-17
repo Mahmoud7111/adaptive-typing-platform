@@ -52,3 +52,28 @@ export const adminRevokeSessionsResponseSchema = z.object({
   id: z.string().uuid(),
   revokedSessions: z.number().int().min(0),
 }).strict();
+
+export const adminAuditLogFiltersSchema = z.object({
+  action: z.string().trim().max(100).default(''),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const adminAuditLogEntrySchema = z.object({
+  id: z.string().uuid(),
+  action: z.string().min(1),
+  adminName: z.string().nullable(),
+  adminEmail: z.string().nullable(),
+  targetType: z.string().nullable(),
+  targetId: z.string().nullable(),
+  details: z.record(z.string(), z.unknown()).nullable(),
+  createdAt: z.iso.datetime(),
+}).strict();
+
+export const adminAuditLogListSchema = z.object({
+  items: z.array(adminAuditLogEntrySchema),
+  page: z.number().int().min(1),
+  pageSize: z.number().int().min(1),
+  totalItems: z.number().int().min(0),
+  totalPages: z.number().int().min(1),
+}).strict();

@@ -7,6 +7,7 @@ import { AnalyticsPanel } from "./components/AnalyticsPanel.jsx";
 import { UserManagement } from "./components/UserManagement.jsx";
 import { ContentManagement } from "./components/ContentManagement.jsx";
 import { SettingsManagement } from "./components/SettingsManagement.jsx";
+import { AuditLogPanel } from "./components/AuditLogPanel.jsx";
 
 export function AdminView() {
   const { t } = useTranslation();
@@ -60,6 +61,7 @@ export function AdminView() {
             { id: "users", label: t("adminNav.users") },
             { id: "content", label: t("adminNav.content") },
             { id: "settings", label: t("adminNav.settings") },
+            { id: "audit", label: t("adminNav.audit") },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -118,6 +120,12 @@ export function AdminView() {
       {activeTab === "settings" && (
         <div className="bg-surface border border-border-subtle rounded-card p-6 shadow-card">
           <SettingsManagement />
+        </div>
+      )}
+
+      {activeTab === "audit" && (
+        <div className="bg-surface border border-border-subtle rounded-card p-6 shadow-card">
+          <AuditLogPanel />
         </div>
       )}
     </div>

@@ -11,6 +11,7 @@
 
 import { Router } from 'express';
 import {
+  adminAuditLogFiltersSchema,
   adminContentActivationEnvelopeSchema,
   adminUserFiltersSchema,
   analyticsFiltersSchema,
@@ -113,6 +114,15 @@ export function adminRoutes(deps) {
 
   router.post('/settings/activate', ...protectWrite, async (req, res) => {
     res.json(await service.activateSettings(req.user, req.body));
+  });
+
+  // ---------------------------------------------------------------------------
+  // Admin Audit Log (live PostgreSQL AdminAuditLog feed)
+  // ---------------------------------------------------------------------------
+
+  router.get('/audit-logs', ...protectRead, async (req, res) => {
+    const filters = parse(adminAuditLogFiltersSchema, req.query);
+    res.json(await service.listAuditLogs(req.user, filters));
   });
 
   return router;

@@ -92,10 +92,10 @@ Review and confirm these differences before starting Task 1:
 - Updated `client/src/features/progress/ProgressView.jsx` with the **Course Progress & Completions** section displaying enrollment summary metrics, per-course progress bars, status badges, next-lesson/completion details, and direct Continue/Review course links alongside Practice/Review trends and the shared QWERTY key heat map.
 - Added matching EN/AR translations (`en.json`, `ar.json`) with 100% leaf-key parity and Playwright E2E coverage (`client/tests/e2e/progress.spec.js`).
 
-### 14. Clean & Wire Real-Product Admin Panel
-- Remove all remaining frontend development fixtures from `client/src/features/admin/`.
-- Wire every Admin tab to live PostgreSQL backend APIs: Overview (Analytics), Users, Courses, Content, Learning Settings, and Audit Log.
-- Clean up Admin UI layout, filters, confirmations, and error/empty states so it works as a real production tool.
+### 14. Clean & Wire Real-Product Admin Panel — ✅ Completed (2026-12-18)
+- Deleted dead `client/src/features/admin/components/ForumModeration.jsx` leftover from Task 3.
+- Added shared Zod contracts (`adminAuditLogFiltersSchema`, `adminAuditLogEntrySchema`, `adminAuditLogListSchema`), backend `GET /api/v1/admin/audit-logs` (`server/src/modules/admin/routes.js` & `service.js`), and live frontend `useAdminAuditLogs` + `AuditLogPanel.jsx` wired into `AdminView.jsx`.
+- All 6 Admin tabs (**Overview / Analytics**, **Courses**, **Users**, **Content**, **Learning Settings**, and **Audit Log**) are wired to live PostgreSQL APIs with EN/AR translations and WCAG 2.2 AA verification.
 
 ### 15. Global Frontend Design & Cleanliness Pass
 - Audit and polish all pages (`Landing`, `About`, `Games`, `Auth`, `Dashboard`, `Courses`, `Practice`, `Review`, `Progress`, `Achievements`, `Profile`, `Admin`) in Light & Dark modes and English & Arabic (RTL/LTR).
