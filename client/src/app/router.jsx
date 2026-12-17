@@ -47,6 +47,8 @@ import {
   GUEST_PASSAGES,
   getNextGuestPassage,
 } from '../features/guest/guestPassages.js';
+import { AboutPage } from '../features/public/AboutPage.jsx';
+import { PrivacyHowItWorksPage } from '../features/public/PrivacyHowItWorksPage.jsx';
 
 import { idSchema } from '@typeflow/shared';
 import { useAuth } from '../hooks/useAuth.js';
@@ -74,6 +76,8 @@ const VIEW_PATHS = {
   login: '/login',
   register: '/register',
   guestPractice: '/practice',
+  about: '/about',
+  privacy: '/privacy',
 };
 
 function routeForView(view) {
@@ -658,6 +662,30 @@ function AppRoutes() {
         <Route
           path="/guest/practice"
           element={<Navigate to="/practice" replace />}
+        />
+        <Route
+          path="/about"
+          element={
+            <PublicLayout activeTab="about">
+              <AboutPage />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/privacy"
+          element={
+            <PublicLayout activeTab="privacy">
+              <PrivacyHowItWorksPage />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/how-it-works"
+          element={
+            <PublicLayout activeTab="privacy">
+              <PrivacyHowItWorksPage />
+            </PublicLayout>
+          }
         />
         <Route path="/verify-email" element={<EmailVerificationRoute />} />
         <Route

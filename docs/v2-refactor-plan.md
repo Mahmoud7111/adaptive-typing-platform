@@ -82,10 +82,10 @@ Review and confirm these differences before starting Task 1:
 - Reuses `TypingSessionPage` + `OfficialResult` with curated passages (`client/src/features/guest/guestPassages.js`), instant local metrics (Net WPM, Raw/Final Accuracy), honest *"Guest attempt · not saved"* labeling, zero protected session API calls, desktop physical-keyboard viewport guidance, and English/Arabic + Light/Dark parity.
 - Added unit tests (`client/tests/unit/guest-mode.test.js`) and Playwright E2E tests (`client/tests/e2e/guest-mode.spec.js`). Guest Games entry will be wired once Task 10 lands.
 
-### 12. Add Public Pages & Update Landing Page
-- Add a **Games preview brief** section to `client/src/features/auth/LandingPage.jsx`.
-- Create additional public pages (`About Us`, `Games`, and `Privacy / How It Works`) under `client/src/features/public/` and link them in `PublicHeader.jsx` and the landing footer.
-- Wire expanded Registration fields and the **Continue with Google** button in `client/src/features/auth/AuthPages.jsx`, plus all new routes and `en.json`/`ar.json` translations.
+### 12. Add Public Pages & Update Landing Page — 🟡 Non-Games Completed (2026-12-17; Games page & Landing preview pending Task 10)
+- Created `client/src/features/public/AboutPage.jsx` (`/about`) and `client/src/features/public/PrivacyHowItWorksPage.jsx` (`/privacy` and `/how-it-works`) and linked them in `PublicHeader.jsx` and the landing footer (`LandingPage.jsx`).
+- Wired expanded Registration fields (`name`, optional `username`, `experienceLevel`, `targetWpm`, `dailyGoalMinutes`, `timezone`) and the **Continue with Google** button in `client/src/features/auth/AuthPages.jsx`, plus all new routes and `en.json`/`ar.json` translations with 100% EN/AR parity and E2E coverage (`client/tests/e2e/public-pages.spec.js`).
+- Remaining for Task 10 handoff: add the **Games preview brief** section to `LandingPage.jsx` and the public `Games` page under `client/src/features/public/`.
 
 ### 13. Build Unified User Progress UI
 - Update `client/src/features/progress/ProgressView.jsx` and `useProgress.js` to display combined Practice/Review trends, shared QWERTY key heat map, and Course progress/completions in one clear view.
