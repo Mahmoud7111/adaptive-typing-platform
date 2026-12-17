@@ -14,12 +14,28 @@ import { XIcon } from '../../components/ui/Icons.jsx';
 // Preserve the router's existing import while keeping marketing separate from forms.
 export { LandingPage } from './LandingPage.jsx';
 
+/** Resolve the configured API base URL for top-level OAuth redirects. */
+function getApiBaseUrl() {
+  return (import.meta.env.VITE_API_URL || '/api/v1').replace(/\/+$/, '');
+}
+
+/** Detect the browser's IANA timezone, falling back safely to UTC. */
+function detectTimezone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {
+    return 'UTC';
+  }
+}
+
 /** Map server failures to safe, translated messages without exposing response details. */
 function authMessageFor(error, t) {
   const messages = {
     INVALID_CREDENTIALS: 'invalidCredentials',
     EMAIL_NOT_VERIFIED: 'emailNotVerified',
     EMAIL_REGISTERED: 'emailRegistered',
+    USERNAME_TAKEN: 'usernameTaken',
+    EMAIL_UNVERIFIED_CONFLICT: 'emailUnverifiedConflict',
     RATE_LIMITED: 'rateLimited',
     EMAIL_UNAVAILABLE: 'verifyUnavailable',
     ACCOUNT_INACTIVE: 'accountInactive',
@@ -40,6 +56,8 @@ export function AuthModal({
   const isRegister = mode === 'register';
   const [notice, setNotice] = useState('');
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const defaultTimezone = detectTimezone();
+  const googleAuthUrl = `${getApiBaseUrl()}/auth/google`;
   const registrationSchema = registerSchema.refine(
     values => values.password === values.confirmPassword,
     {
@@ -56,9 +74,15 @@ export function AuthModal({
   } = useForm({
     resolver: zodResolver(isRegister ? registrationSchema : loginSchema),
     defaultValues: {
+      name: '',
       email: '',
       password: '',
       confirmPassword: '',
+      username: '',
+      timezone: defaultTimezone,
+      experienceLevel: 'beginner',
+      targetWpm: 40,
+      dailyGoalMinutes: 10,
     },
   });
   const {
@@ -76,7 +100,17 @@ export function AuthModal({
       });
       if (isRegister) {
         setNotice(t('auth.registerSuccess'));
-        reset({ email: values.email, password: '', confirmPassword: '' });
+        reset({
+          name: values.name,
+          email: values.email,
+          password: '',
+          confirmPassword: '',
+          username: values.username ?? '',
+          timezone: values.timezone || defaultTimezone,
+          experienceLevel: values.experienceLevel || 'beginner',
+          targetWpm: values.targetWpm ?? 40,
+          dailyGoalMinutes: values.dailyGoalMinutes ?? 10,
+        });
         setPasswordVisible(false);
       }
     } catch (error) {
@@ -149,6 +183,28 @@ export function AuthModal({
           </header>
 
           <form onSubmit={submit} className="auth-form" noValidate>
+            {isRegister && (
+              <div className="auth-field">
+                <label htmlFor="auth-name">{t('auth.nameLabel')}</label>
+                <input
+                  id="auth-name"
+                  type="text"
+                  autoComplete="name"
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby={errors.name ? 'auth-name-error' : undefined}
+                  placeholder={t('auth.namePlaceholder')}
+                  {...register('name')}
+                />
+                {errors.name && (
+                  <p id="auth-name-error" className="auth-field-error" role="alert">
+                    {errors.name.type === 'server'
+                      ? errors.name.message
+                      : t('auth.nameRequired')}
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="auth-field">
               <label htmlFor="auth-email">{t('auth.emailLabel')}</label>
               <input
@@ -216,29 +272,108 @@ export function AuthModal({
             </div>
 
             {isRegister && (
-              <div className="auth-field">
-                <label htmlFor="auth-confirm-password">
-                  {t('auth.confirmPasswordLabel')}
-                </label>
-                <input
-                  id="auth-confirm-password"
-                  type={passwordVisible ? 'text' : 'password'}
-                  dir="ltr"
-                  autoComplete="new-password"
-                  aria-invalid={Boolean(errors.confirmPassword)}
-                  aria-describedby={errors.confirmPassword ? 'auth-confirm-password-error' : undefined}
-                  {...register('confirmPassword')}
-                />
-                {errors.confirmPassword && (
-                  <p
-                    id="auth-confirm-password-error"
-                    className="auth-field-error"
-                    role="alert"
-                  >
-                    {errors.confirmPassword.message}
-                  </p>
-                )}
-              </div>
+              <>
+                <div className="auth-field">
+                  <label htmlFor="auth-confirm-password">
+                    {t('auth.confirmPasswordLabel')}
+                  </label>
+                  <input
+                    id="auth-confirm-password"
+                    type={passwordVisible ? 'text' : 'password'}
+                    dir="ltr"
+                    autoComplete="new-password"
+                    aria-invalid={Boolean(errors.confirmPassword)}
+                    aria-describedby={errors.confirmPassword ? 'auth-confirm-password-error' : undefined}
+                    {...register('confirmPassword')}
+                  />
+                  {errors.confirmPassword && (
+                    <p
+                      id="auth-confirm-password-error"
+                      className="auth-field-error"
+                      role="alert"
+                    >
+                      {errors.confirmPassword.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="auth-field">
+                    <label htmlFor="auth-username">{t('auth.usernameLabel')}</label>
+                    <input
+                      id="auth-username"
+                      type="text"
+                      dir="ltr"
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      placeholder={t('auth.usernamePlaceholder')}
+                      aria-invalid={Boolean(errors.username)}
+                      aria-describedby={errors.username ? 'auth-username-error' : undefined}
+                      {...register('username')}
+                    />
+                    {errors.username && (
+                      <p id="auth-username-error" className="auth-field-error" role="alert">
+                        {errors.username.type === 'server'
+                          ? errors.username.message
+                          : t('auth.invalidUsername')}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="auth-field">
+                    <label htmlFor="auth-experience-level">
+                      {t('auth.experienceLevelLabel')}
+                    </label>
+                    <select
+                      id="auth-experience-level"
+                      className="min-h-12 w-full rounded-control border border-border-control bg-surface px-3.5 text-base text-ink focus-visible:border-focus-ring"
+                      {...register('experienceLevel')}
+                    >
+                      <option value="beginner">{t('auth.experienceBeginner')}</option>
+                      <option value="intermediate">{t('auth.experienceIntermediate')}</option>
+                      <option value="advanced">{t('auth.experienceAdvanced')}</option>
+                    </select>
+                  </div>
+
+                  <div className="auth-field">
+                    <label htmlFor="auth-target-wpm">{t('auth.targetWpmLabel')}</label>
+                    <input
+                      id="auth-target-wpm"
+                      type="number"
+                      min={10}
+                      max={250}
+                      dir="ltr"
+                      aria-invalid={Boolean(errors.targetWpm)}
+                      {...register('targetWpm', { valueAsNumber: true })}
+                    />
+                  </div>
+
+                  <div className="auth-field">
+                    <label htmlFor="auth-daily-goal">{t('auth.dailyGoalLabel')}</label>
+                    <input
+                      id="auth-daily-goal"
+                      type="number"
+                      min={5}
+                      max={180}
+                      dir="ltr"
+                      aria-invalid={Boolean(errors.dailyGoalMinutes)}
+                      {...register('dailyGoalMinutes', { valueAsNumber: true })}
+                    />
+                  </div>
+                </div>
+
+                <div className="auth-field">
+                  <label htmlFor="auth-timezone">{t('auth.timezoneLabel')}</label>
+                  <input
+                    id="auth-timezone"
+                    type="text"
+                    dir="ltr"
+                    aria-invalid={Boolean(errors.timezone)}
+                    {...register('timezone')}
+                  />
+                </div>
+              </>
             )}
 
             {errors.root?.server && (
@@ -262,6 +397,19 @@ export function AuthModal({
                 ? t('common.loading')
                 : t(isRegister ? 'auth.registerAction' : 'auth.loginAction')}
             </button>
+
+            <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-muted" aria-hidden="true">
+              <span className="h-px flex-1 bg-border-subtle" />
+              <span>{t('auth.orDivider')}</span>
+              <span className="h-px flex-1 bg-border-subtle" />
+            </div>
+
+            <a
+              href={googleAuthUrl}
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-control border border-border-control bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-learning-accent hover:bg-learning-soft hover:text-learning-strong"
+            >
+              <span>{t('auth.continueWithGoogle')}</span>
+            </a>
           </form>
 
           {!isRegister && onForgotPassword && (
