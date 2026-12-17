@@ -18,24 +18,46 @@ import {
   summarizeModeGroup,
 } from '../../../client/src/features/progress/hooks/useProgress.js';
 import { completedSessions, keyStats } from '../../../client/tests/fixtures/data.js';
+import { mockStudentEnrollments } from '../../../client/src/mocks/courses.js';
 import en from '../../../client/src/i18n/dictionaries/en.json' with { type: 'json' };
 import ar from '../../../client/src/i18n/dictionaries/ar.json' with { type: 'json' };
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status });
 
-test('progressResponseSchema validates real progress DTOs and rejects invalid metrics', () => {
-  const valid = { sessions: completedSessions, keys: keyStats };
+test('progressResponseSchema validates unified progress DTOs and rejects invalid metrics or enrollments', () => {
+  const valid = {
+    sessions: completedSessions,
+    keys: keyStats,
+    enrollments: mockStudentEnrollments,
+  };
   assert.deepEqual(progressResponseSchema.parse(valid), valid);
 
   const missingLatency = {
     sessions: [{ ...completedSessions[0], netWpm: null, rawAccuracy: null }],
     keys: [{ ...keyStats[0], accuracy: null, avgMs: null, attempts: 0 }],
+    enrollments: [],
   };
   assert.equal(progressResponseSchema.safeParse(missingLatency).success, true);
   assert.equal(
     progressResponseSchema.safeParse({
       sessions: [{ ...completedSessions[0], rawAccuracy: 105 }],
+      keys: keyStats,
+      enrollments: [],
+    }).success,
+    false,
+  );
+  assert.equal(
+    progressResponseSchema.safeParse({
+      sessions: completedSessions,
+      keys: keyStats,
+      enrollments: [{ ...mockStudentEnrollments[0], progressPercent: 120 }],
+    }).success,
+    false,
+  );
+  assert.equal(
+    progressResponseSchema.safeParse({
+      sessions: completedSessions,
       keys: keyStats,
     }).success,
     false,
@@ -62,7 +84,11 @@ test('progressFiltersSchema validates draft filters and rejects unknown keys', (
 });
 
 test('fetchProgress validates response against progressResponseSchema', async (context) => {
-  const payload = { sessions: completedSessions, keys: keyStats };
+  const payload = {
+    sessions: completedSessions,
+    keys: keyStats,
+    enrollments: mockStudentEnrollments,
+  };
   context.mock.method(globalThis, 'fetch', async () => json(payload));
   const result = await fetchProgress();
   assert.deepEqual(result, payload);

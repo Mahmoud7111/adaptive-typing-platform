@@ -1,11 +1,13 @@
 /**
  * Shared progress, key-evidence, pair-evidence and reporting DTO contracts.
- * Current GET /progress returns { sessions, keys } without server-side query
- * filters; filter/pagination schemas below are draft contracts for future
- * server-side reporting endpoints and validated client-side filtering.
+ * Current GET /progress returns { sessions, keys, enrollments } without
+ * server-side query filters; filter/pagination schemas below are draft
+ * contracts for future server-side reporting endpoints and validated
+ * client-side filtering.
  */
 import { z } from 'zod';
 import { keyStatSchema } from './dashboard.js';
+import { enrollmentSummarySchema } from './enrollments.js';
 
 export { keyStatSchema };
 
@@ -93,10 +95,11 @@ export const progressSessionSchema = z.object({
   difficulty: difficultyLevelSchema.nullable().optional(),
 });
 
-/** Current GET /progress response DTO. */
+/** Current GET /progress response DTO: sessions, shared key evidence and owned enrollments. */
 export const progressResponseSchema = z.object({
   sessions: z.array(progressSessionSchema),
   keys: z.array(keyStatSchema),
+  enrollments: z.array(enrollmentSummarySchema),
 });
 
 /**

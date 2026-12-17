@@ -372,6 +372,8 @@ test('cross-user isolation, role checks, and beginner/partial path resumption', 
     // Unauthenticated and ADMIN requests are rejected on student-only routes.
     await request(app).get('/api/v1/users/me/enrollments').expect(401);
     await adminClient.agent.get('/api/v1/users/me/enrollments').expect(403);
+    await request(app).get('/api/v1/progress').expect(401);
+    await adminClient.agent.get('/api/v1/progress').expect(403);
 
     // Alice enrolls with empty progress -> resumes valid beginner work (Unit 0, Lesson 0).
     const enrollRes = await aliceClient.agent

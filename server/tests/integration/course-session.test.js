@@ -6,12 +6,15 @@
  * Auto-discovered by `scripts/database.js` against the guarded `typeflow_test`
  * database. Verifies ownership, prerequisite gates, alphabet isolation,
  * idempotent retries, conflicting retries, lossless concurrent two-course
- * submissions, forced mid-transaction rollback, and standalone session safety.
+ * submissions, forced mid-transaction rollback, standalone session safety,
+ * and unified progress composition with shared key evidence and enrollments.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  myEnrollmentsResponseSchema,
   ownedEnrollmentPathResponseSchema,
+  progressResponseSchema,
   sessionAssignmentSchema,
   sessionResultSchema,
 } from '@typeflow/shared';
@@ -199,6 +202,30 @@ test('BE-14 course session start/submit updates progress atomically and preserve
       });
       assert.equal(finalEnrollment.status, 'completed');
       assert.ok(finalEnrollment.completedAt instanceof Date);
+
+      // 7. Unified progress returns sessions, shared keys and owned enrollment progress together.
+      const progressRes = await agent.get('/api/v1/progress').expect(200);
+      const progress = progressResponseSchema.parse(progressRes.body);
+      const enrollmentsRes = await agent.get('/api/v1/users/me/enrollments').expect(200);
+      const { enrollments } = myEnrollmentsResponseSchema.parse(enrollmentsRes.body);
+      assert.deepEqual(progress.enrollments, enrollments);
+      assert.equal(progress.enrollments.length, 1);
+      assert.equal(progress.enrollments[0].status, 'completed');
+      assert.equal(progress.enrollments[0].progressPercent, 100);
+      assert.equal(progress.enrollments[0].completedLessonsCount, 2);
+      assert.equal(progress.enrollments[0].totalLessonsCount, 2);
+      assert.ok(progress.sessions.length >= 2);
+      assert.ok(progress.keys.length > 0);
+
+      // Key evidence is the same single shared profile returned by GET /path.
+      const sharedPathRes = await agent.get('/api/v1/path').expect(200);
+      assert.deepEqual(progress.keys, sharedPathRes.body.keys);
+
+      // Another student's unified progress contains none of this learner's data.
+      const otherProgressRes = await otherSession.agent.get('/api/v1/progress').expect(200);
+      const otherProgress = progressResponseSchema.parse(otherProgressRes.body);
+      assert.equal(otherProgress.sessions.length, 0);
+      assert.equal(otherProgress.enrollments.length, 0);
     } finally {
       await courseFixture.cleanup();
     }

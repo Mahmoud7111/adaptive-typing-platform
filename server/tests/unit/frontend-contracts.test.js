@@ -34,6 +34,7 @@ import {
   keyStats,
 } from '../../../client/tests/fixtures/data.js';
 import { studentUser } from '../../../client/tests/fixtures/data.js';
+import { mockStudentEnrollments } from '../../../client/src/mocks/courses.js';
 import { QueryClient } from '@tanstack/react-query';
 import { fetchDashboard } from '../../../client/src/api/dashboard.js';
 import en from '../../../client/src/i18n/dictionaries/en.json' with { type: 'json' };
@@ -365,7 +366,11 @@ test('current and mode-specific session DTOs match the shared contracts', () => 
 });
 
 test('current progress, gamification and admin DTO fixtures parse and reject invalid values', () => {
-  const progress = { sessions: completedSessions, keys: keyStats };
+  const progress = {
+    sessions: completedSessions,
+    keys: keyStats,
+    enrollments: mockStudentEnrollments,
+  };
   const gamification = {
     xp: studentUser.xp,
     level: studentUser.level,
@@ -384,6 +389,13 @@ test('current progress, gamification and admin DTO fixtures parse and reject inv
 
   assert.equal(
     progressResponseSchema.safeParse({ ...progress, sessions: [{ ...completedSessions[0], durationMs: -1 }] }).success,
+    false,
+  );
+  assert.equal(
+    progressResponseSchema.safeParse({
+      ...progress,
+      enrollments: [{ ...mockStudentEnrollments[0], courseId: '' }],
+    }).success,
     false,
   );
   assert.equal(

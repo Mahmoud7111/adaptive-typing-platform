@@ -555,10 +555,10 @@ Dashboard
 | UI query | Frontend entry | API returns |
 | --- | --- | --- |
 | Learning path | [useLearningPath.js](../client/src/features/learning-path/useLearningPath.js): useLearningPath() → [api/path.js](../client/src/api/path.js): fetchLearningPath() | Groups, key evidence and recommendation |
-| Progress | [useProgress.js](../client/src/features/progress/hooks/useProgress.js): useProgress() → [api/progress.js](../client/src/api/progress.js): fetchProgress() | Completed sessions and key evidence |
+| Progress | [useProgress.js](../client/src/features/progress/hooks/useProgress.js): useProgress() → [api/progress.js](../client/src/api/progress.js): fetchProgress() | Completed sessions, shared key evidence and owned enrollment progress |
 | Rewards | [useGamification.js](../client/src/features/gamification/hooks/useGamification.js): useGamification() → [api/gamification.js](../client/src/api/gamification.js): fetchGamification() | XP, level, streak and daily goal |
 
-**Schema coverage:** current auth/session responses are validated by shared runtime schemas. These summary response schemas still need feature-owner agreement; transport currently returns their JSON without that DTO validation.
+**Schema coverage:** current auth/session responses are validated by shared runtime schemas. These summary response schemas still need feature-owner agreement; `GET /progress` validates against `progressResponseSchema` server-side, while path and rewards transport currently return their JSON without that DTO validation.
 
 ### 6.4 Registration, mail, login and logout — current
 
