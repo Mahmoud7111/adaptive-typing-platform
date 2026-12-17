@@ -13,6 +13,22 @@ import { validateExerciseText } from './validator.js';
 const MIN_RETRY_BUDGET_MS = 250;
 
 /**
+ * Decision 0014 / updated SYS-63: external LLM generation is strictly limited
+ * to standalone `practice` and `review` sessions. Course lessons (`mode: 'lesson'`
+ * or any session carrying `spec.course`) must use authored or deterministic
+ * local text only with zero LLM calls.
+ *
+ * @param {object} spec Validated generation spec.
+ * @returns {boolean} True only for non-course practice or review specs.
+ */
+export function isLlmPermittedForSpec(spec) {
+  if (!spec || spec.course) {
+    return false;
+  }
+  return spec.mode === 'practice' || spec.mode === 'review';
+}
+
+/**
  * Create the bounded generation service.
  * @param {object} [options]
  * @param {object} [options.database] Prisma client for cache and GenerationAttempt records.
@@ -75,14 +91,17 @@ export function createGenerationService({
       userId = null,
       recentText = null,
       relaxations = [],
+      allowLlm = true,
     }) {
       const cacheKey = buildGenerationCacheKey(spec);
+      const llmAllowed = allowLlm !== false && isLlmPermittedForSpec(spec);
       const attempts = [];
       let attemptNumber = 0;
 
       // 1. Check compatibility-validated cache first (skipping back-to-back repeat).
+      // Non-LLM specs (courses/lessons) must never reuse an LLM-sourced cache row.
       const hit = await textCache.lookupValid(spec, { blockedWords, recentText });
-      if (hit) {
+      if (hit && (llmAllowed || hit.source !== 'llm')) {
         attemptNumber += 1;
         const recorded = await recordAttempt({
           userId,
@@ -105,8 +124,9 @@ export function createGenerationService({
       }
 
       // 2. Bounded server-only LLM attempt with at most 1 retry on invalid_output.
+      // Strictly gated to standalone practice/review sessions per Decision 0014.
       const deadlineMs = now().getTime() + totalBudgetMs;
-      if (client.isConfigured) {
+      if (llmAllowed && client.isConfigured) {
         let feedback = [];
         for (let iteration = 0; iteration < 2; iteration += 1) {
           const remainingMs = deadlineMs - now().getTime();

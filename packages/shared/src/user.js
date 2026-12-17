@@ -1,12 +1,22 @@
 /** Public account DTOs shared by authentication and profile API boundaries. */
 import { z } from 'zod';
-import { userRoleSchema, themePreferenceSchema, uiLocaleSchema } from './enums.js';
+import {
+  authProviderSchema,
+  experienceLevelSchema,
+  themePreferenceSchema,
+  uiLocaleSchema,
+  userRoleSchema,
+} from './enums.js';
 
 // Only owner-visible fields belong here; exclude hashes, tokens and auth records.
 export const publicUserSchema = z.object({
   id: z.uuid(),
   email: z.email(),
   name: z.string().nullable(),
+  username: z.string().nullable().optional(),
+  experienceLevel: experienceLevelSchema.optional(),
+  authProvider: authProviderSchema.optional(),
+  hasPassword: z.boolean().optional(),
   role: userRoleSchema,
   timezone: z.string(),
   targetWpm: z.number().int(),

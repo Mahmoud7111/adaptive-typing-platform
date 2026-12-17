@@ -24,6 +24,7 @@ export function parseEnvironment(input) {
     JWT_SECRET: z.string().min(32).refine(value => value !== 'replace-with-a-generated-local-secret'),
     SMTP_HOST: z.string().min(1).default('localhost'),
     SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+    SMTP_SECURE: z.enum(['auto', 'true', 'false']).default('auto'),
     SMTP_USER: z.string().default(''),
     SMTP_PASSWORD: z.string().default(''),
     MAIL_FROM: z.string().min(1).default('TypeFlow <no-reply@typeflow.local>'),
@@ -38,6 +39,12 @@ export function parseEnvironment(input) {
     LLM_TOTAL_BUDGET_MS: z.coerce.number().int().min(500).max(60000).default(7000),
     COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
     COOKIE_SECURE: z.enum(['auto', 'true', 'false']).default('auto'),
+    GOOGLE_CLIENT_ID: z.string().default(''),
+    GOOGLE_CLIENT_SECRET: z.string().default(''),
+    GOOGLE_CALLBACK_URL: z
+      .string()
+      .default('')
+      .refine(value => value === '' || hasProtocol(value, ['http:', 'https:'])),
   });
   const result = schema.safeParse(input);
   if (!result.success) {
@@ -59,8 +66,11 @@ export function redactEnvironment(config = {}) {
     CLIENT_URL: config.CLIENT_URL,
     SMTP_HOST: config.SMTP_HOST,
     SMTP_PORT: config.SMTP_PORT,
+    SMTP_SECURE: config.SMTP_SECURE,
+    SMTP_AUTH_CONFIGURED: Boolean(config.SMTP_USER && config.SMTP_PASSWORD),
     LLM_PROVIDER: config.LLM_PROVIDER,
     COOKIE_SAME_SITE: config.COOKIE_SAME_SITE,
     COOKIE_SECURE: config.COOKIE_SECURE,
+    GOOGLE_OAUTH_CONFIGURED: Boolean(config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET),
   };
 }

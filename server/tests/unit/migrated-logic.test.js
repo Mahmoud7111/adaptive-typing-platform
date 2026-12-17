@@ -84,8 +84,25 @@ test('recommendation follows the current weakest unlocked key after its evidence
   assert.notEqual(before.reason, after.reason);
 });
 test('schemas reject malformed events/passwords and strip registration roles', () => {
-  assert.equal(registerSchema.parse({ email: ' USER@EXAMPLE.COM ', password: 'Strong123', role: 'ADMIN' }).role, undefined);
-  assert.equal(registerSchema.safeParse({ email: 'x@example.com', password: 'abcdefgh' }).success, false);
+  assert.equal(
+    registerSchema.parse({
+      name: '  Test Student  ',
+      email: ' USER@EXAMPLE.COM ',
+      password: 'Strong123',
+      confirmPassword: 'Strong123',
+      role: 'ADMIN',
+    }).role,
+    undefined,
+  );
+  assert.equal(
+    registerSchema.safeParse({
+      name: 'Test Student',
+      email: 'x@example.com',
+      password: 'abcdefgh',
+      confirmPassword: 'abcdefgh',
+    }).success,
+    false,
+  );
   assert.equal(submissionSchema.safeParse({ events: [{ seq: 0, type: 'insert', t: 0, char: 'ab' }], finishTimeMs: 0 }).success, false);
   assert.equal(profileSchema.safeParse({ timezone: 'not/a/timezone' }).success, false);
   assert.equal(profileSchema.safeParse({ preferences: { uiLocale: 'ar' } }).success, true);

@@ -4,6 +4,7 @@ import { transaction } from '../../db/transaction.js';
 import { publicUser } from './dto.js';
 import { generateToken, hashToken } from '../auth/tokens.js';
 import { recordAdminAudit } from '../admin/audit.js';
+import { emailChangeEmail } from '../../integrations/mailer/templates.js';
 import {
   executeAccountDeletionInTransaction,
   runRecoverableArtifactCleanup,
@@ -59,7 +60,14 @@ export function createUserService({
       if (Object.keys(data).length === 0) {
         throw new HttpError(400, 'INVALID_REQUEST', 'At least one profile field is required');
       }
-      return publicUser(await database.user.update({ where: { id: userId }, data }));
+      try {
+        return publicUser(await database.user.update({ where: { id: userId }, data }));
+      } catch (error) {
+        if (error.code === 'P2002') {
+          throw new HttpError(409, 'USERNAME_TAKEN', 'Username is already taken');
+        }
+        throw error;
+      }
     },
 
     /**
@@ -313,6 +321,9 @@ export function createUserService({
       });
     },
     async changePassword(user, input) {
+      if (!user.passwordHash) {
+        throw new HttpError(400, 'PASSWORD_NOT_SET', 'Password login is not enabled for this account');
+      }
       if (!await bcrypt.compare(input.currentPassword, user.passwordHash)) throw new HttpError(400, 'INVALID_PASSWORD', 'Current password is incorrect');
       const passwordHash = await bcrypt.hash(input.newPassword, 10);
       await transaction(database, async tx => {
@@ -324,6 +335,9 @@ export function createUserService({
       return { message: 'Password updated. Please sign in again.' };
     },
     async requestEmailChange(user, input) {
+      if (!user.passwordHash) {
+        throw new HttpError(400, 'PASSWORD_NOT_SET', 'Email change requires a local password');
+      }
       if (!await bcrypt.compare(input.currentPassword, user.passwordHash)) {
         throw new HttpError(400, 'INVALID_PASSWORD', 'Current password is incorrect');
       }
@@ -340,8 +354,9 @@ export function createUserService({
       });
       const url = new URL('/verify-email', config.CLIENT_URL);
       url.searchParams.set('token', token);
+      const emailPayload = emailChangeEmail({ url, name: user.name });
       try {
-        await sendMail({ to: input.newEmail, subject: 'Confirm your new TypeFlow email', text: `Confirm your new email (valid for 24 hours):\n${url}` });
+        await sendMail({ to: input.newEmail, ...emailPayload });
       } catch {
         throw new HttpError(503, 'EMAIL_UNAVAILABLE', 'Email delivery is temporarily unavailable');
       }
@@ -354,9 +369,13 @@ export function createUserService({
      * outside the database transaction with durable retry on failure.
      * A wrong password, changed account, or last active Admin is rejected before deletion.
      */
-    async remove(user, { password }) {
-      if (!await bcrypt.compare(password, user.passwordHash)) {
-        throw new HttpError(400, 'INVALID_PASSWORD', 'Password is incorrect');
+    async remove(user, { password, confirmEmail } = {}) {
+      if (user.passwordHash) {
+        if (!password || !await bcrypt.compare(password, user.passwordHash)) {
+          throw new HttpError(400, 'INVALID_PASSWORD', 'Password is incorrect');
+        }
+      } else if (confirmEmail !== undefined && confirmEmail !== user.email) {
+        throw new HttpError(400, 'INVALID_CONFIRMATION', 'Confirmation email does not match this account');
       }
       const instant = now();
       const { artifactManifest } = await transaction(database, async (tx) => {

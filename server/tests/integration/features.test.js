@@ -251,8 +251,27 @@ test('FE-02/FE-05 real HTTP session transport accepts the canonical captured pay
 
 test('registration, single-use verification, CSRF, logout and reset revocation', async () => fixture(async ({ agent, inbox, database, emails, prefix }) => {
   const email = `${prefix}@example.test`; emails.push(email);
-  await agent.post('/api/v1/auth/register').send({ email, password, role: 'ADMIN' }).expect(201);
-  assert.equal((await database.user.findUnique({ where: { email } })).role, 'STUDENT');
+  const username = `u_${prefix.replace(/[^a-z0-9]/gi, '').slice(-12).toLowerCase()}`;
+  await agent.post('/api/v1/auth/register').send({
+    name: 'Test Student',
+    email,
+    password,
+    confirmPassword: password,
+    username,
+    timezone: 'Africa/Cairo',
+    experienceLevel: 'intermediate',
+    targetWpm: 65,
+    dailyGoalMinutes: 20,
+    role: 'ADMIN',
+  }).expect(201);
+  const created = await database.user.findUnique({ where: { email } });
+  assert.equal(created.role, 'STUDENT');
+  assert.equal(created.name, 'Test Student');
+  assert.equal(created.username, username);
+  assert.equal(created.timezone, 'Africa/Cairo');
+  assert.equal(created.experienceLevel, 'intermediate');
+  assert.equal(created.targetWpm, 65);
+  assert.equal(created.dailyGoalMinutes, 20);
   await agent.post('/api/v1/auth/login').send({ email, password }).expect(403);
   const token = emailToken(inbox.at(-1));
   await agent.post('/api/v1/auth/verify-email').send({ email: `wrong-${email}`, token }).expect(400);
@@ -268,6 +287,33 @@ test('registration, single-use verification, CSRF, logout and reset revocation',
   await agent.post('/api/v1/auth/forgot-password').send({ email }).expect(200);
   await agent.post('/api/v1/auth/reset-password').send({ token: emailToken(inbox.at(-1)), password: 'ChangedPass123', confirmPassword: 'ChangedPass123' }).expect(200);
   await agent.get('/api/v1/auth/me').set('Cookie', resetCookie).expect(401);
+}));
+
+test('expanded registration distinguishes duplicate username and email conflicts', async () => fixture(async ({ agent, emails, prefix }) => {
+  const email = `${prefix}@example.test`; emails.push(email);
+  const username = `u_${prefix.replace(/[^a-z0-9]/gi, '').slice(-12).toLowerCase()}`;
+  await agent.post('/api/v1/auth/register').send({
+    name: 'First Student',
+    email,
+    password,
+    confirmPassword: password,
+    username,
+  }).expect(201);
+  const dupUsername = await agent.post('/api/v1/auth/register').send({
+    name: 'Another Student',
+    email: `other-${email}`,
+    password,
+    confirmPassword: password,
+    username,
+  }).expect(409);
+  assert.equal(dupUsername.body.error.code, 'USERNAME_TAKEN');
+  const dupEmail = await agent.post('/api/v1/auth/register').send({
+    name: 'Another Student',
+    email,
+    password,
+    confirmPassword: password,
+  }).expect(409);
+  assert.equal(dupEmail.body.error.code, 'EMAIL_REGISTERED');
 }));
 
 test('profile, permissions, password change and account deletion', async () => fixture(async ({ agent, user, login, database, app }) => {

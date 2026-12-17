@@ -202,6 +202,7 @@ export function createSessionService({
           });
           courseInfo = {
             level: lesson.difficulty ?? enrollment.courseVersion.level,
+            authoredText: typeof lesson.text === 'string' && lesson.text.trim() ? lesson.text.trim() : null,
             keysIntroduced,
             allowedAlphabet,
             courseContext: {
@@ -344,27 +345,70 @@ export function createSessionService({
             `Generation specification is not feasible: ${built.errors.map(error => error.message).join('; ')}`,
           );
         }
-        const generated = await generationService.generateForSpec({
-          spec: built.spec,
-          keys: selectedKeys.map(row => ({
-            key: row.key,
-            weight: keyWeight(row, startState.targetWpm),
-          })),
-          wordLists: contentBundle.wordLists,
-          blockedWords: contentBundle.blockedWords,
-          userId: user.id,
-          recentText: startState.recentText,
-          relaxations: built.relaxations,
-        });
-        text = generated.text;
-        sessionSource = generated.source;
-        generatedAttempts = generated.attempts;
-        generation = generationMetadata(
-          built.spec,
-          contentBundle.version,
-          generated.strategy,
-          generated.relaxations,
-        );
+        const allowLlm = input.mode === 'practice' && !startState.courseInfo;
+        const authoredCourseText = startState.courseInfo?.authoredText ?? null;
+        if (authoredCourseText) {
+          const authoredSpec = buildSpec({
+            mode: input.mode,
+            allowedCharacters,
+            focusKeys: modeFields.focusKeys ?? [],
+            difficulty: adaptive.difficulty,
+            length: {
+              target: [...authoredCourseText].length,
+              min: [...authoredCourseText].length,
+              max: [...authoredCourseText].length,
+              tolerance: 0,
+            },
+            wordListIds: contentBundle.wordLists.map(list => list.id),
+            course: startState.courseInfo.context,
+            settingsVersion: settings.id,
+            engineVersion: 'teammate-migration-v1',
+            contentVersion: contentBundle.version,
+            validationVersion: CONTENT_VALIDATION_VERSION,
+            themes: contentBundle.themes,
+            wordLists: contentBundle.wordLists,
+          });
+          if (
+            authoredSpec.ok
+            && validateExerciseText(authoredCourseText, authoredSpec.spec, {
+              blockedWords: contentBundle.blockedWords,
+            }).ok
+          ) {
+            text = authoredCourseText;
+            sessionSource = 'fallback';
+            generatedAttempts = [];
+            generation = generationMetadata(
+              authoredSpec.spec,
+              contentBundle.version,
+              'authored',
+              authoredSpec.relaxations,
+            );
+          }
+        }
+        if (!text) {
+          const generated = await generationService.generateForSpec({
+            spec: built.spec,
+            keys: selectedKeys.map(row => ({
+              key: row.key,
+              weight: keyWeight(row, startState.targetWpm),
+            })),
+            wordLists: contentBundle.wordLists,
+            blockedWords: contentBundle.blockedWords,
+            userId: user.id,
+            recentText: startState.recentText,
+            relaxations: built.relaxations,
+            allowLlm,
+          });
+          text = generated.text;
+          sessionSource = generated.source;
+          generatedAttempts = generated.attempts;
+          generation = generationMetadata(
+            built.spec,
+            contentBundle.version,
+            generated.strategy,
+            generated.relaxations,
+          );
+        }
       }
       if (input.mode === 'placement' || input.mode === 'review') {
         const fixedTextLength = [...text].length;

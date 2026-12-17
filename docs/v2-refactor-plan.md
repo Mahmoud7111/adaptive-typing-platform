@@ -45,21 +45,27 @@ Review and confirm these differences before starting Task 1:
 - Added `GameScore` table (`onDelete: Cascade` on `User`, indexed by `(userId, gameType, createdAt)` and `(gameType, mode, score)`).
 - Created additive migration `server/prisma/migrations/20261217000000_v2_schema_oauth_games_drop_forum/migration.sql` and exported clean reference SQL schema to `server/prisma/schema.sql` (fresh PostgreSQL `prisma migrate deploy` & `db:seed` verified via GitHub Actions CI).
 
-### 5. Expand Registration (Backend & Shared)
-- Extend `registerSchema` (`packages/shared/src/auth.js`) and `server/src/modules/auth/service.js` to accept and validate fuller registration data (Full Name, Display Name/Username, Email, Password + Confirm, Timezone, Experience Level / Target WPM, Daily Goal).
+### 5. Expand Registration (Backend & Shared) — ✅ Completed (2026-12-17)
+- Added `experienceLevelSchema` (`packages/shared/src/enums.js`) and shared reusable `timezoneSchema`, `targetWpmSchema`, `dailyGoalMinutesSchema`, and `usernameSchema` validators (`packages/shared/src/settings.js`).
+- Extended `registerSchema` (`packages/shared/src/auth.js`) with required `name`, `email`, `password`, and `confirmPassword` plus optional `username` (blank input normalized to `undefined`), `timezone` (`"UTC"`), `experienceLevel` (`"beginner"`), `targetWpm` (`40`), and `dailyGoalMinutes` (`10`) while stripping unknown fields like `role`.
+- Updated `server/src/modules/auth/service.js` to persist all expanded registration fields (`authProvider: 'local'`, `role: 'STUDENT'`) and distinguish `P2002` conflicts between `409 USERNAME_TAKEN` and `409 EMAIL_REGISTERED`, and updated `publicUser` / `publicUserSchema` and `users/service.js` to expose and protect `username` and `experienceLevel`.
+- Added unit tests (`server/tests/unit/auth-registration.test.js`) and updated unit/integration registration tests (`migrated-logic.test.js`, `features.test.js`).
 
-### 6. Implement Google OAuth 2.0 Authentication (Backend)
-- Add `/api/v1/auth/google` and `/api/v1/auth/google/callback` routes using official Google OAuth / OIDC verification.
-- Handle new user creation, safe verified-email account linking, revocable `AuthSession`, httpOnly JWT cookie, CSRF token issuance, and passwordless account deletion.
+### 6. Implement Google OAuth 2.0 Authentication (Backend) — ✅ Completed (2026-12-17)
+- Added optional `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_CALLBACK_URL` environment configuration in `server/src/config/env.js` and `server/.env.example`.
+- Implemented official Google OAuth 2.0 + OIDC PKCE and JWKS RS256 ID-token verification in `server/src/integrations/oauth/google.js` (strict `iss`, `aud`, `nonce`, and `email_verified === true` enforcement with signed HttpOnly `oauth_state` cookie).
+- Added `/api/v1/auth/google` and `/api/v1/auth/google/callback` routes (`server/src/modules/auth/routes.js`) and `loginWithGoogle` (`server/src/modules/auth/service.js`) supporting new user creation, safe verified-email account linking (rejecting unverified conflicts with `409 EMAIL_UNVERIFIED_CONFLICT`), revocable `AuthSession`, httpOnly JWT cookie, and CSRF token issuance.
+- Updated `deleteAccountSchema`, `publicUserSchema`/`publicUser` (`authProvider`, `hasPassword`), `auth/service.js` `login`, and `users/service.js` (`remove`, `changePassword`, `requestEmailChange`) to support passwordless OAuth-only account deletion and safe guards, verified with unit tests in `server/tests/unit/google-oauth.test.js`.
 
-### 7. Verify Real Email Delivery (Nodemailer)
-- Audit `server/src/integrations/mailer/index.js` and `templates.js`.
-- Configure and test real SMTP delivery (verification, password reset, and email change emails) alongside local Mailpit support.
+### 7. Verify Real Email Delivery (Nodemailer) — ✅ Completed (2026-12-17)
+- Audited and upgraded `server/src/integrations/mailer/index.js` (`buildTransportOptions`, `SMTP_SECURE` auto/true/false, `greetingTimeout`, automatic `requireTLS` for authenticated remote STARTTLS, `.verify()` and `.close()` helpers) alongside local Mailpit support.
+- Replaced the placeholder `server/src/integrations/mailer/templates.js` with XSS-safe HTML + plain-text templates (`verificationEmail`, `passwordResetEmail`, `emailChangeEmail`) and wired them into `server/src/modules/auth/service.js` and `server/src/modules/users/service.js`.
+- Added `server/src/scripts/verify-mail.js` for safe redacted SMTP verification/smoke sends and `server/tests/unit/mailer.test.js` verifying transport options, escaping, and real SMTP wire delivery over loopback.
 
-### 8. Verify Live LLM & Adaptive Engine + Restrict LLM to Practice & Review Only
-- Test live OpenAI-compatible LLM generation, validation, single retry, caching, and fallback end-to-end.
-- Verify adaptive focus selection, weakness scoring, mastery thresholds, and spaced review updates against real PostgreSQL data.
-- Update `server/src/modules/sessions/service.js` and starter course content so **LLM generation runs only in `practice` and `review`**, while **courses use authored/deterministic text only** (zero LLM calls in courses).
+### 8. Verify Live LLM & Adaptive Engine + Restrict LLM to Practice & Review Only — ✅ Completed (2026-12-17)
+- Added `isLlmPermittedForSpec()` guard in `server/src/modules/generation/service.js` and explicit `allowLlm` gating + optional validated authored-text support in `server/src/modules/sessions/service.js` so **LLM generation runs strictly in standalone `practice` and `review`**, while **courses (`mode: 'lesson'` and course-bound practice) serve authored/deterministic text only** with zero LLM calls and no LLM-cache reuse.
+- Added `server/tests/unit/llm-mode-restriction.test.js` verifying zero LLM calls on lessons/courses alongside standalone LLM generation, retry, caching, and fallback, plus `server/src/scripts/verify-llm.js` for redacted live LLM smoke verification.
+- Verified content validation (`npm run content:validate`), adaptive/spaced-review/generation unit suites (`npm test`), and linter (`npm run lint`).
 
 ### 9. Build Unified User Progress API (Practice + Courses)
 - Extend `GET /api/v1/progress` to return practice/review trends, shared QWERTY key evidence, and course enrollment/lesson completion progress together.
