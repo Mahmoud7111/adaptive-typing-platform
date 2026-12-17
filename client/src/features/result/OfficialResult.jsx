@@ -17,11 +17,14 @@ export function OfficialResult({
   assignedText = '',
   typedText = '',
   isOfficial = true,
+  isGuest = false,
   showRewards = true,
   busy = false,
   onContinue,
   onRetry,
   onNextLesson,
+  onGuestRegister,
+  onNextPassage,
   onViewProgress,
 }) {
   const { t, isRTL } = useTranslation();
@@ -53,18 +56,22 @@ export function OfficialResult({
         <div className="inline-flex items-center gap-2 py-1.5 px-3.5 rounded-full bg-success-soft text-success-text text-[14px] font-bold mb-3">
           <CheckIcon size={16} />
           <span>
-            {isOfficial
-              ? t('results.officialResult')
-              : t('results.developmentSampleLabel')}
+            {isGuest
+              ? t('guest.resultBadge')
+              : isOfficial
+                ? t('results.officialResult')
+                : t('results.developmentSampleLabel')}
           </span>
         </div>
         <h1 className="font-display rtl:font-arabic text-[32px] leading-[44px] font-bold max-md:text-[24px] max-md:leading-[32px]">
           {t('results.completedTitle')}
         </h1>
         <p className="text-[16px] leading-[26px] font-normal text-muted mt-1.5">
-          {isOfficial
-            ? t('results.officialDescription')
-            : t('results.developmentSampleDescription')}
+          {isGuest
+            ? t('guest.resultDescription')
+            : isOfficial
+              ? t('results.officialDescription')
+              : t('results.developmentSampleDescription')}
         </p>
       </div>
 
@@ -274,6 +281,53 @@ export function OfficialResult({
                   .filter(Boolean)
                   .join(' ')}
               />
+            </button>
+          </>
+        ) : isGuest ? (
+          <>
+            <button
+              type="button"
+              onClick={onRetry}
+              disabled={busy}
+              className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-border-control bg-surface px-6 font-body text-[16px] font-bold text-ink rtl:font-arabic hover:border-ink hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <RotateCcwIcon size={18} />
+              <span>{t('sessionFlow.practiceAgain')}</span>
+            </button>
+
+            {onNextPassage && (
+              <button
+                type="button"
+                onClick={onNextPassage}
+                disabled={busy}
+                className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-border-control bg-surface px-6 font-body text-[16px] font-bold text-ink rtl:font-arabic hover:border-learning-accent hover:bg-learning-soft hover:text-learning-strong disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <span>{t('guest.tryAnotherPassage')}</span>
+              </button>
+            )}
+
+            {onGuestRegister && (
+              <button
+                type="button"
+                onClick={onGuestRegister}
+                disabled={busy}
+                className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-action-primary px-8 font-body text-[16px] font-bold text-action-foreground shadow-primary rtl:font-arabic hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <span>{t('guest.createAccountToSave')}</span>
+                <ArrowRightIcon
+                  size={18}
+                  className={isRTL ? 'rotate-180' : 'transform-none'}
+                />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onContinue}
+              disabled={busy}
+              className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-surface px-5 text-sm font-bold text-muted hover:border-border-control hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {t('guest.backToGuestPractice')}
             </button>
           </>
         ) : (

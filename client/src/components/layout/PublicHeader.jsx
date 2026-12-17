@@ -48,6 +48,7 @@ export function PublicHeader({ activeTab, onNavigate }) {
 
   const destinations = [
     { id: 'landing', label: t('nav.home') },
+    { id: 'guestPractice', label: t('nav.guestPractice') },
   ];
 
   /** Keep phone and desktop destinations and selected-page semantics identical. */

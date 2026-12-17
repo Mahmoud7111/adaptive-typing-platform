@@ -43,6 +43,7 @@ import { MyCoursesPage } from '../features/courses/pages/MyCoursesPage.jsx';
 import { CoursePathPage } from '../features/courses/pages/CoursePathPage.jsx';
 import { PlacementPage } from '../features/placement/PlacementPage.jsx';
 import { ReviewPage } from '../features/review/ReviewPage.jsx';
+import { GuestPracticePage } from '../features/guest/GuestPracticePage.jsx';
 
 import { idSchema } from '@typeflow/shared';
 import { useAuth } from '../hooks/useAuth.js';
@@ -69,6 +70,7 @@ const VIEW_PATHS = {
   typing: '/typing',
   login: '/login',
   register: '/register',
+  guestPractice: '/guest/practice',
 };
 
 function routeForView(view) {
@@ -114,6 +116,24 @@ function LandingRoute() {
       <LandingPage
         onStartLearning={() => navigate(destination)}
         onLogin={() => navigate(status === 'authenticated' ? destination : '/login')}
+      />
+    </PublicLayout>
+  );
+}
+
+/** Public Guest Practice route — unauthenticated visitors can practise without saving account state. */
+function GuestPracticeRoute() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  return (
+    <PublicLayout activeTab="guestPractice">
+      <GuestPracticePage
+        onRegister={() => navigate('/register')}
+        onLogin={() => navigate('/login')}
+        onDashboard={() =>
+          navigate(user?.role === 'admin' ? '/admin' : '/dashboard')
+        }
+        onHome={() => navigate('/')}
       />
     </PublicLayout>
   );
@@ -535,6 +555,7 @@ function AppRoutes() {
       </Dialog>
       <Routes>
         <Route path="/" element={<LandingRoute />} />
+        <Route path="/guest/practice" element={<GuestPracticeRoute />} />
         <Route path="/verify-email" element={<EmailVerificationRoute />} />
         <Route
           path="/forgot-password"
