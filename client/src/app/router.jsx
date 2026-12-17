@@ -126,21 +126,23 @@ function LandingRoute() {
 
 /**
  * Shared Practice route accessible to both signed-in Students and anonymous Guests.
- * Students run real server-assigned adaptive practice; Guests see the exact same
- * Practice screen inside the dashboard shell (with other tabs locked) and run local
- * curated attempts with zero protected API writes.
+ * Students see PracticeSetup inside StudentShell and run real server-assigned adaptive
+ * practice; Guests launch directly into the TypingSessionPage on desktop viewports
+ * (or see physical-keyboard DeviceGuidance on narrow/touch devices) with zero API writes.
  */
 function PracticeEntryRoute({
   onStartStudentPractice,
   onNavigate,
   onLogout,
   viewportWidth,
-  onShowDeviceGuidance,
 }) {
   const { status, user } = useAuth();
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [guestAttempt, setGuestAttempt] = useState(null);
+  const [guestAttempt, setGuestAttempt] = useState(() => ({
+    attemptKey: `${GUEST_PASSAGES[0].id}-initial`,
+    passage: GUEST_PASSAGES[0],
+  }));
 
   if (status === 'loading') {
     return (
@@ -172,45 +174,42 @@ function PracticeEntryRoute({
     );
   }
 
-  /** Start or advance a local guest practice attempt on desktop viewports. */
-  const startGuestAttempt = (passage = GUEST_PASSAGES[0]) => {
-    const isTouchPrimary =
-      typeof window !== 'undefined' &&
-      Boolean(window.matchMedia?.('(pointer: coarse)').matches);
-    if (viewportWidth < 1024 || isTouchPrimary) {
-      onShowDeviceGuidance();
-      return;
-    }
-    setGuestAttempt({
-      attemptKey: `${passage.id}-${Date.now()}`,
-      passage,
-    });
-  };
+  const isTouchPrimary =
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+  const isDesktopEligible = viewportWidth >= 1024 && !isTouchPrimary;
 
-  if (guestAttempt) {
+  if (!isDesktopEligible) {
     return (
-      <TypingSessionPage
-        key={guestAttempt.attemptKey}
-        sessionId={guestAttempt.attemptKey}
-        mode={t('guest.modeLabel')}
-        assignedText={guestAttempt.passage.text}
-        isFixture
-        isGuest
-        onExit={() => setGuestAttempt(null)}
-        onGuestRegister={() => navigate('/register')}
-        onNextPassage={() =>
-          startGuestAttempt(getNextGuestPassage(guestAttempt.passage.id))
-        }
-      />
+      <PublicLayout activeTab="guestPractice">
+        <div className="mx-auto w-full max-w-[var(--content-max)] px-4 py-8 sm:px-6 sm:py-12 xl:px-8">
+          <DeviceGuidance
+            onBack={() => navigate('/')}
+            backLabel={t('guest.backHome')}
+          />
+        </div>
+      </PublicLayout>
     );
   }
 
   return (
-    <PublicLayout activeTab="guestPractice">
-      <div className="mx-auto w-full max-w-[var(--content-max)] px-4 py-8 sm:px-6 sm:py-12 xl:px-8">
-        <PracticeSetup isGuest onStart={() => startGuestAttempt(GUEST_PASSAGES[0])} />
-      </div>
-    </PublicLayout>
+    <TypingSessionPage
+      key={guestAttempt.attemptKey}
+      sessionId={guestAttempt.attemptKey}
+      mode={t('guest.modeLabel')}
+      assignedText={guestAttempt.passage.text}
+      isFixture
+      isGuest
+      onExit={() => navigate('/')}
+      onGuestRegister={() => navigate('/register')}
+      onNextPassage={() => {
+        const nextPassage = getNextGuestPassage(guestAttempt.passage.id);
+        setGuestAttempt({
+          attemptKey: `${nextPassage.id}-${Date.now()}`,
+          passage: nextPassage,
+        });
+      }}
+    />
   );
 }
 
@@ -653,7 +652,6 @@ function AppRoutes() {
               onNavigate={onNavigate}
               onLogout={handleLogout}
               viewportWidth={viewportWidth}
-              onShowDeviceGuidance={() => setDeviceGuidanceOpen(true)}
             />
           }
         />

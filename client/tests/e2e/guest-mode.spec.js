@@ -60,29 +60,14 @@ test('anonymous visitor can enter Guest Practice from Landing, complete a passag
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
 
-  // Navigate to Practice inside the dashboard shell from the hero link.
+  // Clicking the hero practice CTA opens the typing page directly with no dashboard shell.
   await page
     .locator('.landing-hero')
     .getByRole('link', { name: 'Try practice as a guest' })
     .click();
   await expect(page).toHaveURL(/\/practice$/);
-  await expect(
-    page.getByRole('heading', { name: 'Adaptive Practice Setup' }),
-  ).toBeVisible();
-
-  // Verify the guest sees the public header and NO dashboard sidebar.
-  await expect(page.locator('.public-site-header')).toBeVisible();
   await expect(page.locator('aside nav')).toHaveCount(0);
 
-  // Verify Guest Practice page passes WCAG 2.2 AA in Light mode.
-  const setupAxe = await new AxeBuilder({ page })
-    .include('#main-content')
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-    .analyze();
-  expect(setupAxe.violations).toEqual([]);
-
-  // Launch guest practice and complete the passage.
-  await page.getByRole('button', { name: 'Start Practice' }).click();
   const input = page.getByRole('textbox', { name: 'Typing input stream' });
   await expect(input).toBeVisible();
   await input.focus();
@@ -124,18 +109,19 @@ test('protected student routes remain gated for guests and mobile shows desktop 
     await expect(page).toHaveURL(/\/register$/);
   }
 
-  // On mobile (<1024px), /practice renders cleanly in Arabic Dark RTL inside the shell
-  // and shows physical-keyboard guidance when attempting to start typing.
+  // On mobile (<1024px), /practice renders physical-keyboard guidance immediately
+  // in Arabic Dark RTL with no dashboard sidebar and zero WCAG 2.2 AA violations.
   await page.goto('/practice');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('aside nav')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'العودة إلى الرئيسية' }),
+  ).toBeVisible();
 
   const mobileAxe = await new AxeBuilder({ page })
     .include('#main-content')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze();
   expect(mobileAxe.violations).toEqual([]);
-
-  await page.getByRole('button', { name: 'ابدأ التمرين' }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
 });

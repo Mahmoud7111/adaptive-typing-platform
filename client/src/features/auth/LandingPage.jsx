@@ -122,8 +122,9 @@ export function LandingPage({ onStartLearning, onLogin }) {
               {t('landing.start')}
               <ArrowRightIcon size={19} className={isRTL ? 'rotate-180' : ''} />
             </button>
-            <Link to="/practice" className="landing-text-link">
+            <Link to="/practice" className="landing-primary">
               {t('guest.tryAsGuest')}
+              <ArrowRightIcon size={19} className={isRTL ? 'rotate-180' : ''} />
             </Link>
             <a href="#how-it-works" className="landing-text-link" onClick={focusExplanation}>
               {t('landing.howLink')}
