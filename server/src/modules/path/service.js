@@ -41,7 +41,7 @@ export function createPathService({ database, now = () => new Date() }) {
         };
       });
 
-      const sessions = await tx.typingSession.findMany({
+      const sessionRows = await tx.typingSession.findMany({
         where: { userId: user.id, status: 'completed' },
         orderBy: { completedAt: 'desc' },
         take: 100,
@@ -57,6 +57,11 @@ export function createPathService({ database, now = () => new Date() }) {
           completedAt: true,
         },
       });
+      // Serialize timestamps once so JSON responses and shared DTO validation see ISO strings.
+      const sessions = sessionRows.map((session) => ({
+        ...session,
+        completedAt: session.completedAt?.toISOString() ?? null,
+      }));
 
       const completedSessions = await tx.typingSession.count({
         where: {

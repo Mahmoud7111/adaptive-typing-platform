@@ -9,7 +9,7 @@ import { courseRoutes } from './modules/courses/routes.js';
 import { adminCourseRoutes } from './modules/courses/adminRoutes.js';
 import { adminRoutes } from './modules/admin/routes.js';
 import { createCourseService } from './modules/courses/service.js';
-import { idSchema } from '@typeflow/shared';
+import { idSchema, progressResponseSchema } from '@typeflow/shared';
 import { parse } from './middleware/validate.js';
 
 export function createRoutes(deps) {
@@ -28,13 +28,24 @@ export function createRoutes(deps) {
     res.json(await courses.ownedPath(req.user.id, parse(idSchema, req.params.id)));
   });
   const path = createPathService(deps);
-  for (const endpoint of ['/path', '/path/keyboard', '/dashboard', '/progress', '/gamification']) {
+  // Unified progress combines the shared key/session snapshot with owned enrollment summaries.
+  router.get('/progress', authenticate, requireRole('STUDENT'), async (req, res) => {
+    const [pathData, { enrollments }] = await Promise.all([
+      path(req.user),
+      courses.myEnrollments(req.user.id),
+    ]);
+    res.json(progressResponseSchema.parse({
+      sessions: pathData.sessions,
+      keys: pathData.keys,
+      enrollments,
+    }));
+  });
+  for (const endpoint of ['/path', '/path/keyboard', '/dashboard', '/gamification']) {
     router.get(endpoint, authenticate, requireRole('STUDENT'), async (req, res) => {
       if (endpoint === '/gamification') {
         return res.json(await getGamificationSummary(deps.database, req.user.id, deps.now?.()));
       }
       const data = await path(req.user);
-      if (endpoint === '/progress') return res.json({ sessions: data.sessions, keys: data.keys });
       if (endpoint === '/path' || endpoint === '/path/keyboard') return res.json({ groups: data.groups, keys: data.keys, recommendation: data.recommendation });
       res.json({ user: data.user, streak: data.streak, dailyGoal: data.dailyGoal, recommendation: data.recommendation, recentSessions: data.recentSessions });
     });

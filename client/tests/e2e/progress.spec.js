@@ -15,7 +15,7 @@ async function setupProgress(
     locale = 'en',
     theme = 'light',
     progressStatus = 200,
-    progressPayload = { sessions: completedSessions, keys: keyStats },
+    progressPayload = { sessions: completedSessions, keys: keyStats, enrollments: [] },
   } = {},
 ) {
   let currentUser = structuredClone(user);
@@ -112,7 +112,7 @@ test('supports mode/difficulty/time filters, empty state recovery, and error ret
   await expect(
     page.getByRole('button', { name: 'Retry', exact: true }),
   ).toBeVisible();
-  controller.setProgress(200, { sessions: completedSessions, keys: keyStats });
+  controller.setProgress(200, { sessions: completedSessions, keys: keyStats, enrollments: [] });
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
 
   await expect(page.getByText('Session records')).toBeVisible();
@@ -133,7 +133,7 @@ test('supports Arabic RTL, Dark mode, and 320px mobile reflow without horizontal
     user: newStudentUser,
     locale: 'ar',
     theme: 'dark',
-    progressPayload: { sessions: [], keys: keyStats },
+    progressPayload: { sessions: [], keys: keyStats, enrollments: [] },
   });
   await page.goto('/progress');
 
@@ -180,7 +180,7 @@ test('keeps filters intact across theme/language changes and isolates private da
   // Switching accounts via logout clears previous private progress data.
   controller.switchUser(
     { ...newStudentUser, preferences: { themePreference: 'light', uiLocale: 'en' } },
-    { sessions: [], keys: [] },
+    { sessions: [], keys: [], enrollments: [] },
   );
   await page.getByRole('button', { name: 'تسجيل الخروج' }).click();
   await page.goto('/progress');

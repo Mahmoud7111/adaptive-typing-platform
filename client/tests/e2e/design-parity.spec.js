@@ -151,6 +151,7 @@ async function mockParityApi(
         json: {
           sessions: completedSessions,
           keys: keyStats,
+          enrollments: [],
         },
       });
     }

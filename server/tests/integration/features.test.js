@@ -16,6 +16,7 @@ import { toSessionPayload } from '../../../client/src/features/typing/engine/ses
 import {
   dashboardResponseSchema,
   pathResponseSchema,
+  progressResponseSchema,
   sessionHistorySchema,
 } from '@typeflow/shared';
 import { createSessionController } from '../../../client/src/features/typing/sessionController.js';
@@ -397,7 +398,10 @@ test('owned practice, atomic retries/concurrency, dashboard and progress', async
       .sort(),
     assignments.map((assignment) => assignment.sessionId).sort(),
   );
-  await agent.get('/api/v1/progress').expect(200);
+  const progress = await agent.get('/api/v1/progress').expect(200);
+  const parsedProgress = progressResponseSchema.parse(progress.body);
+  assert.ok(parsedProgress.sessions.length >= 2);
+  assert.deepEqual(parsedProgress.enrollments, []);
   const abandoned = (await agent.post('/api/v1/sessions').set('X-CSRF-Token', csrf).send({}).expect(201)).body;
   await agent.post(`/api/v1/sessions/${abandoned.sessionId}/abandon`).set('X-CSRF-Token', csrf).send({}).expect(200);
   await agent.post(`/api/v1/sessions/${abandoned.sessionId}/submit`).set('X-CSRF-Token', csrf).send(payload(abandoned)).expect(409);

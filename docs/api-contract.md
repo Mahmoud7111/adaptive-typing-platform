@@ -17,7 +17,7 @@ Source: teammate work in commit `68d311f`. CommonJS/pg code has been relocated a
 | `POST /sessions/:id/submit` | Same suffix | Shared event schemas, replay, atomic persistence and safe retries |
 | `GET /keyboard` | `GET /path` or `/path/keyboard` | Groups, per-key statistics/status and recommendation |
 | `GET /dashboard` | `GET /dashboard` | Profile summary, XP/level/streak, daily goal, recommendation and recent sessions |
-| `GET /progress` | `GET /progress` | Completed practice history and per-key data |
+| `GET /progress` | `GET /progress` | Completed session history, shared key evidence and owned enrollment progress |
 | `GET /admin/ping` | `GET /admin/ping` | Live server-side Admin check |
 | — | `GET /admin/analytics` | Protected parameterized reporting (`window=7d\|30d\|90d`, optional `mode`, allowlisted `sortBy`/`sortOrder`, pagination; explicit denominators, zero raw logs/PII) |
 | — | `GET /courses`, `GET /courses/:courseId`, `POST /courses/:courseId/enrollments` | Published catalog/detail and idempotent enrollment |
@@ -60,7 +60,7 @@ The recovered key groups, 40 WPM target, 10–250 profile bounds and versioned r
 | Error envelope | — | `apiErrorResponseSchema` | Current `{error:{code,message?}}`; requestId/retryable are not server fields |
 | `GET /dashboard` | — | `dashboardResponseSchema` | Implemented current DTO; server-backed FE-06 boundary; review/acceptance status is recorded below |
 | `GET /path` | — | `pathResponseSchema` | Implemented current DTO for key/group progress and recommendation; review/acceptance status is recorded below |
-| `GET /progress` | — | `progressResponseSchema` | Implemented bounded snapshot of completed practice sessions and key stats; no pagination/filtering |
+| `GET /progress` | — | `progressResponseSchema` | Implemented unified bounded snapshot of completed sessions, shared key stats and owned course enrollment progress (reusing `enrollmentSummarySchema`); no pagination/filtering |
 | `GET /gamification` | — | `gamificationResponseSchema` | Implemented XP/level/streak/daily-goal snapshot; badges and reward history are not part of this response |
 | `GET /admin/ping` | — | `adminPingResponseSchema` | Implemented Admin access probe only; it is not an Admin management contract |
 | Forum | — | No runtime schema or routes in this phase | API design and fixture boundaries are deferred to the forum feature task |
@@ -78,7 +78,7 @@ Current fields and units:
 - The path recommendation reports `weakestKey` and up to five `focusKeys` selected from that user's least-sampled unlocked key, most-overdue review key and weakest unlocked keys. The browser refreshes dashboard/path data after a saved result; a failed API refresh leaves the previous recommendation unavailable/stale and shows its error state.
 - `sessionResultSchema` matches the implemented result list above, including server metrics with nullable unknown values, XP reward records and nullable problem-key average latency. No client score is accepted. Future reward variants require a coordinated schema change.
 - History is `{sessions:[{id,mode,status,netWpm,rawAccuracy,completedAt}]}` with nullable metrics/completion time and a maximum of 100 rows. No agreed pagination/filter parameters. Non-completed detail returns `sessionId,status,mode,text,expiresAt`; completed detail is the official result.
-- `GET /progress` returns at most 100 completed practice session summaries plus key statistics; it accepts no pagination, sort or filter parameters. `GET /gamification` returns `{xp,level,streak,dailyGoal:{goalMinutes,minutesToday,done}}`; goal values are minutes and streak is a day count. Badges and reward history are not included.
+- `GET /progress` returns at most 100 completed session summaries, the shared QWERTY key statistics and the student's owned course enrollment summaries (`enrollments`, same shape as `GET /users/me/enrollments` via `enrollmentSummarySchema`); it accepts no pagination, sort or filter parameters. `GET /gamification` returns `{xp,level,streak,dailyGoal:{goalMinutes,minutesToday,done}}`; goal values are minutes and streak is a day count. Badges and reward history are not included.
 - `GET /path` includes `recommendation.{activity,reason,weakestKey?,focusKeys?}`. Focus keys are derived from that owner's unlocked evidence: least-sampled key, most-overdue review when due, then highest weakness; each selected key is repeated in practice/lesson text while every currently unlocked key appears at least once.
 - `GET /admin/ping` returns `{message}` after server-side Admin role enforcement; it is only an access probe.
 
@@ -187,7 +187,7 @@ This inventory includes mounted endpoints and future proposals. Current runtime 
 | `GET /path`, `GET /path/keyboard` | Student | Current key/group state and recommendation; due-review contract is future work |
 | `GET /dashboard` | Student | Current profile summary, streak, daily goal, recommendation and recent practice sessions |
 | `GET /admin/ping` | Admin | Implemented role-protected access probe only |
-| `GET /progress` | Student | Current practice-session summaries and key statistics; trends/mode filters are future work |
+| `GET /progress` | Student | Unified completed-session summaries, shared key statistics and owned enrollment/lesson progress; trends/mode filters are future work |
 | `GET /gamification` | Student | Current XP, level, daily goal and streak; badges are future work |
 | `/forum/*` | Student; public reading TBD | Threads, posts, accepted answer and reports; exact routes TBD |
 | `/admin/*` | Admin | Users, content, settings, analytics, moderation and audit; exact routes TBD |

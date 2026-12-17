@@ -67,8 +67,10 @@ Review and confirm these differences before starting Task 1:
 - Added `server/tests/unit/llm-mode-restriction.test.js` verifying zero LLM calls on lessons/courses alongside standalone LLM generation, retry, caching, and fallback, plus `server/src/scripts/verify-llm.js` for redacted live LLM smoke verification.
 - Verified content validation (`npm run content:validate`), adaptive/spaced-review/generation unit suites (`npm test`), and linter (`npm run lint`).
 
-### 9. Build Unified User Progress API (Practice + Courses)
-- Extend `GET /api/v1/progress` to return practice/review trends, shared QWERTY key evidence, and course enrollment/lesson completion progress together.
+### 9. Build Unified User Progress API (Practice + Courses) — ✅ Completed (2026-12-17)
+- Extended `packages/shared/src/stats.js` `progressResponseSchema` with `enrollments` reusing `enrollmentSummarySchema`, and updated the bounded `/progress` contract docs.
+- `GET /api/v1/progress` (`server/src/routes.js`) now composes completed session summaries, the single shared QWERTY `KeyStat` profile and owned enrollment/lesson progress from `courses.myEnrollments()`.
+- Added unit contract checks (accepting unified payloads and rejecting missing/invalid enrollments) and PostgreSQL integration coverage asserting unified progress matches `/users/me/enrollments`, shares key evidence with `/path`, enforces student access and isolates accounts; updated client/E2E progress fixtures.
 
 ### 10. Build Typing Games Module (Chicken-Invaders-Style + Contest Mode)
 - Create `client/src/features/games/` with a modular architecture so future game ideas plug in easily.
