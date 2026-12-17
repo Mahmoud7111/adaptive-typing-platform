@@ -42,6 +42,8 @@ CLIENT_URL=http://localhost:5173
 
 Use `VITE_API_URL=http://localhost:5000/api/v1` in `client/.env`. Existing environment files may need the values from the [environment example](docs/development.md#environment-variables); the helper never replaces them. JWT_SECRET must be a generated secret of at least 32 characters. Local email uses Mailpit on SMTP port 1025. Never commit actual `.env` files or put server secrets in `VITE_` values.
 
+Local development reads `server/.env` (`NODE_ENV=development`) against Docker PostgreSQL. An optional gitignored `server/.env.<NODE_ENV>` (for example `.env.production`) takes precedence over it, while real shell or Vercel environment variables take precedence over both. Production teammates use the tracked placeholder template `server/.env.production.example`; do not put Neon credentials in `server/.env`.
+
 ### 3. Start PostgreSQL and initialise the database
 
 ```powershell
@@ -109,6 +111,83 @@ Pull the latest changes, run `npm install` if dependency manifests changed, appl
 | `npm run db:stop` | Stop supporting services while keeping stored data |
 
 Before a PR, run lint, relevant tests, `npm run content:validate` when content changes, and build; report failures or missing checks. Create migrations only when intentionally changing the schema: see [database workflow](docs/development.md#database-workflow). Do not delete database volumes as an everyday cleanup step. Current checks cover the migrated backend and existing client, not the pending Figma frontend or all future product features.
+
+## Production: shared Neon and Vercel
+
+Local development stays on Docker PostgreSQL. Production uses a shared Neon project and two Vercel projects (API and client); full variable and project instructions are in [production deployment](docs/development.md#production-deployment-neon--vercel).
+
+### Join the shared environment
+
+Ask a project owner to invite you to the Neon project; never share Neon passwords or connection strings through git, chat, or docs. Copy the tracked placeholder template to your own gitignored file and fill in the shared values locally:
+
+```powershell
+Copy-Item server/.env.production.example server/.env.production
+```
+
+`server/.env.production` uses `NODE_ENV=production`, the Neon **pooled** connection string for `DATABASE_URL` (used by the deployed API), and the Neon **direct** connection string for `DIRECT_DATABASE_URL` (preferred by Prisma migrations and the content seed). Keep `server/.env` local. Generate random values for missing secrets with:
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Vercel projects do not read `.env.production`; configure the same production variables in each Vercel project's settings. For the API project use root directory `server`, include source files outside the root directory so `packages/shared` resolves, and build with `npm run build`. For the client project use root directory `client`, build with `npm run build`, and set `VITE_API_URL=https://<api-domain>/api/v1`; then set the API project's `CLIENT_URL` to the final client origin. Verify `/health/live` and `/health/ready` after deploy.
+
+### Shared database commands
+
+Run production-mode commands only with `NODE_ENV=production` so the gitignored `.env.production` is loaded; remove the shell setting afterwards. Shared Neon accepts `prisma migrate deploy` only — never run `migrate dev`, `migrate reset`, or `db push` against it. Develop and test schema migrations locally, then deploy them:
+
+```powershell
+cd server
+$env:NODE_ENV = 'production'
+npx prisma migrate deploy --config prisma.config.mjs
+Remove-Item Env:NODE_ENV
+
+cd ..
+$env:NODE_ENV = 'production'
+npm run content:seed
+Remove-Item Env:NODE_ENV
+```
+
+`npm run content:seed` validates and idempotently imports starter content and reviewed courses without creating accounts; provision production Admin accounts separately using the one-off CLI script (`ADMIN_EMAIL` and `ADMIN_PASSWORD` are passed only in the shell and never stored in `.env` files):
+
+```powershell
+$env:NODE_ENV = 'production'
+$env:ADMIN_EMAIL = 'you@example.com'
+$env:ADMIN_PASSWORD = Read-Host 'Admin password' -MaskInput
+node server/src/scripts/create-admin.js
+Remove-Item Env:ADMIN_EMAIL, Env:ADMIN_PASSWORD, Env:NODE_ENV
+```
+
+Do not point `TEST_DATABASE_URL` or integration tests at Neon. Each teammate gets their own copy of `.env.production`; the template is tracked, real env files stay gitignored. Use Neon branches when you need isolated schema or data work.
+
+### Changing the database schema
+
+Never apply a local-only schema edit directly to Neon. Create and test migrations against local Docker PostgreSQL, commit them, then apply the committed migration to Neon:
+
+1. **Create and test locally** (never against Neon): start Docker with `npm run db:up`, edit `server/prisma/schema.prisma`, then from the repository root run:
+
+   ```powershell
+   npm run db:migration:create -- --name descriptive_name
+   npm run db:generate
+   ```
+
+   `db:migration:create` creates and applies a migration only to local `typeflow_dev`; it refuses production mode, remote hosts and other databases. Review the generated `server/prisma/migrations/<timestamp>_<name>/migration.sql` for dropped data, backfills, defaults and indexes, test locally (including `npm run test:integration` against local `typeflow_test`), and commit `schema.prisma` with the whole new migration folder and any dependent code changes.
+2. **Apply to Neon before deploying dependent API code:** from `server/` with your gitignored `server/.env.production` containing the Neon direct and pooled URLs:
+
+   ```powershell
+   cd server
+   $env:NODE_ENV = 'production'
+   npx prisma migrate status --config prisma.config.mjs
+   npx prisma migrate deploy --config prisma.config.mjs
+   Remove-Item Env:NODE_ENV
+   ```
+
+   `migrate deploy` applies committed migrations that Neon has not recorded yet and uses `DIRECT_DATABASE_URL` first. Make sure no shell `DATABASE_URL` or `DIRECT_DATABASE_URL` overrides the file. If status or deploy reports an unexpected migration or error, stop and investigate before deploying. Never run `npm run db:migration:create` (`migrate dev`), `migrate reset`, `db push`, `npm run db:seed`, or integration tests against Neon, and never edit a migration already applied to shared Neon — create a new corrective migration instead.
+3. **Deploy and verify:** redeploy the API on Vercel; its build runs `prisma generate` and the app uses the pooled `DATABASE_URL` from Vercel settings. Vercel does **not** run migrations automatically. Confirm `prisma migrate status` is up to date and `/health/ready` succeeds after deploy. Re-run `npm run content:seed` only if starter content or reviewed courses changed.
+
+For isolated schema work, use a Neon branch and point your personal `.env.production` at that branch's pooled/direct strings; do not apply experimental migrations to the shared production branch. See the full [schema change workflow](docs/development.md#schema-change-workflow-local-to-neon) for review and team coordination rules.
+
+Vercel Hobby runs the daily `CRON_SECRET`-protected cron job in `server/vercel.json`. Leave `ARTIFACT_DIR` unset on Vercel; local disk artifacts are ephemeral.
 
 ## Where to work
 

@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   adminCourseDetailSchema,
@@ -23,6 +23,20 @@ import {
 import { queryKeys } from '../../../client/src/lib/queryKeys.js';
 import en from '../../../client/src/i18n/dictionaries/en.json' with { type: 'json' };
 import ar from '../../../client/src/i18n/dictionaries/ar.json' with { type: 'json' };
+
+// Fixture fallbacks below only run when the API cannot be reached. Force network
+// failures so a live local API on port 5000 cannot turn them into real HTTP errors.
+const originalFetch = globalThis.fetch;
+
+before(() => {
+  globalThis.fetch = async () => {
+    throw new TypeError('fetch failed');
+  };
+});
+
+after(() => {
+  globalThis.fetch = originalFetch;
+});
 
 test('admin course schemas validate mockAdminCourses, metadata, and ordered units (SYS-58, SYS-62)', () => {
   assert.ok(mockAdminCourses.length > 0, 'mockAdminCourses must not be empty');

@@ -1,14 +1,15 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import dotenv from 'dotenv';
 import { assertLocalDatabase } from './database-target.js';
 import { runDiscoveredTests } from './test-discovery.js';
+import { loadEnvironmentFiles } from '../server/src/config/env-files.js';
 
 const require = createRequire(new URL('../server/package.json', import.meta.url));
 const root = fileURLToPath(new URL('../', import.meta.url));
 const server = fileURLToPath(new URL('../server/', import.meta.url));
-dotenv.config({ path: fileURLToPath(new URL('../server/.env', import.meta.url)), quiet: true });
+// Local-only commands always load the development mode files.
+loadEnvironmentFiles('development');
 const [operation, ...extra] = process.argv.slice(2);
 const commands = { migrate: ['migrate', 'deploy'], create: ['migrate', 'dev'], studio: ['studio'], test: ['migrate', 'deploy'], seed: [] };
 if (!Object.hasOwn(commands, operation)) throw new Error('Expected migrate, create, studio, test or seed');

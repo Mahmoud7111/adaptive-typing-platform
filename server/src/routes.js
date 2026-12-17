@@ -8,6 +8,7 @@ import { getGamificationSummary } from './modules/gamification/service.js';
 import { courseRoutes } from './modules/courses/routes.js';
 import { adminCourseRoutes } from './modules/courses/adminRoutes.js';
 import { adminRoutes } from './modules/admin/routes.js';
+import { internalRoutes } from './modules/internal/routes.js';
 import { createCourseService } from './modules/courses/service.js';
 import { idSchema, progressResponseSchema } from '@typeflow/shared';
 import { parse } from './middleware/validate.js';
@@ -21,6 +22,8 @@ export function createRoutes(deps) {
     res.json(await courses.myEnrollments(req.user.id));
   });
   router.use('/auth', authRoutes(deps));
+  // Cron endpoint authenticates with CRON_SECRET bearer token, not user cookies.
+  router.use('/internal', internalRoutes(deps));
   router.use('/users', userRoutes(deps));
   router.use('/sessions', sessionRoutes(deps));
   router.use('/courses', courseRoutes(deps));
