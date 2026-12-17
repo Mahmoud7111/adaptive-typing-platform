@@ -261,16 +261,16 @@ Startup validates NODE_ENV, PORT, CLIENT_URL, DATABASE_URL, a non-placeholder JW
 
 ## Database workflow
 
-Prisma owns schema and migrations in `server/prisma/`. Root scripts resolve the server config and schema automatically. Run `npm run db:generate` after install or schema changes. Database wrappers refuse production mode, non-loopback hosts and databases other than the expected `typeflow_dev` or `typeflow_test`; deployment tooling is a future task.
+Prisma owns schema and migrations in `server/prisma/`. Root scripts resolve the server config and schema automatically. Run `npm run db:generate` after install or schema changes. Database wrappers refuse production mode, non-loopback hosts and databases other than the expected `typeflow_dev` or `typeflow_test`; production migrations use the explicit Neon command in the [schema change workflow](#schema-change-workflow-local-to-neon).
 
 | Situation | Documented action |
 | --- | --- |
 | First clone or pulling committed schema changes | `npm run db:migrate` applies existing migrations to the development database only |
-| You intentionally change the schema | Coordinate with schema reviewer; `npm run db:migration:create -- --name short-description` creates a development migration |
+| You intentionally change the schema | Coordinate with schema reviewer; `npm run db:migration:create -- --name short-description` creates a development migration; follow the [schema change workflow](#schema-change-workflow-local-to-neon) |
 | Starter content needs loading | `npm run db:seed` adds missing key groups, prototype settings version and local Admin without replacing content/accounts |
 | Inspect data in a browser | `npm run db:studio` opens Prisma Studio for the development database |
 | Integration tests | `npm run test:integration` explicitly targets `TEST_DATABASE_URL`, with an identity check before resets |
-| Deployment | Controlled release applies committed migrations; production procedure reviewed before release |
+| Deployment | Controlled release applies committed migrations to Neon; follow the [schema change workflow](#schema-change-workflow-local-to-neon) |
 | Production content seed | `npm run content:seed` imports starter key groups/settings and reviewed courses only; it never creates accounts |
 | Production maintenance cron | `GET /api/v1/internal/cron` with `Authorization: Bearer <CRON_SECRET>`; `server/vercel.json` schedules it daily on Hobby |
 
@@ -287,6 +287,35 @@ Never edit an applied shared migration or use `db push` on shared data. Review g
 The session-settings migration adds a foreign key from `TypingSession.settingsId` to `SettingVersion.id` and an index for that reference. It does not rewrite session data. Before applying it to a populated external database, check for orphaned `TypingSession.settingsId` values; the migration aborts with an explicit error rather than guessing a replacement policy. Retain referenced settings versions because they explain the captured scoring/reward rules for existing assignments and results.
 
 Use Prisma for ordinary access and parameterised SQL where it makes complex reporting clearer. Validate returned shapes; handle BigInt/numeric serialisation without unsafe casts. Ownership filters, timezone/report windows and dynamic sort allowlists remain required. Pass the transaction client through every participating helper; global-client calls escape that transaction. Keep external service calls outside it and test duplicate/concurrent submissions. See [architecture](architecture.md) for the result-saving flow.
+
+### Schema change workflow: local to Neon
+
+Create and test schema migrations against local Docker PostgreSQL only; then apply the committed migration to Neon and deploy the matching API code. Never create or modify schema directly against Neon.
+
+1. **Agree and prepare:** coordinate the schema change and reviewer before editing (see [contributing](contributing.md#phase-boundaries-and-parallel-work)). Start local services with `npm run db:up` and edit `server/prisma/schema.prisma`.
+2. **Create and test the migration locally:** from the repository root run:
+
+   ```powershell
+   npm run db:migration:create -- --name short_description
+   npm run db:generate
+   ```
+
+   The root wrapper is local-only: it refuses production mode, non-loopback hosts and databases other than local `typeflow_dev`. Keep `DIRECT_DATABASE_URL` out of `server/.env`; it belongs only in production-mode configuration. Review the generated `server/prisma/migrations/<timestamp>_<name>/migration.sql` for dropped data, backfills, defaults, nullability and indexes. Test the migration against both a fresh local database and an existing populated local database, run relevant unit checks, and run `npm run test:integration` (the integration wrapper applies committed migrations to the separate local `typeflow_test` database only). A new migration that causes destructive or unexpected changes needs a corrected migration before it is shared.
+3. **Commit and review:** commit `server/prisma/schema.prisma` together with the entire new migration folder and any code/shared-schema changes. Never edit a migration that has already been applied to shared Neon; create a new corrective migration instead. Never use `db push` or `migrate reset` as a routine fix for migration drift.
+4. **Apply to Neon:** prerequisites are a Neon project invite and your own gitignored `server/.env.production` copied from `server/.env.production.example`, with the Neon pooled `DATABASE_URL` and direct `DIRECT_DATABASE_URL` filled in (see [production deployment](#production-deployment-neon--vercel)). From `server/` run:
+
+   ```powershell
+   cd server
+   $env:NODE_ENV = 'production'
+   npx prisma migrate status --config prisma.config.mjs
+   npx prisma migrate deploy --config prisma.config.mjs
+   Remove-Item Env:NODE_ENV
+   ```
+
+   `migrate deploy` applies committed migrations that are not yet recorded in Neon and uses `DIRECT_DATABASE_URL` first. Make sure no shell `DATABASE_URL` or `DIRECT_DATABASE_URL` overrides the file. Apply backward-compatible migrations before deploying API code that depends on them; if status or deploy reports an unexpected migration or error, stop and investigate before deploying.
+5. **Deploy and verify:** deploy the matching API code to Vercel. The Vercel build runs `npm run build` (`prisma generate`), and the runtime uses the pooled `DATABASE_URL` from Vercel project settings; Vercel does not run migrations automatically. After deploy, confirm `prisma migrate status` is up to date and `/health/ready` succeeds. Re-run `npm run content:seed` only when starter content or reviewed courses changed.
+
+Never run `npm run db:migration:create` (`migrate dev`), `migrate reset`, `db push`, `npm run db:seed`, or integration tests against shared Neon. Root `db:*` scripts are intentionally local-only. Use a Neon branch when you need to test schema or data changes in isolation: point your personal `server/.env.production` at that branch’s pooled/direct strings, never commit those strings, and do not apply experimental migrations to the shared production branch.
 
 ### Local development Admin
 
@@ -312,11 +341,20 @@ Verified on 22 October 2026 before the seed password change: two `npm run db:see
   Remove-Item Env:DATABASE_URL
   ```
 
-  To use the gitignored production env file instead, run commands with `$env:NODE_ENV = 'production'` set (or pass `NODE_ENV=production` in the shell) and remove it afterwards; development commands keep using the local database.
+  To use the gitignored production env file instead, run commands with `$env:NODE_ENV = 'production'` set (or pass `NODE_ENV=production` in the shell) and remove it afterwards; development commands keep using the local database. Vercel does not run migrations automatically: create and test each migration locally, apply committed migrations to Neon before deploying API code that depends on them, and verify the API afterwards by following the [schema change workflow](#schema-change-workflow-local-to-neon).
 
 - **API project (`server`):** set the Vercel Root Directory to `server`, enable source files outside the root directory so `packages/shared` resolves, and keep the build command as `npm run build` (runs `prisma generate` because `server/generated/` is gitignored). Set pooled `DATABASE_URL`, `JWT_SECRET`, exact `CLIENT_URL`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=none` when client and API use different `vercel.app` origins, optional `CRON_SECRET` (at least 16 characters), and the SMTP/LLM/Google variables when enabled. Verify `/health/live` and `/health/ready` after deploy.
 - **Client project (`client`):** set the Vercel Root Directory to `client`, build with `npm run build`, and set `VITE_API_URL=https://<api-domain>/api/v1`. Then confirm the API project's `CLIENT_URL` matches the final client origin exactly.
 - **Content seed:** after migrations, run `npm run content:seed` with `DATABASE_URL` overridden to the Neon direct or pooled connection string. It validates the bundle, seeds starter key groups/settings, and idempotently imports reviewed courses. It creates no Admin, Student, or demo accounts; provision production Admin accounts separately.
+- **Production Admin provisioning:** run `node server/src/scripts/create-admin.js` once from your own machine with `NODE_ENV=production` (so `server/.env.production` is loaded and `DIRECT_DATABASE_URL || DATABASE_URL` is used). Pass `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 12 characters with a letter and a number) only as ephemeral shell variables and clear them immediately — never add `ADMIN_EMAIL` or `ADMIN_PASSWORD` to `.env`, `.env.example`, `.env.production`, or `.env.production.example`. If the email already exists, the script stops without modifying that account:
+
+  ```powershell
+  $env:NODE_ENV = 'production'
+  $env:ADMIN_EMAIL = 'you@example.com'
+  $env:ADMIN_PASSWORD = Read-Host 'Admin password' -MaskInput
+  node server/src/scripts/create-admin.js
+  Remove-Item Env:ADMIN_EMAIL, Env:ADMIN_PASSWORD, Env:NODE_ENV
+  ```
 - **Team access:** invite teammates to the Neon project instead of sharing credentials through git, chat, or docs. Each teammate copies the tracked `server/.env.production.example` to their gitignored `server/.env.production`, fills the shared pooled/direct strings, and uses `prisma migrate deploy` only against shared Neon. Use Neon branches when someone needs isolated schema or data changes.
 - **Scheduled maintenance:** Vercel Hobby cron runs at most once per day. `server/vercel.json` calls the `CRON_SECRET`-protected `/api/v1/internal/cron` endpoint daily, which runs due `purge-keystroke-logs`, `privacy-artifact-cleanup`, and `pregenerate-texts` jobs through the existing `JobRun` leases and checkpoints.
 - **Serverless limits:** rate limiting remains in-memory per instance (acceptable for a portfolio deployment; use a shared store for stricter enforcement). Local disk artifacts are ephemeral, so leave `ARTIFACT_DIR` unset on Vercel. Long LLM/SMTP work still runs in request/cron paths within function duration limits.

@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   courseSummarySchema,
@@ -36,6 +36,19 @@ import ar from '../../../client/src/i18n/dictionaries/ar.json' with { type: 'jso
 import { createCourseRepository } from '../../src/modules/courses/repository.js';
 import { createCourseService } from '../../src/modules/courses/service.js';
 
+// Fixture fallbacks below only run when the API cannot be reached. Force network
+// failures so a live local API on port 5000 cannot turn them into real HTTP errors.
+const originalFetch = globalThis.fetch;
+
+before(() => {
+  globalThis.fetch = async () => {
+    throw new TypeError('fetch failed');
+  };
+});
+
+after(() => {
+  globalThis.fetch = originalFetch;
+});
 
 test('course DTO schemas validate mock catalog and details', () => {
   // Catalog schema validation

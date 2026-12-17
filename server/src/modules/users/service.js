@@ -40,6 +40,73 @@ export function toAdminUserDto(user, activeAdminCount) {
   };
 }
 
+/**
+ * Provisions one active, email-verified Admin account and writes a secret-free
+ * audit entry in the same transaction. Existing accounts with the same email
+ * are never modified; the unique-email conflict surfaces as EMAIL_REGISTERED.
+ *
+ * `actorAdminId` is null for bootstrap/CLI provisioning where no Admin session
+ * exists, and the acting Admin's id for protected admin API requests.
+ *
+ * @param {object} database Prisma client or transaction-capable database handle.
+ * @param {{
+ *   email: string,
+ *   password: string,
+ *   name?: string|null,
+ *   actorAdminId?: string|null,
+ *   now?: () => Date,
+ * }} input Validated provisioning input.
+ * @returns {Promise<object>} Public user DTO for the created Admin.
+ */
+export async function provisionAdmin(
+  database,
+  {
+    email,
+    password,
+    name = null,
+    actorAdminId = null,
+    now = () => new Date(),
+  },
+) {
+  // Hash with the same bcrypt cost as account registration before opening the
+  // transaction so slow password work never holds a database transaction open.
+  const passwordHash = await bcrypt.hash(password, 10);
+  const instant = now();
+
+  return transaction(database, async (tx) => {
+    let created;
+    try {
+      created = await tx.user.create({
+        data: {
+          email,
+          passwordHash,
+          name,
+          role: 'ADMIN',
+          isActive: true,
+          emailVerifiedAt: instant,
+        },
+      });
+    } catch (error) {
+      // A unique-email violation rolls back without touching the existing row.
+      if (error.code === 'P2002') {
+        throw new HttpError(409, 'EMAIL_REGISTERED', 'Email already registered');
+      }
+      throw error;
+    }
+
+    await recordAdminAudit(tx, {
+      adminId: actorAdminId,
+      action: 'ADMIN_CREATED',
+      targetType: 'User',
+      targetId: created.id,
+      details: { role: 'ADMIN' },
+      createdAt: instant,
+    });
+
+    return publicUser(created);
+  });
+}
+
 export function createUserService({
   database,
   config,
@@ -78,39 +145,12 @@ export function createUserService({
       if (actorAdmin?.role !== 'ADMIN') {
         throw new HttpError(403, 'FORBIDDEN', 'Admin role required');
       }
-      const passwordHash = await bcrypt.hash(password, 10);
-      const instant = now();
-
-      return transaction(database, async (tx) => {
-        let created;
-        try {
-          created = await tx.user.create({
-            data: {
-              email,
-              passwordHash,
-              name,
-              role: 'ADMIN',
-              isActive: true,
-              emailVerifiedAt: instant,
-            },
-          });
-        } catch (error) {
-          if (error.code === 'P2002') {
-            throw new HttpError(409, 'EMAIL_REGISTERED', 'Email already registered');
-          }
-          throw error;
-        }
-
-        await recordAdminAudit(tx, {
-          adminId: actorAdmin.id,
-          action: 'ADMIN_CREATED',
-          targetType: 'User',
-          targetId: created.id,
-          details: { role: 'ADMIN' },
-          createdAt: instant,
-        });
-
-        return publicUser(created);
+      return provisionAdmin(database, {
+        email,
+        password,
+        name,
+        actorAdminId: actorAdmin.id,
+        now,
       });
     },
 
