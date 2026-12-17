@@ -5,7 +5,6 @@ import { isAssessmentMode, isLearningMode } from '@typeflow/shared';
 import { Loading } from '../../components/Loading.jsx';
 import { ErrorMessage } from '../../components/ErrorMessage.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
-import { CheckIcon } from '../../components/ui/Icons.jsx';
 import { useTranslation } from '../../i18n/useTranslation.js';
 import { formatMetricNumber } from '../../lib/formatMetricNumber.js';
 import {
@@ -362,22 +361,6 @@ export function ProgressView() {
                 : t('progress.showKeyTable')}
             </button>
           )}
-        </div>
-
-        {/* Non-colour + colour legend */}
-        <div className="mb-4 flex flex-wrap gap-3 text-xs font-semibold">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-success-accent bg-success-soft px-3 py-1 text-success-text">
-            <CheckIcon size={12} aria-hidden="true" />
-            {t('progress.legendMastered')}
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-learning-accent bg-learning-soft px-3 py-1 text-learning-strong">
-            <span aria-hidden="true">•</span>
-            {t('progress.legendInProgress')}
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border-control bg-surface px-3 py-1 text-muted">
-            <span aria-hidden="true">?</span>
-            {t('progress.legendUnknown')}
-          </span>
         </div>
 
         {keys.length === 0 ? (
