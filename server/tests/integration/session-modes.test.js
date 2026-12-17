@@ -112,7 +112,12 @@ test('practice lifecycle captures policy, fences restart/deadlines, and deduplic
       .expect(200);
     assert.equal(placementStartResult.body.xpEarned, 0);
     assert.deepEqual(placementStartResult.body.masteredKeys, []);
-    assert.ok(placementStartResult.body.unlockedKeys.includes('g'));
+    assert.equal(
+      (await database.keyStat.findUnique({
+        where: { userId_key: { userId, key: 'g' } },
+      })).status,
+      'in_progress',
+    );
     assert.equal(
       (await database.keyStat.findUnique({
         where: { userId_key: { userId, key: 'a' } },
@@ -182,8 +187,9 @@ test('practice lifecycle captures policy, fences restart/deadlines, and deduplic
       where: { userId, status: { in: ['in_progress', 'mastered'] } },
       select: { key: true },
     });
-    for (const { key } of unlockedCurriculum) {
-      assert.ok(firstAssignment.text.includes(key));
+    const allowedSet = new Set([...unlockedCurriculum.map(row => row.key), ' ']);
+    for (const char of firstAssignment.text) {
+      assert.ok(allowedSet.has(char), `Unexpected character ${JSON.stringify(char)} outside unlocked curriculum`);
     }
     assert.equal(firstRecord.engineVersion, 'teammate-migration-v1');
     assert.equal(firstRecord.rules.generation.specVersion, 'generation-spec-v1');

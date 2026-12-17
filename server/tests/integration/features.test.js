@@ -409,7 +409,7 @@ test('owned practice, atomic retries/concurrency, dashboard and progress', async
   assert.equal(await database.typingSession.count({ where: { userId: person.id } }), 0);
 }));
 
-test('mastery needs separate evidence across sessions and unlocks prerequisite groups', async () => fixture(async ({ database, user }) => {
+test('mastery needs separate evidence across sessions while all keys start unlocked', async () => fixture(async ({ database, user }) => {
   const person = await user();
   const settings = (await database.settingVersion.findUnique({ where: { id: 'teammate-migration-v1' } })).values;
   const rules = { ...settings, targetWpm: 40, passed: true };
@@ -423,8 +423,8 @@ test('mastery needs separate evidence across sessions and unlocks prerequisite g
   await database.$transaction(async tx => {
     const second = await updateKeyProgress(tx, person.id, stats, rules, new Date());
     assert.equal(second.mastered.length, 7);
-    assert.deepEqual(second.unlocked.sort(), [';', 'g', 'h']);
     const top = await tx.keyStat.findUnique({ where: { userId_key: { userId: person.id, key: 'q' } } });
-    assert.equal(top.status, 'locked');
+    assert.equal(top.status, 'in_progress');
+    assert.equal(top.attempts, 0);
   });
 }));

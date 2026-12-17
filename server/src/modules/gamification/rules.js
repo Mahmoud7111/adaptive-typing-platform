@@ -246,7 +246,7 @@ export function evaluateNewBadges({
   for (const badge of STARTER_BADGE_DEFINITIONS) {
     if (owned.has(badge.code)) continue;
 
-    let qualifies = false;
+    let qualifies;
     switch (badge.code) {
       case 'first_session':
         qualifies = xpEarned > 0;
