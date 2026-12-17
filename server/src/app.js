@@ -47,3 +47,24 @@ export function createApp({ database, clientUrl, config = {}, sendMail, googleOA
   });
   return app;
 }
+
+let vercelAppPromise = null;
+
+/**
+ * Lazy Vercel serverless handler fallback.
+ * Vercel's zero-config Express detector prioritizes `src/app.js` over `index.js`;
+ * exporting a lazy handler here delegates to `server/index.js` on request
+ * without triggering environment/database initialization during test imports.
+ */
+export default async function handler(request, response) {
+  if (!vercelAppPromise) {
+    vercelAppPromise = import('../index.js')
+      .then((module) => module.default)
+      .catch((error) => {
+        vercelAppPromise = null;
+        throw error;
+      });
+  }
+  const app = await vercelAppPromise;
+  return app(request, response);
+}
