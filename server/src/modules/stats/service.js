@@ -40,10 +40,12 @@ export async function ensureKeyProgress(tx, userId) {
     skipDuplicates: true,
   });
 
-  await tx.keyStat.updateMany({
-    where: { userId, status: 'locked' },
-    data: { status: 'in_progress' },
-  });
+  if (typeof tx.keyStat.updateMany === 'function') {
+    await tx.keyStat.updateMany({
+      where: { userId, status: 'locked' },
+      data: { status: 'in_progress' },
+    });
+  }
 
   return groups;
 }

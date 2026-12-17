@@ -542,40 +542,15 @@ export async function seedDevelopmentStudentAndActivity(database, config) {
   const admin = await database.user.findUnique({ where: { email: developmentAdmin.email } });
   if (!student) return { created: false };
 
-  // Seed initial KeyStat profile only if the student has no key stats yet.
+  // Seed clean unlocked KeyStat rows (no pre-mastered or synthetic evidence) if missing.
   const existingKeys = await database.keyStat.count({ where: { userId: student.id } });
   if (existingKeys === 0) {
-    const masteredHome = ['a', 's', 'd', 'f', 'j', 'k', 'l', ';'];
-    const inProgressTop = ['e', 'i', 'o', 'u', 'r', 't'];
-    const unpracticedRest = [...'bcghmnpqvwxyz'];
-    const keyRows = [
-      ...masteredHome.map((key) => ({
-        userId: student.id,
-        key,
-        status: 'mastered',
-        accuracy: 97.5,
-        avgMs: 235,
-        attempts: 45,
-        latencySamples: 38,
-        sessions: 3,
-        reviewStage: 1,
-      })),
-      ...inProgressTop.map((key) => ({
-        userId: student.id,
-        key,
-        status: 'in_progress',
-        accuracy: 93.2,
-        avgMs: 310,
-        attempts: 18,
-        latencySamples: 14,
-        sessions: 1,
-      })),
-      ...unpracticedRest.map((key) => ({
-        userId: student.id,
-        key,
-        status: 'in_progress',
-      })),
-    ];
+    const allKeys = [...'abcdefghijklmnopqrstuvwxyz,./;'];
+    const keyRows = allKeys.map((key) => ({
+      userId: student.id,
+      key,
+      status: 'in_progress',
+    }));
     await database.keyStat.createMany({ data: keyRows, skipDuplicates: true });
   }
 

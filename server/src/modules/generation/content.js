@@ -284,6 +284,7 @@ function validateGroupFallback(group, context) {
       blockedWords,
       random: seededRandom(1000 + group.id),
       maxAttempts: 20,
+      requireFullCoverage: true,
     });
     const validation = validateExerciseText(fallback.text, built.spec, { blockedWords });
     if (!validation.ok) {

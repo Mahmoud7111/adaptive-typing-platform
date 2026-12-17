@@ -187,30 +187,139 @@ function compatibleCuratedWords(spec, wordLists, blockedWords) {
   return words;
 }
 
-function buildCuratedText(spec, curatedWords, random) {
+/** Count occurrences of a single character across a list of tokens. */
+function countCharInTokens(tokens, target) {
+  let count = 0;
+  for (const token of tokens) {
+    for (const ch of token) {
+      if (ch === target) count += 1;
+    }
+  }
+  return count;
+}
+
+/** Count occurrences of an adjacent character pair across a list of tokens. */
+function countPairInTokens(tokens, first, second) {
+  const joined = tokens.join(' ');
+  let count = 0;
+  for (let index = 0; index < joined.length - 1; index += 1) {
+    if (joined[index] === first && joined[index + 1] === second) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+/**
+ * Build natural, readable English word sequences from the reviewed word lists
+ * while prioritizing focus pairs, focus letters, and natural punctuation
+ * placement instead of random character drills.
+ */
+function buildCuratedText(spec, curatedWords, random, { requireFullCoverage = false } = {}) {
   if (curatedWords.length === 0) return null;
   const length = normalizeLength(spec);
   const allowedKeys = (spec.allowedCharacters ?? []).filter(character => character !== ' ');
-  // The coverage token guarantees every unlocked character appears even when
-  // the reviewed word list does not happen to use it. Focus coverage is left to
-  // the common validator, which falls back to drills when words cannot cover it.
-  const coverageToken = allowedKeys.join('');
-  if (!coverageToken || coverageToken.length > length.max) return null;
   const pool = shuffle(curatedWords, random);
-  const tokens = [coverageToken];
-  let textLength = coverageToken.length;
+  const tokens = [];
+  let textLength = 0;
+
+  const punctuationFocusKeys = (spec.focusKeys ?? []).filter(key => !/^[a-z]$/i.test(key));
+  const punctuationReserve = punctuationFocusKeys.length * MIN_FOCUS_KEY_OCCURRENCES;
+  const wordBudgetMax = Math.max(length.min, length.max - punctuationReserve);
+
+  if (requireFullCoverage) {
+    const coverageToken = allowedKeys.join('');
+    if (!coverageToken || coverageToken.length > wordBudgetMax) return null;
+    tokens.push(coverageToken);
+    textLength = coverageToken.length;
+  }
+
+  const canAppend = (token, maxLen = wordBudgetMax) => {
+    const added = tokens.length === 0 ? token.length : 1 + token.length;
+    return textLength + added <= maxLen;
+  };
+  const appendToken = (token) => {
+    const added = tokens.length === 0 ? token.length : 1 + token.length;
+    tokens.push(token);
+    textLength += added;
+  };
+
+  // 1. Cover focus pairs with real curated words containing each pair.
+  for (const [first, second] of spec.focusPairs ?? []) {
+    const pair = `${first}${second}`;
+    const matching = pool.filter((word) => word.includes(pair));
+    if (matching.length === 0) continue;
+    let cursor = 0;
+    while (
+      countPairInTokens(tokens, first, second) < MIN_FOCUS_PAIR_OCCURRENCES &&
+      cursor < matching.length * 3
+    ) {
+      const candidate = matching[cursor % matching.length];
+      cursor += 1;
+      if (!canAppend(candidate)) break;
+      appendToken(candidate);
+    }
+  }
+
+  // 2. Cover letter focus keys with real curated words containing each key.
+  for (const key of spec.focusKeys ?? []) {
+    if (!/^[a-z]$/i.test(key)) continue;
+    const matching = pool.filter((word) => word.includes(key));
+    if (matching.length === 0) continue;
+    let cursor = 0;
+    while (
+      countCharInTokens(tokens, key) < MIN_FOCUS_KEY_OCCURRENCES &&
+      cursor < matching.length * 4
+    ) {
+      const candidate = matching[cursor % matching.length];
+      cursor += 1;
+      if (!canAppend(candidate)) break;
+      appendToken(candidate);
+    }
+  }
+
+  // 3. Fill remaining length with shuffled curated words so there are plenty
+  // of real words for natural punctuation placement.
+  const fillGoal = Math.min(
+    wordBudgetMax,
+    Math.max(length.min, length.target - punctuationReserve),
+  );
   let cursor = 0;
   let attempts = 0;
-  const attemptLimit = Math.max(pool.length * 4, Math.ceil(length.min / 3) + pool.length);
-  while (textLength < length.min && attempts < attemptLimit) {
+  const attemptLimit = Math.max(pool.length * 4, Math.ceil(length.max / 3) + pool.length);
+  while ((textLength < fillGoal || tokens.length < punctuationReserve) && attempts < attemptLimit) {
     const word = pool[cursor % pool.length];
     cursor += 1;
     attempts += 1;
-    const nextLength = textLength + 1 + word.length;
-    if (nextLength > length.max) continue;
-    tokens.push(word);
-    textLength = nextLength;
+    if (!canAppend(word)) continue;
+    appendToken(word);
   }
+
+  // 4. Attach any punctuation focus keys naturally to real words (e.g. "word," or "a/b").
+  for (const punct of punctuationFocusKeys) {
+    let needed = MIN_FOCUS_KEY_OCCURRENCES - countCharInTokens(tokens, punct);
+    for (let index = 0; index < tokens.length && needed > 0; index += 1) {
+      if (!/[a-z]$/i.test(tokens[index])) continue;
+      if (punct === '/' && index + 1 < tokens.length && /^[a-z]+$/i.test(tokens[index + 1])) {
+        tokens[index] = `${tokens[index]}/${tokens[index + 1]}`;
+        tokens.splice(index + 1, 1);
+      } else {
+        if (tokens.join(' ').length + 1 > length.max) break;
+        tokens[index] = `${tokens[index]}${punct}`;
+      }
+      needed -= 1;
+    }
+  }
+
+  textLength = tokens.join(' ').length;
+  while (textLength < length.min && attempts < attemptLimit * 2) {
+    const word = pool[cursor % pool.length];
+    cursor += 1;
+    attempts += 1;
+    if (!canAppend(word, length.max)) continue;
+    appendToken(word);
+  }
+
   if (textLength < length.min || textLength > length.max) return null;
   return tokens.join(' ');
 }
@@ -277,6 +386,7 @@ export function generateFallback(spec, {
   blockedWords = [],
   random = Math.random,
   maxAttempts = 20,
+  requireFullCoverage = false,
 } = {}) {
   const effectiveSpec = {
     ...spec,
@@ -298,7 +408,9 @@ export function generateFallback(spec, {
     });
   } else {
     for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-      const text = buildCuratedText(effectiveSpec, curatedWords, random);
+      const text = buildCuratedText(effectiveSpec, curatedWords, random, {
+        requireFullCoverage,
+      });
       if (!text) break;
       const validation = validateExerciseText(text, effectiveSpec, { blockedWords });
       if (validation.ok) {

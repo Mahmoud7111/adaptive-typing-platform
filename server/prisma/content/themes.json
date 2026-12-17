@@ -14,6 +14,13 @@
       "label": "Top row words",
       "wordListIds": ["top-row"],
       "source": "team-authored"
+    },
+    {
+      "id": "full-alphabet-words",
+      "version": "content-v1",
+      "label": "Full alphabet practice",
+      "wordListIds": ["full-alphabet"],
+      "source": "team-authored"
     }
   ]
 }
