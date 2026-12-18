@@ -70,5 +70,9 @@ export function adminCourseRoutes(deps) {
     res.json(await service.archive(req.user, req.params.courseId));
   });
 
+  router.delete('/:courseId', ...protectWrite, async (req, res) => {
+    res.json(await service.remove(req.user, req.params.courseId));
+  });
+
   return router;
 }

@@ -9,13 +9,16 @@ import {
   useAdminCourses,
   useCreateSuccessorDraft,
   useArchiveCourse,
+  useDeleteCourse,
 } from '../hooks/useAdminCourses.js';
 import { Loading } from '../../../../components/Loading.jsx';
 import { ErrorMessage } from '../../../../components/ErrorMessage.jsx';
+import { ConfirmDialog } from '../../../../components/ConfirmDialog.jsx';
 import {
   PlusIcon,
   KeyboardIcon,
   ArrowRightIcon,
+  TrashIcon,
 } from '../../../../components/ui/Icons.jsx';
 
 export function AdminCoursesPage() {
@@ -36,6 +39,9 @@ export function AdminCoursesPage() {
 
   const successorMutation = useCreateSuccessorDraft();
   const archiveMutation = useArchiveCourse();
+  const deleteMutation = useDeleteCourse();
+  const [courseToDelete, setCourseToDelete] = useState(null);
+  const [actionError, setActionError] = useState('');
 
   const courses = data?.courses || [];
 
@@ -60,7 +66,19 @@ export function AdminCoursesPage() {
     try {
       await archiveMutation.mutateAsync(courseId);
     } catch (err) {
-      alert(err.message || 'Failed to archive course.');
+      setActionError(err.message || 'Failed to archive course.');
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!courseToDelete) return;
+    setActionError('');
+    try {
+      await deleteMutation.mutateAsync(courseToDelete.id);
+      setCourseToDelete(null);
+    } catch (err) {
+      setActionError(err.message || 'Failed to delete course.');
+      setCourseToDelete(null);
     }
   };
 
@@ -311,17 +329,48 @@ export function AdminCoursesPage() {
                     <button
                       type="button"
                       onClick={() => handleArchive(course.id)}
-                      className="inline-flex min-h-10 items-center rounded-control border border-transparent px-3 text-[13px] font-semibold text-muted hover:text-error-text"
+                      className="inline-flex min-h-10 items-center rounded-control border border-transparent px-3 text-[13px] font-semibold text-muted hover:text-warning-text"
                     >
                       {t('adminCourses.archive') || 'Archive'}
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() => setCourseToDelete(course)}
+                    disabled={deleteMutation.isPending}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-control border border-error-accent/30 bg-error-soft/50 px-3 text-[13px] font-bold text-error-text transition-colors hover:bg-error-soft disabled:opacity-50"
+                  >
+                    <TrashIcon size={14} aria-hidden="true" />
+                    <span>{t('adminCourses.deleteCourse') || 'Delete'}</span>
+                  </button>
                 </div>
               </div>
             );
           })}
         </div>
       )}
+
+      {actionError && (
+        <div className="mt-4">
+          <ErrorMessage message={actionError} onRetry={() => setActionError('')} />
+        </div>
+      )}
+
+      <ConfirmDialog
+        isOpen={Boolean(courseToDelete)}
+        title={t('adminCourses.confirmDeleteTitle') || 'Delete this course?'}
+        message={
+          courseToDelete
+            ? t('adminCourses.confirmDeleteDesc', { title: courseToDelete.title })
+            : ''
+        }
+        confirmLabel={t('adminCourses.deleteCourse') || 'Delete'}
+        cancelLabel={t('common.cancel')}
+        isDestructive
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setCourseToDelete(null)}
+      />
     </div>
   );
 }

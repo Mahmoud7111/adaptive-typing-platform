@@ -77,25 +77,31 @@ test.describe('Integrated supporting and Admin flows (FE-33)', () => {
     ).toBeVisible();
   });
 
-  test('reaches users, content, settings, and mobile actions', async ({ page }) => {
+  test('reaches users, content, settings, audit log, and mobile actions via sidebar', async ({ page }) => {
     await routeAdmin(page);
-    await page.setViewportSize({ width: 320, height: 800 });
+    await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/admin');
 
-    await page.getByRole('button', { name: 'Users' }).click();
+    const sidebar = page.locator('aside nav');
+    await sidebar.getByRole('button', { name: 'Users' }).click();
+    await expect(page).toHaveURL(/\/admin\/users$/);
     await expect(page.getByRole('heading', { name: 'User Directory' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Content & Wordlists' }).click();
+    await sidebar.getByRole('button', { name: 'Content & Wordlists' }).click();
+    await expect(page).toHaveURL(/\/admin\/content$/);
     await expect(page.getByLabel('English word list')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Learning Settings' }).click();
+    await sidebar.getByRole('button', { name: 'Learning Settings' }).click();
+    await expect(page).toHaveURL(/\/admin\/settings$/);
     await expect(page.getByRole('heading', { name: 'Versioned learning settings' })).toBeVisible();
     await expect(page.getByText(/future sessions only/i)).toBeVisible();
 
-    await page.getByRole('button', { name: 'Audit Log' }).click();
+    await sidebar.getByRole('button', { name: 'Audit Log' }).click();
+    await expect(page).toHaveURL(/\/admin\/audit$/);
     await expect(page.getByRole('heading', { name: 'Admin Audit Log' })).toBeVisible();
     await expect(page.getByText('settings.activate')).toBeVisible();
 
+    await page.setViewportSize({ width: 320, height: 800 });
     const noOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
     );
@@ -105,8 +111,7 @@ test.describe('Integrated supporting and Admin flows (FE-33)', () => {
   test('passes Admin Arabic Dark axe checks and exposes no private logs', async ({ page }) => {
     await routeAdmin(page, 'admin', 'ar', 'dark');
     await page.setViewportSize({ width: 320, height: 800 });
-    await page.goto('/admin');
-    await page.getByRole('button', { name: 'المستخدمون' }).click();
+    await page.goto('/admin/users');
     await expect(page.getByRole('heading', { name: 'دليل المستخدمين' })).toBeVisible();
 
     const results = await new AxeBuilder({ page })

@@ -489,6 +489,23 @@ export async function archiveCourse(courseId, csrfToken) {
 }
 
 /**
+ * Permanently delete a course version (and its parent course when last version).
+ *
+ * @param {string} courseId
+ * @param {string} [csrfToken]
+ * @returns {Promise<{ id: string, deleted: boolean }>}
+ */
+export async function deleteAdminCourse(courseId, csrfToken) {
+  return request(`/admin/courses/${encodeURIComponent(courseId)}`, {
+    method: 'DELETE',
+    csrfToken,
+    authenticated: true,
+    requestSchema: emptyRequestSchema,
+    body: {},
+  });
+}
+
+/**
  * Validate a course draft's prerequisite DAG, reachability, and fallback feasibility (SYS-58, SYS-63).
  *
  * @param {string} courseId

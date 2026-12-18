@@ -68,6 +68,10 @@ const VIEW_PATHS = {
   admin: '/admin',
   'admin-courses': '/admin/courses',
   adminCourses: '/admin/courses',
+  'admin-users': '/admin/users',
+  'admin-content': '/admin/content',
+  'admin-settings': '/admin/settings',
+  'admin-audit': '/admin/audit',
   profile: '/profile',
   courses: '/courses',
   'my-courses': '/my-courses',
@@ -391,6 +395,15 @@ function AuthenticatedLayout({
     return <Navigate to="/dashboard" replace />;
   }
 
+  const resolveActiveTab = (pathname) => {
+    if (pathname.startsWith('/admin/courses')) return 'admin-courses';
+    if (pathname === '/admin/users') return 'admin-users';
+    if (pathname === '/admin/content') return 'admin-content';
+    if (pathname === '/admin/settings') return 'admin-settings';
+    if (pathname === '/admin/audit') return 'admin-audit';
+    return pathname.slice(1);
+  };
+
   return (
     <>
       <div hidden={isTypingRoute} aria-hidden={isTypingRoute}>
@@ -412,7 +425,7 @@ function AuthenticatedLayout({
           />
         )}
         <Shell
-          activeTab={location.pathname.slice(1)}
+          activeTab={resolveActiveTab(location.pathname)}
           onNavigate={onNavigate}
           onLogout={onLogout}
           user={user}
@@ -803,7 +816,11 @@ function AppRoutes() {
               <Route path="/typing" element={null} />
             </Route>
             <Route element={<RequireRole role="admin" />}>
-              <Route path="/admin" element={<AdminView />} />
+              <Route path="/admin" element={<AdminView section="overview" />} />
+              <Route path="/admin/users" element={<AdminView section="users" />} />
+              <Route path="/admin/content" element={<AdminView section="content" />} />
+              <Route path="/admin/settings" element={<AdminView section="settings" />} />
+              <Route path="/admin/audit" element={<AdminView section="audit" />} />
               <Route path="/admin/courses" element={<AdminCoursesPage />} />
               <Route path="/admin/courses/new" element={<CourseEditorPage />} />
               <Route
