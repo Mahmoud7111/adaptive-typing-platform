@@ -11,12 +11,14 @@ import {
   ArrowRightIcon as MoveDownIcon,
 } from '../../../../components/ui/Icons.jsx';
 import { LessonEditor } from './LessonEditor.jsx';
+import { getUnitErrorKey } from '../courseFormValidation.js';
 
 export function UnitEditor({
   units = [],
   onChange,
   readOnly = false,
   errors = {},
+  unitErrors = {},
   validationIssues = [],
 }) {
   const { t } = useTranslation();
@@ -45,8 +47,13 @@ export function UnitEditor({
 
   const handleUpdateUnit = (index, field, value) => {
     if (readOnly) return;
+    const unit = units[index];
     const updated = units.map((u, i) => (i === index ? { ...u, [field]: value } : u));
-    onChange(updated);
+    onChange(updated, {
+      unitIndex: index,
+      unitKey: getUnitErrorKey(unit, index),
+      field,
+    });
   };
 
   const handleMoveUp = (index) => {
@@ -164,10 +171,17 @@ export function UnitEditor({
           <div className="flex flex-col gap-4">
             {units.map((unit, index) => {
               const lessonCount = unit.lessons?.length || unit.lessonCount || 0;
+              const unitKey = getUnitErrorKey(unit, index);
+              const currentUnitErrors = unitErrors?.[unitKey] || {};
+              const hasUnitErrors = Object.keys(currentUnitErrors).length > 0;
               return (
                 <div
                   key={unit.id || index}
-                  className="rounded-control border border-border-subtle bg-surface p-5 transition-shadow hover:shadow-sm"
+                  className={`rounded-control border p-5 transition-shadow hover:shadow-sm ${
+                    hasUnitErrors
+                      ? 'border-error-border bg-error-soft/10'
+                      : 'border-border-subtle bg-surface'
+                  }`}
                 >
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle/60 pb-3">
                     <div className="flex items-center gap-2.5">
@@ -238,8 +252,25 @@ export function UnitEditor({
                         value={unit.title || ''}
                         onChange={(e) => handleUpdateUnit(index, 'title', e.target.value)}
                         placeholder="e.g. Home Row Fundamentals"
-                        className="h-10 w-full rounded-control border border-border-control bg-surface px-3 text-[14px] text-ink focus:border-focus-ring focus:outline-none disabled:bg-subtle disabled:text-muted"
+                        aria-invalid={Boolean(currentUnitErrors.title) || undefined}
+                        aria-describedby={
+                          currentUnitErrors.title ? `unit-title-error-${index}` : undefined
+                        }
+                        className={`h-10 w-full rounded-control border px-3 text-[14px] text-ink transition-colors focus:border-focus-ring focus:outline-none disabled:bg-subtle disabled:text-muted ${
+                          currentUnitErrors.title
+                            ? 'border-error-text bg-error-soft/10'
+                            : 'border-border-control bg-surface'
+                        }`}
                       />
+                      {currentUnitErrors.title && (
+                        <p
+                          id={`unit-title-error-${index}`}
+                          role="alert"
+                          className="mt-1 text-[12px] font-semibold text-error-text"
+                        >
+                          {currentUnitErrors.title}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -256,8 +287,27 @@ export function UnitEditor({
                         value={unit.description || ''}
                         onChange={(e) => handleUpdateUnit(index, 'description', e.target.value)}
                         placeholder="e.g. Master left and right hand anchor keys."
-                        className="h-10 w-full rounded-control border border-border-control bg-surface px-3 text-[14px] text-ink focus:border-focus-ring focus:outline-none disabled:bg-subtle disabled:text-muted"
+                        aria-invalid={Boolean(currentUnitErrors.description) || undefined}
+                        aria-describedby={
+                          currentUnitErrors.description
+                            ? `unit-desc-error-${index}`
+                            : undefined
+                        }
+                        className={`h-10 w-full rounded-control border px-3 text-[14px] text-ink transition-colors focus:border-focus-ring focus:outline-none disabled:bg-subtle disabled:text-muted ${
+                          currentUnitErrors.description
+                            ? 'border-error-text bg-error-soft/10'
+                            : 'border-border-control bg-surface'
+                        }`}
                       />
+                      {currentUnitErrors.description && (
+                        <p
+                          id={`unit-desc-error-${index}`}
+                          role="alert"
+                          className="mt-1 text-[12px] font-semibold text-error-text"
+                        >
+                          {currentUnitErrors.description}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -267,13 +317,23 @@ export function UnitEditor({
                     allCourseLessons={allCourseLessons}
                     readOnly={readOnly}
                     validationIssues={validationIssues}
-                    onChange={(updatedLessons) => {
+                    lessonErrors={currentUnitErrors.lessons || {}}
+                    onChange={(updatedLessons, changeMeta) => {
                       const updatedUnits = units.map((u, i) =>
                         i === index
                           ? { ...u, lessons: updatedLessons, lessonCount: updatedLessons.length }
                           : u
                       );
-                      onChange(updatedUnits);
+                      const meta =
+                        changeMeta?.lessonKey && changeMeta?.field
+                          ? {
+                              unitIndex: index,
+                              unitKey,
+                              lessonKey: changeMeta.lessonKey,
+                              field: changeMeta.field,
+                            }
+                          : null;
+                      onChange(updatedUnits, meta);
                     }}
                   />
                 </div>

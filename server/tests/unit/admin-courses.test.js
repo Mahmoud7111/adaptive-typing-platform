@@ -21,6 +21,7 @@ import {
   resetAdminCourseFixtureState,
 } from '../../../client/src/api/adminCourses.js';
 import { queryKeys } from '../../../client/src/lib/queryKeys.js';
+import { classifyCourseDraftSaveError } from '../../../client/src/features/admin/courses/courseDraftErrors.js';
 import en from '../../../client/src/i18n/dictionaries/en.json' with { type: 'json' };
 import ar from '../../../client/src/i18n/dictionaries/ar.json' with { type: 'json' };
 
@@ -283,10 +284,22 @@ test('admin course reviewer scenarios: empty list, conflict 409, and server erro
     revision: 1,
     units: [],
   };
-  await assert.rejects(
-    saveAdminCourseDraft(draftToSave),
-    (err) => err.status === 409 && err.code === 'STALE_EDIT_CONFLICT',
-  );
+  let conflictError = null;
+  try {
+    await saveAdminCourseDraft(draftToSave);
+  } catch (error) {
+    conflictError = error;
+  }
+  assert.equal(conflictError?.status, 409);
+  assert.equal(conflictError?.code, 'STALE_EDIT_CONFLICT');
+  assert.equal(conflictError?.serverRevision, 2);
+
+  // Explicit recovery from the simulated conflict must succeed.
+  const forced = await saveAdminCourseDraft(draftToSave, undefined, {
+    forceSave: true,
+  });
+  assert.equal(forced.course.id, 'c-draft-speed-v2');
+  assert.equal(forced.course.revision, 2);
 
   // Scenario 3: Server error
   setAdminCourseScenario('serverError');
@@ -299,6 +312,143 @@ test('admin course reviewer scenarios: empty list, conflict 409, and server erro
   resetAdminCourseFixtureState();
   const resetRes = await fetchAdminCourses();
   assert.ok(resetRes.courses.length > 0);
+});
+
+test('saveAdminCourseDraft preserves safe 409 codes from real API responses', async () => {
+  resetAdminCourseFixtureState();
+  const testFetch = globalThis.fetch;
+  const csrfToken = 'a'.repeat(64);
+  const newDraft = {
+    slug: 'foundations-touch-typing',
+    versionLabel: 'v1.0.0-draft',
+    title: 'Duplicate Slug Draft',
+    description: '',
+    level: 'beginner',
+    topic: 'foundations',
+    estimatedHours: 3,
+    keyFocus: 'Home row',
+    prerequisites: [],
+    objectives: ['Type home row accurately'],
+    revision: 1,
+    units: [],
+  };
+  const jsonResponse = (body, status) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+  try {
+    globalThis.fetch = async () =>
+      jsonResponse(
+        { error: { code: 'SLUG_EXISTS', message: 'private database detail' } },
+        409,
+      );
+    await assert.rejects(
+      saveAdminCourseDraft(newDraft, csrfToken),
+      (err) => {
+        assert.equal(err.status, 409);
+        assert.equal(err.code, 'SLUG_EXISTS');
+        assert.equal(err.messageKey, 'apiErrors.SLUG_EXISTS');
+        assert.equal(err.message, en.apiErrors.SLUG_EXISTS);
+        assert.doesNotMatch(err.message, /private/);
+        return true;
+      },
+    );
+
+    globalThis.fetch = async () =>
+      jsonResponse(
+        { error: { code: 'STALE_EDIT_CONFLICT', message: 'private detail' } },
+        409,
+      );
+    await assert.rejects(
+      saveAdminCourseDraft(
+        { ...newDraft, id: 'c-draft-code-01', revision: 1 },
+        csrfToken,
+      ),
+      (err) => {
+        assert.equal(err.status, 409);
+        assert.equal(err.code, 'STALE_EDIT_CONFLICT');
+        assert.equal(err.messageKey, 'apiErrors.STALE_EDIT_CONFLICT');
+        assert.equal(err.message, en.apiErrors.STALE_EDIT_CONFLICT);
+        assert.doesNotMatch(err.message, /private/);
+        return true;
+      },
+    );
+  } finally {
+    globalThis.fetch = testFetch;
+    resetAdminCourseFixtureState();
+  }
+});
+
+test('course save errors only open the SYS-62 conflict path for STALE_EDIT_CONFLICT', () => {
+  const translate = (key) => {
+    const value = key
+      .split('.')
+      .reduce((current, part) => current?.[part], en);
+    return typeof value === 'string' ? value : key;
+  };
+
+  for (const code of [
+    'SLUG_EXISTS',
+    'STALE_EDIT_CONFLICT',
+    'IMMUTABLE_VERSION',
+    'ALREADY_PUBLISHED',
+    'VERSION_LABEL_CONFLICT',
+    'VALIDATION_FAILED',
+  ]) {
+    assert.equal(typeof en.apiErrors[code], 'string');
+    assert.equal(typeof ar.apiErrors[code], 'string');
+  }
+
+  assert.deepEqual(
+    classifyCourseDraftSaveError(
+      {
+        status: 409,
+        code: 'SLUG_EXISTS',
+        messageKey: 'apiErrors.SLUG_EXISTS',
+        message: en.apiErrors.SLUG_EXISTS,
+      },
+      translate,
+    ),
+    {
+      kind: 'field',
+      field: 'slug',
+      message: en.apiErrors.SLUG_EXISTS,
+    },
+  );
+
+  assert.deepEqual(
+    classifyCourseDraftSaveError(
+      {
+        status: 409,
+        code: 'STALE_EDIT_CONFLICT',
+        messageKey: 'apiErrors.STALE_EDIT_CONFLICT',
+        message: en.apiErrors.STALE_EDIT_CONFLICT,
+      },
+      translate,
+    ),
+    {
+      kind: 'conflict',
+      message: en.apiErrors.STALE_EDIT_CONFLICT,
+    },
+  );
+
+  assert.deepEqual(
+    classifyCourseDraftSaveError(
+      {
+        status: 409,
+        code: 'CONFLICT',
+        messageKey: 'apiErrors.CONFLICT',
+        message: en.apiErrors.CONFLICT,
+      },
+      translate,
+    ),
+    {
+      kind: 'general',
+      message: en.apiErrors.CONFLICT,
+    },
+  );
 });
 
 test('translation dictionaries contain matching English and Arabic adminCourses keys', () => {

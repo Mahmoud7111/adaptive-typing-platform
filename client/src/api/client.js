@@ -61,6 +61,15 @@ const messages = {
   NOT_FOUND: 'The requested resource is unavailable.',
   SESSION_CONFLICT: 'This session already has a different result.',
   SESSION_UNAVAILABLE: 'This session is no longer available.',
+  SLUG_EXISTS: 'A course with this slug already exists.',
+  STALE_EDIT_CONFLICT:
+    'This course draft changed on the server while you were editing.',
+  IMMUTABLE_VERSION:
+    'Published and archived course versions are immutable. Create a successor draft to apply changes.',
+  ALREADY_PUBLISHED: 'This course version is already published and immutable.',
+  VERSION_LABEL_CONFLICT: 'This version label already exists for this course.',
+  VALIDATION_FAILED:
+    'The course draft failed validation. Resolve the validation issues and try again.',
   CONFLICT: 'The request conflicts with the current state.',
   INVALID_SUBMISSION: 'The typing submission was rejected.',
   RATE_LIMITED: 'Too many requests. Please try again later.',
@@ -82,7 +91,13 @@ const messages = {
 export class ApiError extends Error {
   constructor(
     message,
-    { status, code = 'REQUEST_FAILED', cause, retryAfterMs = null } = {},
+    {
+      status,
+      code = 'REQUEST_FAILED',
+      cause,
+      retryAfterMs = null,
+      serverRevision = null,
+    } = {},
   ) {
     super(message, { cause });
     this.name = 'ApiError';
@@ -90,6 +105,10 @@ export class ApiError extends Error {
     this.code = code;
     this.messageKey = `apiErrors.${code}`;
     this.retryAfterMs = retryAfterMs;
+    // Optional revision reported by a course draft conflict fixture/endpoint.
+    if (typeof serverRevision === 'number' && Number.isFinite(serverRevision)) {
+      this.serverRevision = serverRevision;
+    }
     // Recoverable failure, never permission to replay a write automatically.
     this.retryable =
       code === 'NETWORK_ERROR' || status === 429 || status >= 500;

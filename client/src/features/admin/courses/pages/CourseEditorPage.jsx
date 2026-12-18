@@ -3,7 +3,7 @@
  * Supports creating new drafts, editing existing drafts, immutable published inspection,
  * successor draft branching, dirty-state tracking, and stale-edit conflict resolution.
  */
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from '../../../../i18n/useTranslation.js';
 import {
@@ -16,6 +16,14 @@ import {
 import { CourseMetadataForm } from '../components/CourseMetadataForm.jsx';
 import { UnitEditor } from '../components/UnitEditor.jsx';
 import { PublishCourseDialog } from '../components/PublishCourseDialog.jsx';
+import { classifyCourseDraftSaveError } from '../courseDraftErrors.js';
+import {
+  filterVisibleUnitErrors,
+  listNestedValidationErrors,
+  prepareCourseForSave,
+  validateAdminCourseForm,
+} from '../courseFormValidation.js';
+import { setAdminCourseScenario } from '../../../../api/adminCourses.js';
 import { Loading } from '../../../../components/Loading.jsx';
 import { ErrorMessage } from '../../../../components/ErrorMessage.jsx';
 import { Dialog } from '../../../../components/ui/Dialog.jsx';
@@ -27,7 +35,7 @@ import {
   PlayIcon,
   ShieldIcon,
 } from '../../../../components/ui/Icons.jsx';
-import { adminCourseDetailSchema, validateCourseGraph } from '@typeflow/shared';
+import { validateCourseGraph } from '@typeflow/shared';
 
 const BLANK_DRAFT = {
   id: '',
@@ -63,32 +71,86 @@ function CourseEditorForm({
 
   const [formState, setFormState] = useState(initialCourse);
   const [initialSnapshot, setInitialSnapshot] = useState(() => JSON.stringify(initialCourse));
-  const [errors, setErrors] = useState({});
+  const [saveErrors, setSaveErrors] = useState({});
+  const [touched, setTouched] = useState({ fields: {}, units: {}, lessons: {} });
+  const [showAllErrors, setShowAllErrors] = useState(false);
   const [conflictData, setConflictData] = useState(null);
   const [saveSuccessNotice, setSaveSuccessNotice] = useState(false);
   const [activeTab, setActiveTab] = useState('metadata'); // 'metadata' | 'units'
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const [showPublishDialog, setShowPublishDialog] = useState(false);
 
+  // Reviewer scenarios live in module memory, so leaving the editor must clear
+  // any simulated failure to avoid a false conflict banner on later course edits.
+  useEffect(() => {
+    return () => setAdminCourseScenario('default');
+  }, []);
+
   const isDirty = JSON.stringify(formState) !== initialSnapshot;
   const isReadOnly = formState.status === 'published' || formState.status === 'archived';
   const validation = useMemo(() => validateCourseGraph(formState), [formState]);
+
+  // Live validation keeps inline feedback current while allowing a trailing
+  // comma in the keys input until a save is attempted or a failed save is shown.
+  const liveValidation = useMemo(
+    () =>
+      validateAdminCourseForm(formState, t, {
+        allowTrailingKeysSeparator: !showAllErrors,
+      }),
+    [formState, t, showAllErrors],
+  );
+
+  const visibleErrors = useMemo(() => {
+    const next = {};
+    for (const [field, fieldMessage] of Object.entries(liveValidation.errors)) {
+      if (showAllErrors || touched.fields[field]) {
+        next[field] = fieldMessage;
+      }
+    }
+    for (const [field, fieldMessage] of Object.entries(saveErrors)) {
+      if (field !== 'general' && fieldMessage) {
+        next[field] = fieldMessage;
+      }
+    }
+    return next;
+  }, [liveValidation.errors, saveErrors, showAllErrors, touched.fields]);
+
+  const visibleUnitErrors = useMemo(
+    () =>
+      filterVisibleUnitErrors(liveValidation.unitErrors, {
+        showAll: showAllErrors,
+        touchedUnits: touched.units,
+        touchedLessons: touched.lessons,
+      }),
+    [liveValidation.unitErrors, showAllErrors, touched.units, touched.lessons],
+  );
+
+  const nestedValidationErrors = useMemo(
+    () => listNestedValidationErrors(visibleUnitErrors, formState.units || []),
+    [visibleUnitErrors, formState.units],
+  );
 
   const handleMetadataChange = (field, value) => {
     setFormState((prev) => ({
       ...prev,
       [field]: value,
     }));
-    if (errors[field]) {
-      setErrors((prev) => {
-        const copy = { ...prev };
-        delete copy[field];
-        return copy;
-      });
-    }
+    setTouched((prev) => ({
+      ...prev,
+      fields: { ...prev.fields, [field]: true },
+    }));
+    setSaveErrors((prev) => {
+      if (!Object.hasOwn(prev, field) && !Object.hasOwn(prev, 'general')) {
+        return prev;
+      }
+      const copy = { ...prev };
+      delete copy[field];
+      delete copy.general;
+      return copy;
+    });
   };
 
-  const handleUnitsChange = (updatedUnits) => {
+  const handleUnitsChange = (updatedUnits, changeMeta = null) => {
     setFormState((prev) => ({
       ...prev,
       units: updatedUnits,
@@ -98,77 +160,96 @@ function CourseEditorForm({
         0,
       ),
     }));
-    if (errors.units) {
-      setErrors((prev) => {
-        const copy = { ...prev };
-        delete copy.units;
-        return copy;
-      });
+    setSaveErrors((prev) => {
+      if (!Object.hasOwn(prev, 'general')) {
+        return prev;
+      }
+      const copy = { ...prev };
+      delete copy.general;
+      return copy;
+    });
+
+    if (changeMeta?.lessonKey && changeMeta?.field) {
+      const touchKey = `${changeMeta.lessonKey}::${changeMeta.field}`;
+      setTouched((prev) => ({
+        ...prev,
+        lessons: { ...prev.lessons, [touchKey]: true },
+      }));
+    } else if (changeMeta?.unitKey && changeMeta?.field) {
+      const touchKey = `${changeMeta.unitKey}::${changeMeta.field}`;
+      setTouched((prev) => ({
+        ...prev,
+        units: { ...prev.units, [touchKey]: true },
+      }));
     }
   };
 
   const validateForm = () => {
-    const candidate = {
-      ...formState,
-      id: formState.id || `c-draft-${Date.now().toString(36)}`,
-      versionId: formState.versionId || `cv-${formState.slug || 'new'}-v1-draft`,
-      units: formState.units || [],
-    };
-
-    const result = adminCourseDetailSchema.safeParse(candidate);
-    if (!result.success) {
-      const fieldErrors = {};
-      for (const issue of result.error.issues) {
-        const pathKey = issue.path[0];
-        if (pathKey && !fieldErrors[pathKey]) {
-          fieldErrors[pathKey] = issue.message;
-        }
-      }
-      setErrors(fieldErrors);
+    const result = validateAdminCourseForm(formState, t);
+    if (!result.valid) {
+      setShowAllErrors(true);
+      // Jump to the tab that contains the first blocking field errors.
+      setActiveTab(Object.keys(result.errors).length > 0 ? 'metadata' : 'units');
       return false;
     }
-
-    setErrors({});
     return true;
   };
 
   const handleSaveDraft = async (forceSave = false) => {
     if (isReadOnly) return;
     if (!validateForm()) {
-      setActiveTab('metadata');
       return;
     }
 
     setConflictData(null);
     setSaveSuccessNotice(false);
+    setSaveErrors({});
+
+    const payload = prepareCourseForSave(formState);
+    const expectedRevision = Number(payload.revision) || 1;
 
     try {
       const res = await saveMutation.mutateAsync({
-        courseData: formState,
+        courseData: payload,
         options: { forceSave },
       });
 
       if (res?.course) {
         setFormState(res.course);
         setInitialSnapshot(JSON.stringify(res.course));
+        setSaveErrors({});
+        setTouched({ fields: {}, units: {}, lessons: {} });
+        setShowAllErrors(false);
         setSaveSuccessNotice(true);
         setTimeout(() => setSaveSuccessNotice(false), 5000);
+        if (scenario !== 'default') {
+          setScenario('default');
+        }
 
         if (isNew && res.course.id) {
           navigate(`/admin/courses/${res.course.id}/edit`, { replace: true });
         }
       }
     } catch (err) {
-      if (err?.status === 409 || err?.code === 'STALE_EDIT_CONFLICT') {
-        // Concurrency conflict detected (SYS-62)
+      const failure = classifyCourseDraftSaveError(err, t);
+      if (failure.kind === 'conflict') {
+        // Stale-edit conflict detected (SYS-62). A simulated reviewer scenario
+        // is one-shot: reset it so retrying with forceSave can reach the API.
         setConflictData({
-          message: err.message,
-          serverRevision: err.serverRevision || (formState.revision || 1) + 1,
+          message: failure.message,
+          expectedRevision,
+          serverRevision:
+            typeof err?.serverRevision === 'number' ? err.serverRevision : null,
         });
+        if (scenario !== 'default') {
+          setScenario('default');
+        }
+      } else if (failure.kind === 'field') {
+        // Keep the draft on screen and point at the conflicting field.
+        setSaveErrors({ [failure.field]: failure.message });
+        setActiveTab('metadata');
       } else {
-        setErrors({
-          general: err?.message || 'Failed to save course draft. Please try again.',
-        });
+        setSaveErrors({ general: failure.message });
       }
     }
   };
@@ -181,7 +262,7 @@ function CourseEditorForm({
         navigate(`/admin/courses/${res.course.id}/edit`);
       }
     } catch (err) {
-      setErrors({
+      setSaveErrors({
         general: err?.message || 'Failed to branch successor draft.',
       });
     }
@@ -200,15 +281,20 @@ function CourseEditorForm({
       if (res?.course) {
         setFormState(res.course);
         setInitialSnapshot(JSON.stringify(res.course));
+        setSaveErrors({});
+        setTouched({ fields: {}, units: {}, lessons: {} });
+        setShowAllErrors(false);
       }
     } catch (err) {
-      setErrors({ general: err?.message || 'Failed to archive course.' });
+      setSaveErrors({ general: err?.message || 'Failed to archive course.' });
     }
   };
 
   const handleReloadLatest = async () => {
     setConflictData(null);
-    setErrors({});
+    setSaveErrors({});
+    setTouched({ fields: {}, units: {}, lessons: {} });
+    setShowAllErrors(false);
     if (onRefetch) {
       const res = await onRefetch();
       if (res?.data?.course) {
@@ -249,6 +335,44 @@ function CourseEditorForm({
           SYS-58 / SYS-62 Fixture Mode
         </span>
       </aside>
+
+      {scenario !== 'default' && (
+        <div
+          role="status"
+          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-control border border-warning-accent bg-warning-soft/50 px-4 py-3 text-[13px] text-ink"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertCircleIcon
+              size={17}
+              className="mt-0.5 shrink-0 text-warning-text"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="font-bold">
+                {t('adminCourses.scenarioWarningTitle') ||
+                  'Reviewer simulation is active'}
+              </p>
+              <p className="mt-0.5 text-muted">
+                {scenario === 'conflict'
+                  ? t('adminCourses.scenarioWarningConflict') ||
+                    'Saving will simulate a stale-edit conflict until you reset the scenario.'
+                  : scenario === 'serverError'
+                    ? t('adminCourses.scenarioWarningServerError') ||
+                      'Saving will simulate a server error until you reset the scenario.'
+                    : t('adminCourses.scenarioWarningGeneral') ||
+                      'Reviewer fixture behavior is active for this screen.'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setScenario('default')}
+            className="inline-flex min-h-8 items-center rounded-control border border-border-control bg-surface px-3 text-[12px] font-bold text-ink transition-colors hover:bg-subtle"
+          >
+            {t('adminCourses.resetScenario') || 'Reset to Default'}
+          </button>
+        </div>
+      )}
 
       {/* Navigation and Actions Header */}
       <div className="mb-6 flex flex-col items-start justify-between gap-4 border-b border-border-subtle pb-5 md:flex-row md:items-center">
@@ -423,7 +547,19 @@ function CourseEditorForm({
               </h4>
               <p className="mt-1 text-[14px] text-ink">
                 {t('adminCourses.conflictMessage') ||
-                  `Another administrator modified this course draft (server revision ${conflictData.serverRevision}) while you were editing. Your unsaved changes are preserved below and have NOT been lost.`}
+                  'This course draft changed on the server while you were editing, for example after a save from another tab or session. Your unsaved changes are preserved below and have NOT been lost.'}
+              </p>
+              <p className="mt-1 text-[12px] text-muted">
+                {conflictData.serverRevision !== null
+                  ? t('adminCourses.conflictRevisionDetail', {
+                      expectedRevision: conflictData.expectedRevision,
+                      serverRevision: conflictData.serverRevision,
+                    }) ||
+                    `Expected revision ${conflictData.expectedRevision}; server revision ${conflictData.serverRevision}.`
+                  : t('adminCourses.conflictExpectedRevision', {
+                      expectedRevision: conflictData.expectedRevision,
+                    }) ||
+                    `Your edit was based on revision ${conflictData.expectedRevision}.`}
               </p>
 
               <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -462,18 +598,19 @@ function CourseEditorForm({
       )}
 
       {/* General Form Error */}
-      {errors.general && (
+      {saveErrors.general && (
         <div
           role="alert"
           className="mb-6 flex items-center gap-2.5 rounded-card border border-error-border bg-error-soft p-4 text-[14px] font-semibold text-error-text"
         >
           <AlertCircleIcon size={18} aria-hidden="true" />
-          <span>{errors.general}</span>
+          <span>{saveErrors.general}</span>
         </div>
       )}
 
       {/* Readable Validation Summary Banner (FE-32) */}
-      {(Object.keys(errors).filter((k) => k !== 'general').length > 0 ||
+      {(Object.keys(visibleErrors).length > 0 ||
+        nestedValidationErrors.length > 0 ||
         validation.issues.some((i) => i.severity === 'error')) && (
         <div
           role="alert"
@@ -488,13 +625,19 @@ function CourseEditorForm({
             </span>
           </div>
           <ul className="list-disc space-y-1 ps-5">
-            {Object.entries(errors)
-              .filter(([key]) => key !== 'general')
-              .map(([key, msg]) => (
-                <li key={`field-${key}`} className="break-words">
-                  <span className="font-mono font-bold">{key}:</span> {msg}
-                </li>
-              ))}
+            {Object.entries(visibleErrors).map(([key, msg]) => (
+              <li key={`field-${key}`} className="break-words">
+                <span className="font-mono font-bold">{key}:</span> {msg}
+              </li>
+            ))}
+            {nestedValidationErrors.map((entry, idx) => (
+              <li key={`nested-${entry.path}-${entry.field}-${idx}`} className="break-words">
+                <span className="font-mono font-bold">
+                  {entry.path} ({entry.field}):
+                </span>{' '}
+                {entry.message}
+              </li>
+            ))}
             {validation.issues
               .filter((issue) => issue.severity === 'error')
               .map((issue, idx) => (
@@ -547,7 +690,7 @@ function CourseEditorForm({
         <CourseMetadataForm
           values={formState}
           onChange={handleMetadataChange}
-          errors={errors}
+          errors={visibleErrors}
           readOnly={isReadOnly}
         />
       )}
@@ -556,7 +699,8 @@ function CourseEditorForm({
         <UnitEditor
           units={formState.units || []}
           onChange={handleUnitsChange}
-          errors={errors}
+          errors={visibleErrors}
+          unitErrors={visibleUnitErrors}
           readOnly={isReadOnly}
           validationIssues={validation.issues}
         />
@@ -571,6 +715,9 @@ function CourseEditorForm({
         onPublished={(publishedCourse) => {
           setFormState(publishedCourse);
           setInitialSnapshot(JSON.stringify(publishedCourse));
+          setSaveErrors({});
+          setTouched({ fields: {}, units: {}, lessons: {} });
+          setShowAllErrors(false);
           setSaveSuccessNotice(true);
         }}
       />
@@ -644,7 +791,9 @@ export function CourseEditorPage() {
   }
 
   const initialCourse = isNew ? BLANK_DRAFT : (data?.course || BLANK_DRAFT);
-  const formKey = isNew ? 'new-draft' : `${initialCourse.id}-${initialCourse.revision || 1}`;
+  // Key only by course identity so background query refetches (for example after
+  // save invalidation) never remount the form and discard unsaved local edits.
+  const formKey = isNew ? 'new-draft' : `course-${initialCourse.id}`;
 
   return (
     <CourseEditorForm

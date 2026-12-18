@@ -54,12 +54,18 @@ export function PublishCourseDialog({
       setPublishError({
         status: err?.status,
         code: err?.code,
+        messageKey: err?.messageKey,
         message: err?.message || 'Failed to publish course draft.',
       });
     }
   };
 
   const canPublish = Boolean(course?.id) && validation.valid && !isDirty && !publishMutation.isPending;
+  const publishErrorMessage =
+    publishError?.messageKey &&
+    t(publishError.messageKey) !== publishError.messageKey
+      ? t(publishError.messageKey)
+      : publishError?.message;
 
   return (
     <Dialog
@@ -168,7 +174,7 @@ export function PublishCourseDialog({
                 ? t('adminCourses.publishConflictTitle') || 'Publication Conflict (409)'
                 : t('adminCourses.publishErrorTitle') || 'Publication Failed'}
             </p>
-            <p className="mt-0.5">{publishError.message}</p>
+            <p className="mt-0.5">{publishErrorMessage}</p>
           </div>
         </div>
       )}

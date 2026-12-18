@@ -12,6 +12,32 @@ import {
   RotateCcwIcon as MoveUpIcon,
   ArrowRightIcon as MoveDownIcon,
 } from '../../../../components/ui/Icons.jsx';
+import {
+  formatIntroducedKeysForInput,
+  getLessonErrorKey,
+  parseIntroducedKeysInput,
+} from '../courseFormValidation.js';
+
+/** Inline validation message for a single lesson field. */
+function FieldError({ id, message }) {
+  if (!message) {
+    return null;
+  }
+  return (
+    <p id={id} role="alert" className="mt-1 text-[12px] font-semibold text-error-text">
+      {message}
+    </p>
+  );
+}
+
+/** Shared input styling that marks invalid fields without disabling editing. */
+function fieldClass(hasError, extra = '') {
+  return `w-full rounded-control border px-3 py-1.5 text-[13px] text-ink focus:border-action-primary focus:outline-none disabled:opacity-60 ${
+    hasError
+      ? 'border-error-text bg-error-soft/10'
+      : 'border-border-control bg-surface'
+  } ${extra}`;
+}
 
 export function LessonEditor({
   lessons = [],
@@ -19,6 +45,7 @@ export function LessonEditor({
   onChange,
   readOnly = false,
   validationIssues = [],
+  lessonErrors = {},
 }) {
   const { t } = useTranslation();
   const [expandedLessonId, setExpandedLessonId] = useState(null);
@@ -58,12 +85,18 @@ export function LessonEditor({
 
   const handleUpdateLesson = (index, field, value) => {
     if (readOnly) return;
+    const lesson = lessons[index];
     const updated = lessons.map((l, i) => (i === index ? { ...l, [field]: value } : l));
-    onChange(updated);
+    onChange(updated, {
+      lessonIndex: index,
+      lessonKey: getLessonErrorKey(lesson, index),
+      field,
+    });
   };
 
   const handleUpdateCriteria = (index, field, value) => {
     if (readOnly) return;
+    const lesson = lessons[index];
     const updated = lessons.map((l, i) => {
       if (i !== index) return l;
       const current = l.completionCriteria || { minAccuracy: 92, targetWpm: 20 };
@@ -75,7 +108,30 @@ export function LessonEditor({
         },
       };
     });
-    onChange(updated);
+    onChange(updated, {
+      lessonIndex: index,
+      lessonKey: getLessonErrorKey(lesson, index),
+      field,
+    });
+  };
+
+  // Keep the exact typed text (including commas) while storing parsed keys.
+  const handleUpdateKeys = (index, rawValue) => {
+    if (readOnly) return;
+    const lesson = lessons[index];
+    const parsed = parseIntroducedKeysInput(rawValue, {
+      allowTrailingSeparator: true,
+    });
+    const updated = lessons.map((l, i) =>
+      i === index
+        ? { ...l, keysIntroducedInput: rawValue, keysIntroduced: parsed.keys }
+        : l,
+    );
+    onChange(updated, {
+      lessonIndex: index,
+      lessonKey: getLessonErrorKey(lesson, index),
+      field: 'keysIntroduced',
+    });
   };
 
   const handleTogglePrerequisite = (index, prereqId) => {
@@ -176,10 +232,15 @@ export function LessonEditor({
           {lessons.map((lesson, idx) => {
             const isExpanded = expandedLessonId === lesson.id;
             const nodeIssues = validationIssues.filter((issue) => issue.nodeId === lesson.id);
-            const hasErrors = nodeIssues.some((issue) => issue.severity === 'error');
-            const keysString = Array.isArray(lesson.keysIntroduced)
-              ? lesson.keysIntroduced.join(', ')
-              : '';
+            const lessonKey = getLessonErrorKey(lesson, idx);
+            const fieldErrors = lessonErrors?.[lessonKey] || {};
+            const nodeErrorCount = nodeIssues.filter((issue) => issue.severity === 'error').length;
+            const fieldErrorCount = Object.keys(fieldErrors).length;
+            const hasErrors = nodeErrorCount > 0 || fieldErrorCount > 0;
+            const keysInputValue =
+              typeof lesson.keysIntroducedInput === 'string'
+                ? lesson.keysIntroducedInput
+                : formatIntroducedKeysForInput(lesson.keysIntroduced);
             const prereqs = Array.isArray(lesson.prerequisites) ? lesson.prerequisites : [];
             const availablePrereqs = allCourseLessons.filter((item) => item.id !== lesson.id);
 
@@ -216,7 +277,7 @@ export function LessonEditor({
                     {hasErrors && (
                       <span className="inline-flex items-center gap-1 rounded bg-error-soft px-1.5 py-0.5 text-[11px] font-bold text-error-text">
                         <AlertCircleIcon size={12} aria-hidden="true" />
-                        <span>{nodeIssues.length}</span>
+                        <span>{nodeErrorCount + fieldErrorCount}</span>
                       </span>
                     )}
                   </button>
@@ -286,10 +347,18 @@ export function LessonEditor({
                       <input
                         id={`lesson-title-${lesson.id}`}
                         type="text"
-                        value={lesson.title}
+                        value={lesson.title || ''}
                         onChange={(e) => handleUpdateLesson(idx, 'title', e.target.value)}
                         disabled={readOnly}
-                        className="w-full rounded-control border border-border-control bg-surface px-3 py-1.5 text-[13px] text-ink focus:border-action-primary focus:outline-none disabled:opacity-60"
+                        aria-invalid={Boolean(fieldErrors.title) || undefined}
+                        aria-describedby={
+                          fieldErrors.title ? `lesson-title-error-${lesson.id}` : undefined
+                        }
+                        className={fieldClass(Boolean(fieldErrors.title))}
+                      />
+                      <FieldError
+                        id={`lesson-title-error-${lesson.id}`}
+                        message={fieldErrors.title}
                       />
                     </div>
 
@@ -306,13 +375,21 @@ export function LessonEditor({
                           value={lesson.type || 'lesson'}
                           onChange={(e) => handleUpdateLesson(idx, 'type', e.target.value)}
                           disabled={readOnly}
-                          className="w-full rounded-control border border-border-control bg-surface px-2.5 py-1.5 text-[13px] text-ink focus:border-action-primary focus:outline-none disabled:opacity-60"
+                          aria-invalid={Boolean(fieldErrors.type) || undefined}
+                          aria-describedby={
+                            fieldErrors.type ? `lesson-type-error-${lesson.id}` : undefined
+                          }
+                          className={fieldClass(Boolean(fieldErrors.type))}
                         >
                           <option value="lesson">{t('courses.lessonLabel') || 'Lesson'}</option>
                           <option value="practice">{t('courses.practiceLabel') || 'Practice'}</option>
                           <option value="checkpoint">{t('courses.checkpointLabel') || 'Checkpoint'}</option>
                           <option value="review">{t('courses.reviewLabel') || 'Review'}</option>
                         </select>
+                        <FieldError
+                          id={`lesson-type-error-${lesson.id}`}
+                          message={fieldErrors.type}
+                        />
                       </div>
 
                       <div>
@@ -327,12 +404,22 @@ export function LessonEditor({
                           value={lesson.difficulty || 'beginner'}
                           onChange={(e) => handleUpdateLesson(idx, 'difficulty', e.target.value)}
                           disabled={readOnly}
-                          className="w-full rounded-control border border-border-control bg-surface px-2.5 py-1.5 text-[13px] text-ink focus:border-action-primary focus:outline-none disabled:opacity-60"
+                          aria-invalid={Boolean(fieldErrors.difficulty) || undefined}
+                          aria-describedby={
+                            fieldErrors.difficulty
+                              ? `lesson-difficulty-error-${lesson.id}`
+                              : undefined
+                          }
+                          className={fieldClass(Boolean(fieldErrors.difficulty))}
                         >
                           <option value="beginner">{t('adminCourses.levelBeginner') || 'Beginner'}</option>
                           <option value="intermediate">{t('adminCourses.levelIntermediate') || 'Intermediate'}</option>
                           <option value="advanced">{t('adminCourses.levelAdvanced') || 'Advanced'}</option>
                         </select>
+                        <FieldError
+                          id={`lesson-difficulty-error-${lesson.id}`}
+                          message={fieldErrors.difficulty}
+                        />
                       </div>
                     </div>
 
@@ -347,21 +434,29 @@ export function LessonEditor({
                         id={`lesson-keys-${lesson.id}`}
                         type="text"
                         dir="ltr"
-                        value={keysString}
-                        onChange={(e) =>
-                          handleUpdateLesson(
-                            idx,
-                            'keysIntroduced',
-                            e.target.value
-                              .split(',')
-                              .map((k) => k.trim())
-                              .filter(Boolean)
-                          )
-                        }
+                        value={keysInputValue}
+                        onChange={(e) => handleUpdateKeys(idx, e.target.value)}
                         disabled={readOnly}
                         placeholder="a, s, d, f"
-                        className="w-full rounded-control border border-border-control bg-surface px-3 py-1.5 font-mono text-[13px] text-ink focus:border-action-primary focus:outline-none disabled:opacity-60"
+                        aria-invalid={Boolean(fieldErrors.keysIntroduced) || undefined}
+                        aria-describedby={`lesson-keys-help-${lesson.id}${
+                          fieldErrors.keysIntroduced
+                            ? ` lesson-keys-error-${lesson.id}`
+                            : ''
+                        }`}
+                        className={fieldClass(Boolean(fieldErrors.keysIntroduced), 'font-mono')}
                       />
+                      <FieldError
+                        id={`lesson-keys-error-${lesson.id}`}
+                        message={fieldErrors.keysIntroduced}
+                      />
+                      <p
+                        id={`lesson-keys-help-${lesson.id}`}
+                        className="mt-1 text-[11px] text-muted"
+                      >
+                        {t('adminCourses.keysIntroducedHelp') ||
+                          'Separate single printable keys with commas (for example: a, s, d, f). Type \\, for a literal comma key and \\\\ for a backslash key.'}
+                      </p>
                     </div>
 
                     <div>
@@ -379,7 +474,17 @@ export function LessonEditor({
                         onChange={(e) => handleUpdateLesson(idx, 'contentRef', e.target.value)}
                         disabled={readOnly}
                         placeholder="e.g. home-row-anchors"
-                        className="w-full rounded-control border border-border-control bg-surface px-3 py-1.5 font-mono text-[13px] text-ink focus:border-action-primary focus:outline-none disabled:opacity-60"
+                        aria-invalid={Boolean(fieldErrors.contentRef) || undefined}
+                        aria-describedby={
+                          fieldErrors.contentRef
+                            ? `lesson-content-ref-error-${lesson.id}`
+                            : undefined
+                        }
+                        className={fieldClass(Boolean(fieldErrors.contentRef), 'font-mono')}
+                      />
+                      <FieldError
+                        id={`lesson-content-ref-error-${lesson.id}`}
+                        message={fieldErrors.contentRef}
                       />
                     </div>
 
@@ -398,10 +503,24 @@ export function LessonEditor({
                           max="100"
                           value={lesson.completionCriteria?.minAccuracy ?? 92}
                           onChange={(e) =>
-                            handleUpdateCriteria(idx, 'minAccuracy', Number(e.target.value))
+                            handleUpdateCriteria(
+                              idx,
+                              'minAccuracy',
+                              e.target.value === '' ? '' : Number(e.target.value),
+                            )
                           }
                           disabled={readOnly}
-                          className="w-full rounded-control border border-border-control bg-surface px-3 py-1.5 font-mono text-[13px] text-ink focus:border-action-primary focus:outline-none disabled:opacity-60"
+                          aria-invalid={Boolean(fieldErrors.minAccuracy) || undefined}
+                          aria-describedby={
+                            fieldErrors.minAccuracy
+                              ? `lesson-acc-error-${lesson.id}`
+                              : undefined
+                          }
+                          className={fieldClass(Boolean(fieldErrors.minAccuracy), 'font-mono')}
+                        />
+                        <FieldError
+                          id={`lesson-acc-error-${lesson.id}`}
+                          message={fieldErrors.minAccuracy}
                         />
                       </div>
 
@@ -416,13 +535,27 @@ export function LessonEditor({
                           id={`lesson-wpm-${lesson.id}`}
                           type="number"
                           min="0"
-                          max="200"
+                          max="250"
                           value={lesson.completionCriteria?.targetWpm ?? 20}
                           onChange={(e) =>
-                            handleUpdateCriteria(idx, 'targetWpm', Number(e.target.value))
+                            handleUpdateCriteria(
+                              idx,
+                              'targetWpm',
+                              e.target.value === '' ? '' : Number(e.target.value),
+                            )
                           }
                           disabled={readOnly}
-                          className="w-full rounded-control border border-border-control bg-surface px-3 py-1.5 font-mono text-[13px] text-ink focus:border-action-primary focus:outline-none disabled:opacity-60"
+                          aria-invalid={Boolean(fieldErrors.targetWpm) || undefined}
+                          aria-describedby={
+                            fieldErrors.targetWpm
+                              ? `lesson-wpm-error-${lesson.id}`
+                              : undefined
+                          }
+                          className={fieldClass(Boolean(fieldErrors.targetWpm), 'font-mono')}
+                        />
+                        <FieldError
+                          id={`lesson-wpm-error-${lesson.id}`}
+                          message={fieldErrors.targetWpm}
                         />
                       </div>
                     </div>

@@ -281,8 +281,9 @@ export async function saveAdminCourseDraft(courseData, csrfToken, options = {}) 
       });
     }
 
-    // Stale-edit conflict simulation or detection (SYS-62)
-    if (activeAdminScenario === 'conflict') {
+    // Stale-edit conflict simulation (SYS-62). An explicit forceSave is the
+    // author's conflict recovery choice and must reach the real fixture save.
+    if (activeAdminScenario === 'conflict' && !options.forceSave) {
       throw new ApiError(
         'Stale edit conflict: another administrator updated this course draft.',
         {
