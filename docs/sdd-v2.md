@@ -22,7 +22,7 @@ PostgreSQL (Neon), Prisma 7
 Deployment: Vercel (Client + API) · Neon PostgreSQL · Gmail
 SMTP · Google OAuth 2.0
 TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
-Version 2.0 — 18 December 2026Page 1 of 19
+
 
 Table of Contents
 Project plan and task distributionFront Matter
@@ -47,7 +47,7 @@ v1.5. Compared to the v1.0 baseline, Community Forum (SYS-39–40), Timed Tests 
 2.0 + OIDC PKCE (SYS-65), expanded registration, Gmail SMTP verification, Guest Practice (SYS-67), unified Practice + Course progress
 (SYS-68), and LLM restriction strictly to standalone practice & review (SYS-63) were incorporated.
 TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
-Version 2.0 — 18 December 2026Page 2 of 19
+
 
 Project plan and task distribution
 Development milestones
@@ -147,6 +147,107 @@ OIDC / PKCEOpenID Connect with Proof Key for Code Exchange (used for Google OAut
 CSRF / HttpOnly JWTCross-Site Request Forgery token paired with HttpOnly, Secure, SameSite cookie session backed by revocable
 AuthSession
 DTO / DAGData Transfer Object (validated via Zod) / Directed Acyclic Graph (used for prerequisite key-group unlocking)
+TypeFlow — Soft- Design patterns
+The table below documents the GoF design patterns implemented in TypeFlow, classified by intent (Creational, Structural, and
+Behavioral) with their participating modules and engineering justification.
+Pattern (Category)Where it is usedProblem addressedJustification
+## Factory Method
+(Creational)
+createApp, createAuthService,
+createSessionService,
+createMailer
+Direct construction with hard-
+coded DB, clock, randomness, or
+SMTP dependencies prevents
+isolation and testing
+Centralizes object creation and
+dependency injection (database,
+now(), random(), sendMail) for
+deterministic unit tests and clean
+wiring
+## Singleton
+(Creational)
+server/src/db/prisma.js (shared
+PrismaClient),
+server/src/utils/logger.js
+Opening multiple database
+pools or logger instances
+exhausts PostgreSQL
+connections under load
+Guarantees a single shared Prisma
+connection pool and consistent
+structured logging across the Express
+runtime
+## Builder
+(Creational)
+SpecBuilder.buildSpec()
+(adaptive/buildSpec.js)
+Constructing a
+GenerationSpec requires
+assembling allowed keys, focus
+pairs, length window, difficulty,
+and relaxations
+Builds complex validated
+GenerationSpec objects step-by-
+step and fails closed if constraints are
+infeasible
+## Adapter
+(Structural)
+GoogleOAuthClient, LlmClient,
+createMailer
+## (server/src/integrations/*)
+External Google OIDC,
+OpenAI/Gemini LLM, and
+Nodemailer SMTP APIs expose
+incompatible interfaces
+Adapts each third-party service behind
+a clean internal interface so domain
+and application services stay provider-
+independent
+## Strategy
+(Behavioral)
+GenerationService.generateForSpec
+(Cache / LLM / Fallback) &
+modeRules.js
+Different typing modes and LLM
+availability states require
+interchangeable text-generation
+and scoring policies
+Encapsulates each generation and
+mode-rule strategy;
+isLlmPermittedForSpec() cleanly
+restricts LLM to standalone practice &
+review
+## Observer
+(Behavioral)
+React Context & TanStack Query
+(AuthContext, ThemeContext,
+useDashboard, useProgress)
+Multiple UI components (header,
+sidebar, dashboard, typing
+screen) must react immediately
+to auth, theme, or progress
+updates
+Subscribers automatically re-render
+when shared state or server query
+caches change without tight
+component coupling
+## Command
+(Behavioral ·
+## Idempotent)
+SessionService.submit
+(payloadHash) & XpEvent.eventKey
+Network retries or double-clicks
+can duplicate XP, streaks, or
+lesson completions
+SHA-256 payloadHash returns the
+saved result on identical retries (409
+on mismatch); unique (userId,
+eventKey) deduplicates XP
 TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
-Version 2.0 — 18 December 2026Page 4 of 19
+Version 2.0 — 18 December 2026Page 5 of 19
+
+ware Design Document (SDD v2.0)Misr International University · Fall 2026
+
+
 
