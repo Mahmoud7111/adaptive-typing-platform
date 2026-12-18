@@ -551,7 +551,7 @@ classDiagram
 
 ## 5. Entity-relationship diagrams (22 active PostgreSQL tables)
 
-The ERDs are physical models of the active runtime tables in [`server/prisma/schema.prisma`](../server/prisma/schema.prisma).
+The ERDs are physical models of the 22 core active runtime tables in [`server/prisma/schema.prisma`](../server/prisma/schema.prisma). Note: `schema.prisma` also defines a 23rd model (`GameScore`, Decision 0014 / `SYS-66`) reserved for signed-in arcade/contest scores kept strictly separate from adaptive `KeyStat` mastery.
 
 ### 5.1 Identity, learning, sessions and gamification
 
