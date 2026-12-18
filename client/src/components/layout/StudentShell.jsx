@@ -16,9 +16,7 @@ import {
   LayoutGridIcon,
   BookOpenIcon,
   TrendingUpIcon,
-  SlidersIcon,
   ShieldIcon,
-  LayersIcon,
 } from "../ui/Icons.jsx";
 
 /** Share destinations, account actions and preferences between sidebar and drawer. */
@@ -69,8 +67,6 @@ export function StudentShell({
     { id: "admin", label: t("adminNav.overview"), icon: LayoutGridIcon },
     { id: "admin-courses", label: t("adminNav.courses"), icon: BookOpenIcon },
     { id: "admin-users", label: t("adminNav.users"), icon: ShieldIcon },
-    { id: "admin-content", label: t("adminNav.content"), icon: LayersIcon },
-    { id: "admin-settings", label: t("adminNav.settings"), icon: SlidersIcon },
     { id: "admin-audit", label: t("adminNav.audit"), icon: TrendingUpIcon },
   ];
   const visibleNavItems =

@@ -24,13 +24,6 @@ export function UnitEditor({
   const { t } = useTranslation();
   const [reorderNotice, setReorderNotice] = useState('');
 
-  const allCourseLessons = units.flatMap((unit) =>
-    (unit.lessons || []).map((lesson) => ({
-      id: lesson.id,
-      title: `${unit.title ? `${unit.title} / ` : ''}${lesson.title}`,
-    }))
-  );
-
   const handleAddUnit = () => {
     if (readOnly) return;
     const nextIndex = units.length + 1;
@@ -314,7 +307,6 @@ export function UnitEditor({
                   {/* Lesson Authoring Section */}
                   <LessonEditor
                     lessons={unit.lessons || []}
-                    allCourseLessons={allCourseLessons}
                     readOnly={readOnly}
                     validationIssues={validationIssues}
                     lessonErrors={currentUnitErrors.lessons || {}}
