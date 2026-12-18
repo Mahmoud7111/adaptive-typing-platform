@@ -180,13 +180,11 @@ test('new account shows no history and an honest placement/practice distinction'
   const api = await setup(page, { fresh: true });
   await page.goto('/dashboard');
   await expect(
-    page.getByText('This recommended mode is not available yet.', {
-      exact: false,
-    }),
+    page.getByRole('heading', { name: 'Find your starting level' }),
   ).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
   await expect(
-    page.getByRole('button', { name: 'Start adaptive practice instead' }),
+    page.getByRole('button', { name: 'Start Optional Placement' }),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Course Library' }).first(),

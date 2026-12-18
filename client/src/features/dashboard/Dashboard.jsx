@@ -178,7 +178,7 @@ export function Dashboard({
                     : hasActiveSession
                       ? 'sessionFlow.returnToSession'
                       : recommendation.activity === 'placement'
-                        ? 'placement.startAction'
+                        ? 'placement.startPlacement'
                         : recommendation.activity !== 'practice'
                           ? 'dashboard.practiceAlternative'
                           : 'dashboard.startPractice',
