@@ -249,5 +249,56 @@ Version 2.0 — 18 December 2026Page 5 of 19
 
 ware Design Document (SDD v2.0)Misr International University · Fall 2026
 
+- System modeling and design viewpoints
+All diagrams below model the same v2 TypeFlow system with consistent actor, use-case, service, operation, and physical table names.
+3.1 System context diagram
+The context diagram defines TypeFlow (Process 0.0) as a single system boundary interacting with three human actors (Guest,
+Student, Admin) and three external integration services (Google OAuth 2.0, External LLM API restricted to practice/review, and SMTP
+## Email Service).
+Figure 1. System context diagram
+## 0.0
+TypeFlow
+## Adaptive Typing
+## Learning Platform
+v2 (React + Express + Prisma)
+## Guest
+(Unauthenticated Visitor)
+## Student
+(Authenticated Learner)
+## Admin
+(Platform Manager)
+Google OAuth 2.0
+## (OIDC + PKCE + JWKS)
+External LLM API
+(Practice & Review Only)
+SMTP Email Service
+(Gmail SMTP / Mailpit)
+## Register, Login, Password Reset,
+## Guest Practice Input
+## Public Pages, Course Catalog,
+## Local Guest Metrics
+Mode/Course Select, Keystroke
+## Events, Profile & Prefs
+Validated Passages, Official WPM,
+Unified Progress, XP & Badges
+## User Actions, Course Authoring,
+## Publish / Archive Versions
+## Audit Logs, User Summaries,
+## Validation & Analytics
+PKCE Auth Request & Token Exchange
+Signed RS256 ID Token
+(googleId, verified email)
+Bounded GenerationSpec Prompt
+(Practice & Review Only)
+## Candidate Practice Text
+(Validated Before Serving)
+## Verification, Password Reset &
+Email-Change Token Emails
+SMTP Delivery Ack (Outside DB TX)
+External network calls (Google OAuth, LLM API, and SMTP Email) always execute outside PostgreSQL row-lock transactions.
+TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
+Version 2.0 — 18 December 2026Page 6 of 19
+
+
 
 
