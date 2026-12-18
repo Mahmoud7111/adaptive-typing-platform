@@ -67,6 +67,7 @@ export const adminLessonAuthoringSchema = z.object({
   keysIntroduced: z.array(z.string()).optional().default([]),
   allowedModes: z.array(z.string()).optional().default(['practice']),
   difficulty: courseLevelSchema.optional().default('beginner'),
+  text: z.string().max(4000).optional().default(''),
   contentRef: z.string().optional().default(''),
   prerequisites: z.array(z.string()).optional().default([]),
   completionCriteria: z

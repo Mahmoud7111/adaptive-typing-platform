@@ -39,6 +39,7 @@ function toAdminCourseDto(versionRow) {
         keysIntroduced: Array.isArray(lesson.keysIntroduced) ? lesson.keysIntroduced.map(String) : [],
         allowedModes: Array.isArray(lesson.allowedModes) ? lesson.allowedModes.map(String) : ['practice'],
         difficulty: lesson.difficulty || versionRow.level || 'beginner',
+        text: String(lesson.text ?? ''),
         contentRef: String(lesson.contentRef ?? ''),
         prerequisites: Array.isArray(lesson.prerequisites) ? lesson.prerequisites.map(String) : [],
         ...(lesson.completionCriteria ? { completionCriteria: lesson.completionCriteria } : {}),

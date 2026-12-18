@@ -23,7 +23,7 @@ import { computeAdaptiveProfile } from '../adaptive/difficulty.js';
 import { getValidatedContent, validateContentBundle } from '../generation/content.js';
 import { keyWeight, selectPracticeFocus } from '../generation/fallbackGenerator.js';
 import { createGenerationService } from '../generation/service.js';
-import { validateExerciseText } from '../generation/validator.js';
+import { findBlockedMatches, validateExerciseText } from '../generation/validator.js';
 import { scoreSession, SCORING_VERSION } from '../scoring/scoreSession.js';
 import { applySessionRewards } from '../gamification/service.js';
 import { getActiveSettings } from '../settings/service.js';
@@ -202,7 +202,10 @@ export function createSessionService({
           });
           courseInfo = {
             level: lesson.difficulty ?? enrollment.courseVersion.level,
-            authoredText: typeof lesson.text === 'string' && lesson.text.trim() ? lesson.text.trim() : null,
+            authoredText:
+              typeof lesson.text === 'string' && lesson.text.trim()
+                ? lesson.text.replace(/\s+/g, ' ').trim()
+                : null,
             keysIntroduced,
             allowedAlphabet,
             courseContext: {
@@ -388,40 +391,60 @@ export function createSessionService({
         const allowLlm = (input.mode === 'practice' || useGeneratedReview) && !startState.courseInfo;
         const authoredCourseText = startState.courseInfo?.authoredText ?? null;
         if (authoredCourseText) {
-          const authoredSpec = buildSpec({
-            mode: input.mode,
-            allowedCharacters,
-            focusKeys: modeFields.focusKeys ?? [],
-            difficulty: adaptive.difficulty,
-            length: {
-              target: [...authoredCourseText].length,
-              min: [...authoredCourseText].length,
-              max: [...authoredCourseText].length,
-              tolerance: 0,
-            },
-            wordListIds: contentBundle.wordLists.map(list => list.id),
-            course: startState.courseInfo.context,
-            settingsVersion: settings.id,
-            engineVersion: 'teammate-migration-v1',
-            contentVersion: contentBundle.version,
-            validationVersion: CONTENT_VALIDATION_VERSION,
-            themes: contentBundle.themes,
-            wordLists: contentBundle.wordLists,
+          // Admin-authored lesson text is served verbatim (normalized to single spaces)
+          // without LLM generation, as long as it contains only printable characters and
+          // passes blocked-word moderation.
+          const hasControlCharacters = [...authoredCourseText].some((ch) => {
+            const code = ch.charCodeAt(0);
+            return code < 32 || code === 127;
           });
-          if (
-            authoredSpec.ok
-            && validateExerciseText(authoredCourseText, authoredSpec.spec, {
-              blockedWords: contentBundle.blockedWords,
-            }).ok
-          ) {
+          const blockedMatches = findBlockedMatches(
+            authoredCourseText,
+            contentBundle.blockedWords,
+          );
+          if (!hasControlCharacters && blockedMatches.length === 0) {
+            const authoredAlphabet = [...new Set([...authoredCourseText])];
+            const authoredSpec = buildSpec({
+              mode: input.mode,
+              allowedCharacters: authoredAlphabet,
+              focusKeys: [],
+              difficulty: adaptive.difficulty,
+              length: {
+                target: [...authoredCourseText].length,
+                min: [...authoredCourseText].length,
+                max: [...authoredCourseText].length,
+                tolerance: 0,
+              },
+              wordListIds: contentBundle.wordLists.map(list => list.id),
+              course: startState.courseInfo.context,
+              settingsVersion: settings.id,
+              engineVersion: 'teammate-migration-v1',
+              contentVersion: contentBundle.version,
+              validationVersion: CONTENT_VALIDATION_VERSION,
+              themes: contentBundle.themes,
+              wordLists: contentBundle.wordLists,
+            });
             text = authoredCourseText;
             sessionSource = 'fallback';
             generatedAttempts = [];
+            if (Array.isArray(modeFields.focusKeys)) {
+              // Keep only focus keys that actually appear >= 3 times in the admin-authored
+              // passage so the shared sessionAssignmentSchema invariant always holds.
+              const authoredChars = [...authoredCourseText];
+              const matchingFocusKeys = modeFields.focusKeys.filter(
+                (key) => authoredChars.filter((ch) => ch === key).length >= 3,
+              );
+              if (matchingFocusKeys.length > 0) {
+                modeFields.focusKeys = matchingFocusKeys;
+              } else {
+                delete modeFields.focusKeys;
+              }
+            }
             generation = generationMetadata(
-              authoredSpec.spec,
+              authoredSpec.ok ? authoredSpec.spec : built.spec,
               contentBundle.version,
               'authored',
-              authoredSpec.relaxations,
+              authoredSpec.ok ? authoredSpec.relaxations : built.relaxations,
             );
           }
         }
