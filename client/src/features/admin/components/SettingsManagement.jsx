@@ -64,7 +64,7 @@ export function SettingsManagement() {
     if (!Number.isInteger(cutoff) || cutoff < 500 || cutoff > 5000) {
       return t('adminSettings.validationLatency');
     }
-    if (!/^v\d+\.\d+\.\d+$/.test(version)) {
+    if (typeof version !== 'string' || version.trim().length === 0) {
       return t('adminSettings.validationVersion');
     }
     return '';
@@ -83,6 +83,7 @@ export function SettingsManagement() {
       await settings.activate.mutateAsync(buildInput());
       setConfirmOpen(false);
       setValidationError('');
+      setExpectedVersion(null);
     } catch {
       // Keep the confirmation open and expose the mutation error for retry.
     }

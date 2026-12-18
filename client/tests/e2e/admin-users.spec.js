@@ -84,7 +84,9 @@ test.describe('Admin user management (FE-18)', () => {
     await setupAdminUserPage(page, 'ar', 'dark');
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto('/admin');
-    await page.getByRole('button', { name: 'المستخدمون' }).click();
+    await page.getByRole('button', { name: 'فتح قائمة التنقل' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'المستخدمون' }).click();
+    await expect(page).toHaveURL(/\/admin\/users$/);
     await expect(page.getByRole('heading', { name: 'دليل المستخدمين' })).toBeVisible();
 
     const results = await new AxeBuilder({ page })

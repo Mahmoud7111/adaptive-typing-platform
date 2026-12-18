@@ -99,7 +99,7 @@ export function useAdminUsers(filters = {}) {
       predicate: (query) =>
         query.queryKey[0] === 'owner'
         && query.queryKey[1] === user?.id
-        && query.queryKey[2] === 'admin-users',
+        && (query.queryKey[2] === 'admin-users' || query.queryKey[2] === 'admin-audit-logs'),
     });
   }
 
@@ -166,6 +166,12 @@ export function useAdminContent() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.adminContent(user.id),
       });
+      await queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === 'owner'
+          && query.queryKey[1] === user?.id
+          && query.queryKey[2] === 'admin-audit-logs',
+      });
       return result;
     },
   });
@@ -211,6 +217,12 @@ export function useAdminSettings() {
       const result = await api.activate(input);
       await queryClient.invalidateQueries({
         queryKey: queryKeys.adminSettings(user.id),
+      });
+      await queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === 'owner'
+          && query.queryKey[1] === user?.id
+          && query.queryKey[2] === 'admin-audit-logs',
       });
       return result;
     },
