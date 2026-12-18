@@ -16,7 +16,6 @@ import {
   LayoutGridIcon,
   BookOpenIcon,
   TrendingUpIcon,
-  SlidersIcon,
   ShieldIcon,
 } from "../ui/Icons.jsx";
 
@@ -68,7 +67,6 @@ export function StudentShell({
     { id: "admin", label: t("adminNav.overview"), icon: LayoutGridIcon },
     { id: "admin-courses", label: t("adminNav.courses"), icon: BookOpenIcon },
     { id: "admin-users", label: t("adminNav.users"), icon: ShieldIcon },
-    { id: "admin-settings", label: t("adminNav.settings"), icon: SlidersIcon },
     { id: "admin-audit", label: t("adminNav.audit"), icon: TrendingUpIcon },
   ];
   const visibleNavItems =

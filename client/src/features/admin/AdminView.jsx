@@ -3,7 +3,6 @@ import { useTranslation } from '../../i18n/useTranslation.js';
 import { useAdminPing } from './hooks/useAdmin.js';
 import { AnalyticsPanel } from './components/AnalyticsPanel.jsx';
 import { UserManagement } from './components/UserManagement.jsx';
-import { SettingsManagement } from './components/SettingsManagement.jsx';
 import { AuditLogPanel } from './components/AuditLogPanel.jsx';
 
 export function AdminView({ section = 'overview' }) {
@@ -18,7 +17,7 @@ export function AdminView({ section = 'overview' }) {
             Platform Administration
           </h1>
           <p className="text-[16px] leading-[26px] font-normal text-muted">
-            Supervise learning health, courses, adaptive settings, and accounts.
+            Supervise learning health, courses, users, and audit activity.
           </p>
           <div
             className="mt-3 flex flex-wrap items-center gap-2 text-xs"
@@ -70,12 +69,6 @@ export function AdminView({ section = 'overview' }) {
             {t('navigation.userDirectoryTitle') || 'User Directory'}
           </h2>
           <UserManagement />
-        </div>
-      )}
-
-      {section === 'settings' && (
-        <div className="bg-surface border border-border-subtle rounded-card p-6 shadow-card">
-          <SettingsManagement />
         </div>
       )}
 

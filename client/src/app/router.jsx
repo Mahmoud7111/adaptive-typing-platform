@@ -69,7 +69,6 @@ const VIEW_PATHS = {
   'admin-courses': '/admin/courses',
   adminCourses: '/admin/courses',
   'admin-users': '/admin/users',
-  'admin-settings': '/admin/settings',
   'admin-audit': '/admin/audit',
   profile: '/profile',
   courses: '/courses',
@@ -424,7 +423,6 @@ function AuthenticatedLayout({
   const resolveActiveTab = (pathname) => {
     if (pathname.startsWith('/admin/courses')) return 'admin-courses';
     if (pathname === '/admin/users') return 'admin-users';
-    if (pathname === '/admin/settings') return 'admin-settings';
     if (pathname === '/admin/audit') return 'admin-audit';
     return pathname.slice(1);
   };
@@ -877,7 +875,6 @@ function AppRoutes() {
             <Route element={<RequireRole role="admin" />}>
               <Route path="/admin" element={<AdminView section="overview" />} />
               <Route path="/admin/users" element={<AdminView section="users" />} />
-              <Route path="/admin/settings" element={<AdminView section="settings" />} />
               <Route path="/admin/audit" element={<AdminView section="audit" />} />
               <Route path="/admin/courses" element={<AdminCoursesPage />} />
               <Route path="/admin/courses/new" element={<CourseEditorPage />} />
