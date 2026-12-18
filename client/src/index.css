@@ -342,22 +342,32 @@
 
 .public-site-header {
   color: var(--tf-color-text-inverse);
-  background: var(--tf-color-bg-inverse);
-  border-color: color-mix(in srgb, var(--tf-color-text-inverse) 18%, transparent);
-  box-shadow: none;
+  background: color-mix(in srgb, var(--tf-color-bg-inverse) 88%, transparent);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-color: color-mix(in srgb, var(--tf-color-text-inverse) 16%, transparent);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--tf-color-text-inverse) 8%, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .public-site-header {
+    background: var(--tf-color-bg-inverse);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 .public-site-header > div:first-child > a,
-.public-site-header nav button,
 .public-site-header > button,
 .public-site-header .public-header-link {
   color: var(--tf-color-text-inverse);
 }
 
-.public-site-header nav button:hover,
-.public-site-header > button:hover,
-.public-site-header .public-header-link:hover {
-  background-color: color-mix(in srgb, var(--tf-color-text-inverse) 10%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .public-site-header > button:hover,
+  .public-site-header .public-header-link:hover {
+    background-color: color-mix(in srgb, var(--tf-color-text-inverse) 12%, transparent);
+  }
 }
 
 .public-site-header .bg-action-primary {
@@ -369,15 +379,14 @@
   background-color: var(--tf-color-action-hover);
 }
 
-@media (max-width: 1023px) {
-  .public-site-header .brand-logo {
-    width: 160px;
-  }
-}
-
 @media (max-width: 520px) {
-  .public-site-header .brand-logo {
-    width: 128px;
+  .public-site-header .brand-logo__mark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .public-site-header .brand-logo__wordmark {
+    font-size: 1.1rem;
   }
 }
 
@@ -450,38 +459,45 @@ textarea {
   font-variant-ligatures: none;
 }
 
-/* Keep the approved lockup LTR in either interface language, with stable bounds.
-   The image viewport trims outer whitespace; the source artwork is unchanged. */
+/* Pure-vector TypeFlow lockup: stays LTR in every locale and adapts to Light,
+   Dark, and inverse dark-header surfaces via currentColor without filters. */
 .brand-logo {
-  position: relative;
-  display: block;
-  width: 180px;
-  max-width: 100%;
-  aspect-ratio: 90 / 19;
-  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
   flex-shrink: 0;
   direction: ltr;
+  line-height: 1;
+  color: currentColor;
+  user-select: none;
 }
 
-.brand-logo img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-}
-
-.brand-logo__dark-wordmark {
-  display: none;
-}
-
-/* Clip the duplicate image past the blue key; lighten the wordmark alone on dark surfaces. */
-[data-theme="dark"] .brand-logo__dark-wordmark,
-.public-site-header .brand-logo__dark-wordmark {
+.brand-logo__mark {
   display: block;
-  clip-path: inset(0 0 0 26.5%);
-  filter: brightness(0) invert(1);
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+.brand-logo__wordmark {
+  font-family: var(--tf-font-display);
+  font-size: 1.32rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: currentColor;
+}
+
+.brand-logo--compact {
+  gap: 0.5rem;
+}
+
+.brand-logo--compact .brand-logo__mark {
+  width: 28px;
+  height: 28px;
+}
+
+.brand-logo--compact .brand-logo__wordmark {
+  font-size: 1.125rem;
 }
 /* Starter landing uses the shared palette, fonts and motion policy.
    Light mode leads with bright warm paper and elevated cards; Dark mode matches
@@ -699,6 +715,35 @@ textarea {
 }
 .landing-primary:active {
   background: var(--tf-color-action-pressed);
+}
+
+.landing-secondary {
+  display: inline-flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 24px;
+  border: 1px solid var(--tf-color-border-control);
+  border-radius: 12px;
+  background: var(--tf-color-bg-surface);
+  color: var(--tf-color-text-primary);
+  box-shadow: var(--tf-shadow-card);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast),
+    transform var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .landing-secondary:hover {
+    background: var(--tf-color-bg-subtle);
+    border-color: var(--tf-color-learning-accent);
+  }
 }
 
 .landing-text-link {
@@ -1786,12 +1831,37 @@ textarea {
 }
 
 .landing-faq summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  list-style: none;
   padding-block: 20px;
-  padding-inline-end: 12px;
+  padding-inline-end: 4px;
   cursor: pointer;
   font-size: 17px;
   font-weight: 700;
   line-height: 1.6;
+}
+
+.landing-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.landing-faq summary::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-inline-end: 2px solid var(--tf-color-text-secondary);
+  border-block-end: 2px solid var(--tf-color-text-secondary);
+  transform: rotate(45deg);
+  transition: transform var(--motion-duration-standard) var(--motion-ease-out);
+}
+
+.landing-faq details[open] summary::after {
+  transform: rotate(-135deg);
 }
 
 .landing-faq details p {
@@ -1937,6 +2007,18 @@ textarea {
   border-radius: 0;
   background: var(--tf-color-bg-surface);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity var(--motion-duration-panel) var(--motion-ease-out),
+    transform var(--motion-duration-panel) var(--motion-ease-out);
+}
+
+@starting-style {
+  .auth-dialog[open] {
+    opacity: 0;
+    transform: scale(0.97);
+  }
 }
 
 .auth-illustration {
@@ -2190,10 +2272,15 @@ textarea {
   border-radius: 12px;
   color: var(--tf-color-text-primary);
   cursor: pointer;
+  transition:
+    background-color var(--motion-fast),
+    transform var(--motion-duration-fast) var(--motion-ease-out);
 }
 
-.auth-close:hover {
-  background: var(--tf-color-bg-surface);
+@media (hover: hover) and (pointer: fine) {
+  .auth-close:hover {
+    background: var(--tf-color-bg-subtle);
+  }
 }
 
 @media (max-width: 520px) {
@@ -2263,18 +2350,203 @@ textarea {
   scrollbar-color: color-mix(in srgb, var(--tf-color-border-subtle) 85%, transparent) transparent;
 }
 
-/* Elevated interactive card hover affordance respecting reduced-motion */
+/* Instant pointer-down tactile feedback (Apple Design §1 + /animate recipe) */
+.tf-pressable {
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast),
+    color var(--motion-fast),
+    box-shadow var(--motion-fast),
+    transform var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.tf-pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Elevated interactive card hover affordance gated to fine pointers */
 .tf-card-interactive {
   transition:
-    transform var(--motion-duration-fast) var(--motion-ease-out),
-    box-shadow var(--motion-duration-fast) var(--motion-ease-out),
+    transform var(--motion-duration-standard) var(--motion-ease-out),
+    box-shadow var(--motion-duration-standard) var(--motion-ease-out),
     border-color var(--motion-duration-fast) var(--motion-ease-out);
 }
 
-.tf-card-interactive:hover {
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .tf-card-interactive:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--tf-shadow-popover);
+    border-color: color-mix(in srgb, var(--tf-color-learning-accent) 45%, var(--tf-color-border-subtle));
+  }
+}
+
+/* Marketing-only one-shot scroll reveal */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 320ms var(--motion-ease-out),
+    transform 320ms var(--motion-ease-out);
+}
+
+[data-reveal][data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Gentle staggered entrance for public reference card grids */
+.tf-stagger-item {
+  animation: tf-fade-up 320ms var(--motion-ease-out) both;
+  animation-delay: calc(var(--tf-stagger-index, 0) * 50ms);
+}
+
+/* Subtle ambient top wash shared by public pages (/about, /privacy, auth recovery) */
+.tf-public-surface {
+  position: relative;
+  overflow-x: clip;
+}
+
+.tf-public-surface::before {
+  position: absolute;
+  inset-block-start: -140px;
+  inset-inline-start: 50%;
+  width: min(960px, 100vw);
+  height: 380px;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(ellipse 55% 60% at 32% 40%, color-mix(in srgb, var(--tf-color-learning-accent) 10%, transparent), transparent 72%),
+    radial-gradient(ellipse 45% 55% at 70% 45%, color-mix(in srgb, var(--tf-color-illustration-tangerine) 9%, transparent), transparent 72%);
+  pointer-events: none;
+  content: "";
+}
+
+[data-theme="dark"] .tf-public-surface::before {
+  background:
+    radial-gradient(ellipse 55% 60% at 32% 40%, color-mix(in srgb, var(--tf-color-learning-accent) 16%, transparent), transparent 72%),
+    radial-gradient(ellipse 45% 55% at 70% 45%, color-mix(in srgb, var(--tf-color-illustration-tangerine) 8%, transparent), transparent 72%);
+}
+
+.tf-public-surface > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Reward toast stack: CSS transitions + @starting-style (no keyframes on container),
+   translucent frosted material, start-edge accent bar, and hover-pausable countdown. */
+.tf-toast {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  overflow: hidden;
+  padding: 12px 14px 14px 18px;
+  padding-inline-start: 18px;
+  border: 1px solid color-mix(in srgb, var(--tf-color-reward-accent) 38%, var(--tf-color-border-subtle));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--tf-color-bg-surface) 92%, transparent);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  color: var(--tf-color-text-primary);
   box-shadow: var(--tf-shadow-popover);
-  border-color: color-mix(in srgb, var(--tf-color-learning-accent) 45%, var(--tf-color-border-subtle));
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 400ms ease,
+    transform 400ms ease,
+    border-color var(--motion-fast);
+}
+
+@starting-style {
+  .tf-toast {
+    opacity: 0;
+    transform: translateY(100%) scale(0.97);
+  }
+}
+
+.tf-toast::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 4px;
+  background: var(--tf-color-reward-accent);
+  content: "";
+}
+
+.tf-toast[data-tone="streak"]::before {
+  background: var(--tf-color-streak-text);
+}
+
+.tf-toast[data-exiting="true"] {
+  opacity: 0;
+  transform: translateY(100%) scale(0.97);
+  transition:
+    opacity 240ms var(--motion-ease-out),
+    transform 240ms var(--motion-ease-out);
+}
+
+.tf-toast[data-reduced="true"] {
+  transform: none;
+  transition: opacity 200ms ease;
+}
+
+.tf-toast-dismiss {
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast),
+    color var(--motion-fast),
+    transform var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.tf-toast-dismiss:active {
+  transform: scale(0.94);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tf-toast-dismiss:hover {
+    border-color: var(--tf-color-border-control);
+    background-color: var(--tf-color-bg-subtle);
+    color: var(--tf-color-text-primary);
+  }
+}
+
+@keyframes tf-toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.tf-toast-progress {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  height: 2px;
+  background: color-mix(in srgb, var(--tf-color-reward-accent) 65%, transparent);
+  transform-origin: left center;
+  animation: tf-toast-countdown var(--tf-toast-duration, 5000ms) linear forwards;
+}
+
+[dir="rtl"] .tf-toast-progress {
+  transform-origin: right center;
+}
+
+.tf-toast[data-tone="streak"] .tf-toast-progress {
+  background: color-mix(in srgb, var(--tf-color-streak-text) 65%, transparent);
+}
+
+.tf-toast[data-paused="true"] .tf-toast-progress {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .tf-toast {
+    background: var(--tf-color-bg-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 /* Subtle workspace entrance animation for authenticated dashboard views */
@@ -2298,11 +2570,29 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tf-card-interactive:hover {
+  .tf-card-interactive:hover,
+  .tf-pressable:active:not(:disabled) {
     transform: none;
   }
 
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: opacity 200ms ease;
+  }
+
+  .tf-stagger-item,
   .tf-page-enter {
     animation: none;
+  }
+
+  .tf-toast,
+  .tf-toast[data-exiting="true"] {
+    transform: none;
+    transition: opacity 200ms ease;
+  }
+
+  .tf-toast-progress {
+    display: none;
   }
 }

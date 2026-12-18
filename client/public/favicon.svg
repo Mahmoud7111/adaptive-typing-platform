@@ -1,6 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
   <title>TypeFlow</title>
-  <rect x="2" y="2" width="60" height="60" rx="15" fill="#0666DF"/>
-  <path fill="#FFF" d="M19 17h27c5 0 8 3 8 7H35c-7 0-11 4-13 10l-5 15h-3c-4 0-6-3-5-7l6-18H8c0-4 5-7 11-7Z"/>
-  <path fill="#FFF" d="M37 28h17c-1 5-4 8-9 8h-4c-2 0-3 1-4 4l-3 9H24l5-14c1-4 4-7 8-7Z"/>
+  <rect x="16" y="16" width="224" height="224" rx="56" fill="#145EFF" />
+  <path
+    fill="#FFFFFF"
+    d="M64 60 H192 A16 16 0 0 1 208 76 A16 16 0 0 1 192 92 H132 L107.35 184 A16 16 0 0 1 91.9 196 H82.9 A12 12 0 0 1 71.35 180.9 L95.17 92 H64 A16 16 0 0 1 48 76 A16 16 0 0 1 64 60 Z"
+  />
+  <path
+    fill="#FFFFFF"
+    d="M156 110 H193 A15 15 0 0 1 208 125 A15 15 0 0 1 193 140 H171.82 L160.03 184 A16 16 0 0 1 144.58 196 H136.9 A12 12 0 0 1 125.35 180.9 L140.4 124.7 A18 18 0 0 1 156 110 Z"
+  />
 </svg>
