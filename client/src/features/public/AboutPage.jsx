@@ -55,14 +55,14 @@ export function AboutPage() {
   ];
 
   return (
-    <div className="tf-public-surface flex min-h-full flex-col bg-page text-ink">
+    <div className="tf-public-surface tf-page-enter flex min-h-full flex-col bg-page text-ink">
       <section
         className="mx-auto w-full max-w-[var(--content-max)] flex-1 px-4 py-12 sm:px-6 lg:py-16 xl:px-8"
         aria-labelledby="about-page-title"
       >
         <div className="mx-auto max-w-3xl text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface px-4 py-1.5 text-xs font-bold tracking-wide text-learning-strong shadow-card">
-            <span className="landing-pill-dot" aria-hidden="true" />
+            <span className="landing-pill-dot tf-beacon-dot" aria-hidden="true" />
             {t('publicPages.about.eyebrow')}
           </span>
           <h1
@@ -75,7 +75,7 @@ export function AboutPage() {
             {t('publicPages.about.lead')}
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <Link to={accountDestination} className="landing-primary tf-pressable">
+            <Link to={accountDestination} className="landing-primary tf-btn-shine tf-pressable">
               {status === 'authenticated'
                 ? t('nav.dashboard')
                 : t('landing.start')}

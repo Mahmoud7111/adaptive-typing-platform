@@ -151,12 +151,19 @@ export function AuthModal({
       <aside className="auth-illustration" aria-hidden="true">
         <div className="auth-art-orbit" />
         <div className="auth-art-keyboard" dir="ltr">
-          {['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'].map(key => (
-            <span className="auth-art-key" key={key}>{key}</span>
+          {['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'].map((key, idx) => (
+            <span
+              className="auth-art-key"
+              style={{ '--tf-key-index': idx }}
+              key={key}
+            >
+              {key}
+            </span>
           ))}
-          {['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'].map(key => (
+          {['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'].map((key, idx) => (
             <span
               className={`auth-art-key ${['F', 'J'].includes(key) ? 'auth-art-key-focus' : ''}`}
+              style={{ '--tf-key-index': idx + 10 }}
               key={key}
             >
               {key}
@@ -418,7 +425,7 @@ export function AuthModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="auth-submit tf-pressable"
+              className="auth-submit tf-btn-shine tf-pressable"
               aria-busy={isSubmitting}
             >
               {isSubmitting

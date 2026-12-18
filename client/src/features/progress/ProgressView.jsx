@@ -417,7 +417,7 @@ export function ProgressView() {
                             'progress.keyLatency',
                           )}: ${latencyText}`}
                           onClick={() => setSelectedKey(keyChar)}
-                          className={`flex min-h-11 min-w-11 flex-col items-center justify-center rounded-control border-2 px-2 py-1 font-mono text-sm font-bold transition-colors ${
+                          className={`tf-heatmap-key flex min-h-11 min-w-11 flex-col items-center justify-center rounded-control border-2 px-2 py-1 font-mono text-sm font-bold ${
                             visual.classes
                           } ${
                             isSelected

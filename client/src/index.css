@@ -2569,10 +2569,546 @@ textarea {
   border-color: color-mix(in srgb, var(--tf-color-learning-accent) 32%, var(--tf-color-border-subtle));
 }
 
+/* ==========================================================================
+   Enhanced Micro-Animations & Tactile Polish
+   All keyframes are GPU-composited (transform/opacity) and disabled under
+   prefers-reduced-motion: reduce.
+   ========================================================================== */
+
+@keyframes tf-float-keycap {
+  0%,
+  100% {
+    transform: translate(314px, 30px) rotate(8deg);
+  }
+  50% {
+    transform: translate(314px, 24px) rotate(6.5deg);
+  }
+}
+
+.landing-art-keycap {
+  animation: tf-float-keycap 4.5s var(--motion-ease-in-out) infinite;
+}
+
+/* Live self-typing demo pressed keycap state on the landing hero keyboard */
+.landing-key {
+  transition:
+    transform 100ms var(--motion-ease-out),
+    background-color 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease,
+    border-color 120ms ease;
+}
+
+.landing-key-pressed {
+  transform: translateY(2px) scale(0.95);
+  color: var(--tf-color-learning-foreground);
+  background: var(--tf-color-learning-accent);
+  border-color: var(--tf-color-learning-lip);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tf-color-learning-accent) 28%, transparent);
+}
+
+/* Soft pulsing beacon for active status pills (recommendation / live demo) */
+@keyframes tf-beacon-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+}
+
+.tf-beacon-dot {
+  position: relative;
+}
+
+.tf-beacon-dot::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+  animation: tf-beacon-ring 2.2s var(--motion-ease-out) infinite;
+  pointer-events: none;
+  content: "";
+}
+
+/* Glossy diagonal sheen sweep on primary CTA buttons (fine pointers only) */
+.tf-btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.tf-btn-shine::after {
+  position: absolute;
+  inset-block: -20%;
+  inset-inline-start: -75%;
+  width: 50%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.26) 50%,
+    transparent 100%
+  );
+  transform: skewX(-18deg);
+  transition: inset-inline-start 520ms var(--motion-ease-out);
+  pointer-events: none;
+  content: "";
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tf-btn-shine:hover:not(:disabled)::after {
+    inset-inline-start: 135%;
+  }
+}
+
+/* Subtle diagonal shimmer across active progress bars */
+@keyframes tf-bar-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.tf-progress-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.tf-progress-shimmer::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.32),
+    transparent
+  );
+  animation: tf-bar-shimmer 2.6s var(--motion-ease-in-out) infinite;
+  pointer-events: none;
+  content: "";
+}
+
+/* Crisp spring-like pop-in for completion badges and score reveals */
+@keyframes tf-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(6px);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.02) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.tf-pop-in {
+  animation: tf-pop-in 380ms var(--motion-ease-out) both;
+}
+
+/* ==========================================================================
+   Round 2 Visual Polish: Auth Aurora Wave, Scroll Progress, Typing Studio,
+   Card Accent Reveal, and Official Result Celebration Sparkles
+   ========================================================================== */
+
+/* Interactive card top accent bar reveal on hover (Courses, Learning Path, etc.) */
+.tf-card-interactive {
+  position: relative;
+  overflow: hidden;
+}
+
+.tf-card-interactive::before {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--tf-color-learning-accent),
+    var(--tf-color-illustration-tangerine)
+  );
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 280ms var(--motion-ease-out);
+  pointer-events: none;
+  content: "";
+}
+
+[dir="rtl"] .tf-card-interactive::before {
+  transform-origin: right center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tf-card-interactive:hover::before {
+    transform: scaleX(1);
+  }
+}
+
+/* Fixed top scroll-progress hairline on the public landing page */
+.tf-scroll-progress {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 60;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--tf-color-learning-accent),
+    var(--tf-color-illustration-tangerine),
+    var(--tf-color-success-accent)
+  );
+  transform-origin: left center;
+  transition: transform 90ms linear;
+  pointer-events: none;
+}
+
+[dir="rtl"] .tf-scroll-progress {
+  transform-origin: right center;
+}
+
+/* Ambient drifting spotlight behind the landing hero */
+@keyframes tf-hero-drift {
+  0%,
+  100% {
+    transform: translate(-50%, 0) scale(1);
+  }
+  50% {
+    transform: translate(-48%, -10px) scale(1.04);
+  }
+}
+
+.landing-hero::before {
+  position: absolute;
+  inset-block-start: -40px;
+  inset-inline-start: 50%;
+  z-index: -1;
+  width: min(1080px, 96vw);
+  height: 440px;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(ellipse 46% 52% at 28% 36%, color-mix(in srgb, var(--tf-color-learning-accent) 13%, transparent), transparent 72%),
+    radial-gradient(ellipse 42% 48% at 72% 42%, color-mix(in srgb, var(--tf-color-illustration-tangerine) 12%, transparent), transparent 74%);
+  animation: tf-hero-drift 11s var(--motion-ease-in-out) infinite;
+  pointer-events: none;
+  content: "";
+}
+
+[data-theme="dark"] .landing-hero::before {
+  background:
+    radial-gradient(ellipse 46% 52% at 28% 36%, color-mix(in srgb, var(--tf-color-learning-accent) 20%, transparent), transparent 72%),
+    radial-gradient(ellipse 42% 48% at 72% 42%, color-mix(in srgb, var(--tf-color-illustration-tangerine) 11%, transparent), transparent 74%);
+}
+
+/* Elevated hero demo card polish */
+.landing-example {
+  transition:
+    transform 280ms var(--motion-ease-out),
+    box-shadow 280ms var(--motion-ease-out),
+    border-color 200ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .landing-example:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--tf-shadow-popover);
+    border-color: color-mix(in srgb, var(--tf-color-learning-accent) 42%, var(--tf-color-border-subtle));
+  }
+}
+
+/* Auth modal entrance + living aurora orbit + rippling illuminated keycap wave */
+@keyframes tf-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.auth-dialog {
+  animation: tf-modal-enter 280ms var(--motion-ease-out) both;
+}
+
+@keyframes tf-orbit-breathe {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.82;
+  }
+  50% {
+    transform: scale(1.09) rotate(12deg);
+    opacity: 1;
+  }
+}
+
+.auth-art-orbit {
+  animation: tf-orbit-breathe 9s var(--motion-ease-in-out) infinite;
+}
+
+@keyframes tf-auth-key-wave {
+  0%,
+  72%,
+  100% {
+    transform: translateY(0);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  }
+  84% {
+    transform: translateY(-3px);
+    box-shadow:
+      0 6px 14px color-mix(in srgb, var(--tf-color-learning-accent) 36%, transparent),
+      0 3px 0 var(--tf-color-learning-lip);
+  }
+}
+
+.auth-art-key {
+  animation: tf-auth-key-wave 4.2s var(--motion-ease-in-out) infinite;
+  animation-delay: calc(var(--tf-key-index, 0) * 140ms);
+}
+
+/* Typing stage studio focus halo + smooth caret pulse */
+.tf-typing-stage {
+  transition:
+    border-color 180ms var(--motion-ease-out),
+    box-shadow 220ms var(--motion-ease-out);
+}
+
+.tf-typing-stage:focus-within {
+  border-color: var(--tf-color-learning-accent);
+  box-shadow:
+    var(--tf-shadow-popover),
+    0 0 0 4px color-mix(in srgb, var(--tf-color-learning-accent) 16%, transparent);
+}
+
+@keyframes tf-caret-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.tf-caret-active::before {
+  animation: tf-caret-pulse 1.05s var(--motion-ease-in-out) infinite;
+}
+
+/* Official result one-shot celebratory sparkle burst around the completion badge */
+.tf-celebration-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes tf-sparkle-burst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--tf-angle)) translateY(0) scale(0.4);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--tf-angle)) translateY(-54px) scale(1);
+  }
+}
+
+.tf-sparkle {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--tf-sparkle-color, var(--tf-color-learning-accent));
+  animation: tf-sparkle-burst 850ms var(--motion-ease-out) 120ms both;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Site-Wide Page Polish: Workspace Atmosphere, Nav Pills, Heat Map Keycaps,
+   Earned Badges, Stat Tiles & Page Hero Banners
+   ========================================================================== */
+
+/* Subtle ambient studio wash inside the authenticated Student & Admin workspace */
+.tf-workspace-canvas {
+  position: relative;
+}
+
+.tf-workspace-canvas::before {
+  position: sticky;
+  inset-block-start: 0;
+  display: block;
+  width: 100%;
+  height: 0;
+  box-shadow:
+    0 0 220px 90px color-mix(in srgb, var(--tf-color-learning-accent) 6%, transparent);
+  pointer-events: none;
+  content: "";
+}
+
+[data-theme="dark"] .tf-workspace-canvas::before {
+  box-shadow:
+    0 0 240px 100px color-mix(in srgb, var(--tf-color-learning-accent) 11%, transparent);
+}
+
+/* Tactile sidebar navigation pill with start-edge active indicator */
+.tf-nav-pill {
+  position: relative;
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast),
+    color var(--motion-fast),
+    transform var(--motion-duration-fast) var(--motion-ease-out),
+    box-shadow var(--motion-fast);
+}
+
+.tf-nav-pill[aria-current="page"]::before {
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 9999px;
+  background: var(--tf-color-learning-accent);
+  content: "";
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tf-nav-pill:hover:not([aria-current="page"]) {
+    transform: translateX(2px);
+  }
+  [dir="rtl"] .tf-nav-pill:hover:not([aria-current="page"]) {
+    transform: translateX(-2px);
+  }
+}
+
+/* Reusable page header banner with top accent hairline & soft ambient glow */
+.tf-hero-banner {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--tf-color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--tf-color-bg-surface);
+  box-shadow: var(--tf-shadow-card);
+}
+
+.tf-hero-banner::before {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--tf-color-learning-accent),
+    var(--tf-color-illustration-tangerine),
+    var(--tf-color-success-accent)
+  );
+  pointer-events: none;
+  content: "";
+}
+
+.tf-hero-banner::after {
+  position: absolute;
+  inset-block-start: -70px;
+  inset-inline-end: -50px;
+  width: 240px;
+  height: 240px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--tf-color-learning-accent) 10%, transparent) 0%,
+    transparent 70%
+  );
+  pointer-events: none;
+  content: "";
+}
+
+/* Tactile stat tile lift for Progress, Achievements, Courses & Admin KPIs */
+.tf-stat-tile {
+  transition:
+    transform var(--motion-duration-standard) var(--motion-ease-out),
+    border-color var(--motion-fast),
+    box-shadow var(--motion-duration-standard) var(--motion-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tf-stat-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--tf-shadow-popover);
+    border-color: color-mix(in srgb, var(--tf-color-learning-accent) 38%, var(--tf-color-border-subtle));
+  }
+}
+
+/* Interactive QWERTY heat-map keycap lift on /progress */
+.tf-heatmap-key {
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--tf-color-border-control) 55%, transparent);
+  transition:
+    transform 130ms var(--motion-ease-out),
+    box-shadow 130ms var(--motion-ease-out),
+    border-color 130ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tf-heatmap-key:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px color-mix(in srgb, var(--tf-color-learning-accent) 22%, transparent);
+  }
+}
+
+.tf-heatmap-key:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--tf-color-border-control) 55%, transparent);
+}
+
+/* Earned achievement badge glow */
+.tf-badge-earned {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform var(--motion-duration-standard) var(--motion-ease-out),
+    box-shadow var(--motion-duration-standard) var(--motion-ease-out),
+    border-color var(--motion-fast);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tf-badge-earned:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      var(--tf-shadow-popover),
+      0 0 0 1px color-mix(in srgb, var(--tf-color-reward-accent) 40%, transparent);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tf-card-interactive:hover,
-  .tf-pressable:active:not(:disabled) {
+  .tf-pressable:active:not(:disabled),
+  .landing-key-pressed,
+  .landing-example:hover,
+  .tf-nav-pill:hover:not([aria-current="page"]),
+  .tf-stat-tile:hover,
+  .tf-heatmap-key:hover,
+  .tf-heatmap-key:active,
+  .tf-badge-earned:hover {
     transform: none;
+  }
+
+  .tf-card-interactive::before {
+    transition: none;
   }
 
   [data-reveal] {
@@ -2582,8 +3118,25 @@ textarea {
   }
 
   .tf-stagger-item,
-  .tf-page-enter {
+  .tf-page-enter,
+  .tf-pop-in,
+  .landing-art-keycap,
+  .landing-hero::before,
+  .auth-dialog,
+  .auth-art-orbit,
+  .auth-art-key,
+  .tf-caret-active::before,
+  .tf-sparkle,
+  .tf-beacon-dot::after,
+  .tf-progress-shimmer::after {
     animation: none;
+  }
+
+  .tf-beacon-dot::after,
+  .tf-progress-shimmer::after,
+  .tf-btn-shine::after,
+  .tf-sparkle {
+    display: none;
   }
 
   .tf-toast,

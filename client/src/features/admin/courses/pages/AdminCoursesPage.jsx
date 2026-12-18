@@ -85,8 +85,8 @@ export function AdminCoursesPage() {
   return (
     <div className="mx-auto my-0 w-full min-w-0 max-w-270 pb-12">
       {/* Header and New Course Action */}
-      <div className="mb-6 flex flex-col items-start justify-between gap-4 border-b border-border-subtle pb-6 md:flex-row md:items-center">
-        <div>
+      <div className="tf-hero-banner mb-6 flex flex-col items-start justify-between gap-4 p-5 sm:p-7 md:flex-row md:items-center">
+        <div className="relative z-1">
           <h1 className="font-display text-[28px] font-bold text-ink md:text-[32px]">
             {t('adminCourses.pageTitle') || 'Course Curriculum Management'}
           </h1>
@@ -98,7 +98,7 @@ export function AdminCoursesPage() {
 
         <Link
           to="/admin/courses/new"
-          className="inline-flex min-h-11 items-center gap-2 rounded-control bg-action-primary px-5 text-[14px] font-bold text-action-foreground shadow-sm transition-colors hover:bg-action-hover"
+          className="tf-btn-shine tf-pressable relative z-1 inline-flex min-h-11 items-center gap-2 rounded-control bg-action-primary px-5 text-[14px] font-bold text-action-foreground shadow-sm transition-colors hover:bg-action-hover"
         >
           <PlusIcon size={16} aria-hidden="true" />
           <span>{t('adminCourses.createDraftAction') || 'New Course Draft'}</span>

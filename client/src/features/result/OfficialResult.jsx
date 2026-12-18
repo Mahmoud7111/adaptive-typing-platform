@@ -1,4 +1,5 @@
 // Render saved server results or explicitly labelled fixtures; never calculate rewards here.
+import { useEffect, useState } from 'react';
 import { useTranslation } from '../../i18n/useTranslation.js';
 import { formatMetricNumber } from '../../lib/formatMetricNumber.js';
 import {
@@ -8,6 +9,57 @@ import {
   CheckIcon,
   RotateCcwIcon,
 } from '../../components/ui/Icons.jsx';
+
+/**
+ * Smoothly counts up a numeric metric from 0 to its authoritative value over
+ * ~480ms. Preserves null/undefined values as unavailable and snaps immediately
+ * when prefers-reduced-motion: reduce is active.
+ */
+function useAnimatedMetric(target) {
+  const numeric = typeof target === 'number' && Number.isFinite(target) ? target : null;
+  const [animated, setAnimated] = useState({ target: numeric, value: numeric });
+
+  useEffect(() => {
+    if (numeric === null) {
+      return undefined;
+    }
+    const prefersReduced = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    )?.matches;
+    if (prefersReduced || typeof window.requestAnimationFrame !== 'function') {
+      return undefined;
+    }
+
+    let rafId = null;
+    const durationMs = 480;
+    const startTime = performance.now();
+
+    const step = (now) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / durationMs);
+      const eased = 1 - (1 - progress) ** 3;
+      setAnimated({
+        target: numeric,
+        value: progress < 1 ? numeric * eased : numeric,
+      });
+      if (progress < 1) {
+        rafId = window.requestAnimationFrame(step);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+  }, [numeric]);
+
+  if (numeric === null) {
+    return null;
+  }
+  return animated.target === numeric ? animated.value : numeric;
+}
 
 export function OfficialResult({
   result,
@@ -40,6 +92,10 @@ export function OfficialResult({
       onNextLesson,
   );
 
+  const animatedWpm = useAnimatedMetric(result.netWpm);
+  const animatedRawAccuracy = useAnimatedMetric(result.rawAccuracy);
+  const animatedFinalAccuracy = useAnimatedMetric(result.finalAccuracy);
+
   /** Format a display value/unit without turning absent evidence into zero. */
   function formatMetric(value, suffix = '') {
     const formatted = formatMetricNumber(value);
@@ -50,18 +106,40 @@ export function OfficialResult({
   }
 
   return (
-    <div className="max-w-210 my-0 mx-auto py-8 px-4">
+    <div className="tf-page-enter max-w-210 my-0 mx-auto py-8 px-4">
       {/* Heading */}
       <div className="text-center mb-8">
-        <div className="inline-flex items-center gap-2 py-1.5 px-3.5 rounded-full bg-success-soft text-success-text text-[14px] font-bold mb-3">
-          <CheckIcon size={16} />
-          <span>
-            {isGuest
-              ? t('guest.resultBadge')
-              : isOfficial
-                ? t('results.officialResult')
-                : t('results.developmentSampleLabel')}
-          </span>
+        <div className="tf-celebration-wrap mb-3">
+          {[
+            { angle: '0deg', color: 'var(--tf-color-learning-accent)' },
+            { angle: '45deg', color: 'var(--tf-color-illustration-tangerine)' },
+            { angle: '90deg', color: 'var(--tf-color-success-accent)' },
+            { angle: '135deg', color: 'var(--tf-color-warning-accent)' },
+            { angle: '180deg', color: 'var(--tf-color-learning-accent)' },
+            { angle: '225deg', color: 'var(--tf-color-illustration-tangerine)' },
+            { angle: '270deg', color: 'var(--tf-color-success-accent)' },
+            { angle: '315deg', color: 'var(--tf-color-warning-accent)' },
+          ].map((sparkle) => (
+            <span
+              key={sparkle.angle}
+              aria-hidden="true"
+              className="tf-sparkle"
+              style={{
+                '--tf-angle': sparkle.angle,
+                '--tf-sparkle-color': sparkle.color,
+              }}
+            />
+          ))}
+          <div className="tf-pop-in relative inline-flex items-center gap-2 py-1.5 px-3.5 rounded-full bg-success-soft text-success-text text-[14px] font-bold">
+            <CheckIcon size={16} />
+            <span>
+              {isGuest
+                ? t('guest.resultBadge')
+                : isOfficial
+                  ? t('results.officialResult')
+                  : t('results.developmentSampleLabel')}
+            </span>
+          </div>
         </div>
         <h1 className="font-display rtl:font-arabic text-[32px] leading-[44px] font-bold max-md:text-[24px] max-md:leading-[32px]">
           {t('results.completedTitle')}
@@ -78,17 +156,23 @@ export function OfficialResult({
       {/* 3 Distinct Metrics Row: WPM, Raw Accuracy, Final Accuracy */}
       <div className="mb-8 grid grid-cols-1 overflow-hidden rounded-card border border-border-subtle bg-surface shadow-card sm:grid-cols-3">
         {/* WPM */}
-        <div className="border-b border-t-4 border-b-border-subtle border-t-learning-accent p-5 text-center sm:border-e sm:border-b-0 sm:p-6">
+        <div
+          className="tf-stagger-item border-b border-t-4 border-b-border-subtle border-t-learning-accent p-5 text-center sm:border-e sm:border-b-0 sm:p-6"
+          style={{ '--tf-stagger-index': 0 }}
+        >
           <div className="mb-1.5 text-[13px] font-bold uppercase tracking-wider text-muted">
             {t('typing.wpm')}
           </div>
           <div className="font-mono text-[36px] leading-[44px] font-extrabold [font-variant-numeric:tabular-nums] text-learning-strong">
-            {formatMetric(result.netWpm)}
+            {formatMetric(animatedWpm)}
           </div>
         </div>
 
         {/* Raw Accuracy */}
-        <div className="border-b border-t-4 border-b-border-subtle border-t-chart-accuracy p-5 text-center sm:border-e sm:border-b-0 sm:p-6">
+        <div
+          className="tf-stagger-item border-b border-t-4 border-b-border-subtle border-t-chart-accuracy p-5 text-center sm:border-e sm:border-b-0 sm:p-6"
+          style={{ '--tf-stagger-index': 1 }}
+        >
           <div className="mb-1.5 text-[13px] font-bold uppercase tracking-wider text-muted">
             {t('typing.rawAccuracy')}
           </div>
@@ -100,17 +184,20 @@ export function OfficialResult({
               .filter(Boolean)
               .join(' ')}
           >
-            {formatMetric(result.rawAccuracy, '%')}
+            {formatMetric(animatedRawAccuracy, '%')}
           </div>
         </div>
 
         {/* Final Accuracy */}
-        <div className="border-t-4 border-t-success-accent p-5 text-center sm:p-6">
+        <div
+          className="tf-stagger-item border-t-4 border-t-success-accent p-5 text-center sm:p-6"
+          style={{ '--tf-stagger-index': 2 }}
+        >
           <div className="mb-1.5 text-[13px] font-bold uppercase tracking-wider text-muted">
             {t('typing.finalAccuracy')}
           </div>
           <div className="font-mono text-[36px] leading-[44px] font-extrabold [font-variant-numeric:tabular-nums] text-ink">
-            {formatMetric(result.finalAccuracy, '%')}
+            {formatMetric(animatedFinalAccuracy, '%')}
           </div>
         </div>
       </div>

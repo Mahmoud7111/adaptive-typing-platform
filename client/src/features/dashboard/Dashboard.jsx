@@ -87,7 +87,7 @@ export function Dashboard({
   const recommendationCopy = getRecommendationCopy(recommendation, t);
 
   return (
-    <div className="grid grid-cols-[minmax(0,_1fr)_280px] gap-6 max-xl:grid-cols-1">
+    <div className="tf-page-enter grid grid-cols-[minmax(0,_1fr)_280px] gap-6 max-xl:grid-cols-1">
       <div className="flex min-w-0 flex-col gap-6">
         {dashboardQuery.isError && (
           <div>
@@ -124,7 +124,7 @@ export function Dashboard({
           />
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-learning-accent/25 bg-learning-soft px-3 py-1 text-xs font-bold text-learning-strong">
             <span
-              className="size-2 rounded-full bg-learning-accent"
+              className="tf-beacon-dot size-2 rounded-full bg-learning-accent"
               aria-hidden="true"
             />
             {t('dashboard.serverRecommendation')}
@@ -168,7 +168,7 @@ export function Dashboard({
               }
               disabled={launchPending}
               aria-busy={launchPending}
-              className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-learning-accent px-7 font-bold text-learning-foreground shadow-node transition hover:bg-action-hover active:translate-y-[1px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+              className="tf-btn-shine tf-pressable inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-learning-accent px-7 font-bold text-learning-foreground shadow-node transition hover:bg-action-hover active:translate-y-[1px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
             >
               <PlayIcon size={18} />
               <span>
@@ -188,7 +188,7 @@ export function Dashboard({
             <button
               type="button"
               onClick={() => onNavigate('courses')}
-              className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-border-control bg-surface px-5 text-sm font-bold text-ink transition-colors hover:border-learning-accent hover:bg-learning-soft"
+              className="tf-pressable inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-border-control bg-surface px-5 text-sm font-bold text-ink transition-colors hover:border-learning-accent hover:bg-learning-soft"
             >
               <BookOpenIcon size={16} />
               <span>{t('nav.courses')}</span>
@@ -296,7 +296,7 @@ export function Dashboard({
             aria-label={t('dashboard.dailyGoal')}
           >
             <div
-              className="h-full rounded-full bg-success-accent transition-[width] duration-300 motion-reduce:transition-none"
+              className={`${goalPercent > 0 && !dailyGoal.done ? 'tf-progress-shimmer ' : ''}h-full rounded-full bg-success-accent transition-[width] duration-500 motion-reduce:transition-none`}
               style={{ width: `${goalPercent}%` }}
             />
           </div>
@@ -344,7 +344,7 @@ export function Dashboard({
         <button
           type="button"
           onClick={() => onNavigate('progress')}
-          className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-border-control bg-surface px-5 font-bold text-ink transition hover:border-learning-accent hover:bg-learning-soft"
+          className="tf-pressable flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-border-control bg-surface px-5 font-bold text-ink transition hover:border-learning-accent hover:bg-learning-soft"
         >
           <TrendingUpIcon size={17} />
           <span>{t('dashboard.viewProgress')}</span>

@@ -5,7 +5,7 @@
  * Preserves the DESIGN.md v0.4 9-section order, semantic palette, bilingual
  * RTL/LTR isolation, and one-shot reduced-motion-safe scroll reveals.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '../../i18n/useTranslation.js';
 import {
@@ -19,13 +19,59 @@ import { LanguageSelector } from '../../components/controls/LanguageSelector.jsx
 
 const keyboardRows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 const learningSteps = ['practice', 'result', 'next'];
+const DEMO_PASSAGE = 'a little practice finds your flow.';
+const DEMO_DEFAULT_INDEX = 18; // Highlights 'f' on initial paint and reduced-motion.
 
-/** Decorative desktop QWERTY illustration; it never captures keys or starts a session. */
+/**
+ * Decorative desktop QWERTY illustration with a gentle self-typing cadence.
+ * Never captures user keystrokes or starts a session; stays static under
+ * prefers-reduced-motion: reduce.
+ */
 function PracticeIllustration({ t }) {
+  const [cursorIndex, setCursorIndex] = useState(DEMO_DEFAULT_INDEX);
+
+  useEffect(() => {
+    const prefersReduced = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    )?.matches;
+    if (prefersReduced) {
+      return undefined;
+    }
+
+    let timeoutId = null;
+    const scheduleNext = (current) => {
+      const isEndOfPhrase = current >= DEMO_PASSAGE.length - 1;
+      const nextIndex = isEndOfPhrase ? 0 : current + 1;
+      const delayMs = isEndOfPhrase ? 1600 : DEMO_PASSAGE[current] === ' ' ? 210 : 145;
+      timeoutId = window.setTimeout(() => {
+        setCursorIndex(nextIndex);
+        scheduleNext(nextIndex);
+      }, delayMs);
+    };
+
+    // Hold briefly on the iconic 'f' frame before beginning the live rhythm loop.
+    timeoutId = window.setTimeout(() => {
+      scheduleNext(DEMO_DEFAULT_INDEX);
+    }, 1100);
+
+    return () => {
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+      }
+    };
+  }, []);
+
+  const typedPrefix = DEMO_PASSAGE.slice(0, cursorIndex);
+  const activeChar = DEMO_PASSAGE[cursorIndex] ?? 'f';
+  const remainingSuffix = DEMO_PASSAGE.slice(cursorIndex + 1);
+  const activeKeyLower = activeChar.toLowerCase();
+  const isSpaceActive = activeChar === ' ';
+  const activeKeyLabel = isSpaceActive ? 'SPACE' : activeChar.toUpperCase();
+
   return (
     <figure className="landing-example">
       <figcaption className="landing-example-label">
-        <span className="landing-pill-dot" aria-hidden="true" />
+        <span className="landing-pill-dot tf-beacon-dot" aria-hidden="true" />
         <span>{t('landing.exampleLabel')}</span>
       </figcaption>
       <svg
@@ -77,32 +123,47 @@ function PracticeIllustration({ t }) {
         </g>
       </svg>
       <div className="landing-passage" lang="en" dir="ltr">
-        <span className="landing-passage-muted">a little practice </span>
-        <span className="landing-current-letter">f</span>inds your flow.
+        <span className="landing-passage-muted">{typedPrefix}</span>
+        <span className="landing-current-letter">
+          {isSpaceActive ? '\u00A0' : activeChar}
+        </span>
+        <span>{remainingSuffix}</span>
       </div>
       <div className="landing-keyboard" dir="ltr" aria-hidden="true">
         {keyboardRows.map((row) => (
           <div className="landing-keyboard-row" key={row}>
-            {[...row].map((letter) => (
-              <span
-                className={`landing-key ${'fj'.includes(letter) ? 'landing-key-focus' : ''}`}
-                key={letter}
-              >
-                {letter.toUpperCase()}
-              </span>
-            ))}
+            {[...row].map((letter) => {
+              const isPressed = activeKeyLower === letter;
+              const isHomeGuide = 'fj'.includes(letter);
+              return (
+                <span
+                  className={[
+                    'landing-key',
+                    isHomeGuide ? 'landing-key-focus' : '',
+                    isPressed ? 'landing-key-pressed' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  key={letter}
+                >
+                  {letter.toUpperCase()}
+                </span>
+              );
+            })}
           </div>
         ))}
-        <div className="landing-spacebar" />
+        <div
+          className={`landing-spacebar ${isSpaceActive ? 'landing-key-pressed' : ''}`}
+        />
       </div>
       <div className="landing-example-note">
         <span
           className="landing-focus-pair font-mono"
           lang="en"
           dir="ltr"
-          aria-label={`${t('landing.focusTitle')}: F`}
+          aria-label={`${t('landing.focusTitle')}: ${activeKeyLabel}`}
         >
-          F
+          {activeKeyLabel}
         </span>
       </div>
     </figure>
@@ -113,6 +174,27 @@ function PracticeIllustration({ t }) {
 export function LandingPage({ onStartLearning, onLogin }) {
   const { t, isRTL } = useTranslation();
   const rootRef = useRef(null);
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  // Track smooth reading progress along the top hairline of the landing page.
+  useEffect(() => {
+    const updateProgress = () => {
+      const scrollable =
+        document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollable <= 0) {
+        setScrollProgress(0);
+        return;
+      }
+      setScrollProgress(Math.min(1, Math.max(0, window.scrollY / scrollable)));
+    };
+    updateProgress();
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateProgress);
+      window.removeEventListener('resize', updateProgress);
+    };
+  }, []);
 
   // One-shot scroll reveal for marketing sections; instant under reduced-motion.
   useEffect(() => {
@@ -158,12 +240,17 @@ export function LandingPage({ onStartLearning, onLogin }) {
 
   return (
     <div ref={rootRef} className="landing-page">
+      <div
+        aria-hidden="true"
+        className="tf-scroll-progress"
+        style={{ transform: `scaleX(${scrollProgress})` }}
+      />
       <section className="landing-hero landing-container" aria-labelledby="landing-title">
         <div className="landing-hero-copy">
           <h1 id="landing-title">{t('landing.title')}</h1>
           <p className="landing-lead">{t('landing.description')}</p>
           <div className="landing-actions">
-            <button type="button" className="landing-primary tf-pressable" onClick={onStartLearning}>
+            <button type="button" className="landing-primary tf-btn-shine tf-pressable" onClick={onStartLearning}>
               {t('landing.start')}
               <ArrowRightIcon size={19} className={isRTL ? 'rotate-180' : ''} />
             </button>
@@ -488,7 +575,7 @@ export function LandingPage({ onStartLearning, onLogin }) {
             <p>{t('landing.closingDescription')}</p>
           </div>
           <div className="landing-actions">
-            <button type="button" className="landing-primary tf-pressable" onClick={onStartLearning}>
+            <button type="button" className="landing-primary tf-btn-shine tf-pressable" onClick={onStartLearning}>
               {t('landing.start')}
             </button>
             <button type="button" className="landing-text-link" onClick={onLogin}>

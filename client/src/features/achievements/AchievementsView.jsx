@@ -94,11 +94,13 @@ export function AchievementsView() {
         </div>
       )}
 
-      <header className="border-b border-border-subtle pb-5">
-        <h1 className="mb-1.5 font-display text-[32px] font-bold leading-[44px] max-md:text-[24px] max-md:leading-[32px]">
-          {t('achievements.title')}
-        </h1>
-        <p className="text-muted">{t('achievements.description')}</p>
+      <header className="tf-hero-banner p-5 sm:p-7">
+        <div className="relative z-1">
+          <h1 className="mb-1.5 font-display text-[32px] font-bold leading-[44px] max-md:text-[24px] max-md:leading-[32px]">
+            {t('achievements.title')}
+          </h1>
+          <p className="text-muted">{t('achievements.description')}</p>
+        </div>
       </header>
 
       {/* Level & XP Progress Card */}
@@ -144,7 +146,7 @@ export function AchievementsView() {
           className="h-3 overflow-hidden rounded-md bg-subtle"
         >
           <div
-            className="h-full rounded-md bg-reward-accent transition-[width] duration-200 motion-reduce:transition-none"
+            className={`${levelProgress.percent > 0 ? 'tf-progress-shimmer ' : ''}h-full rounded-md bg-reward-accent transition-[width] duration-500 motion-reduce:transition-none`}
             style={{ width: `${levelProgress.percent}%` }}
           />
         </div>
@@ -174,7 +176,7 @@ export function AchievementsView() {
         aria-labelledby="goal-streak-heading"
         className="grid grid-cols-1 gap-5 md:grid-cols-2"
       >
-        <div className="tf-panel rounded-card border border-border-subtle bg-surface p-6 shadow-card">
+        <div className="tf-panel tf-stat-tile rounded-card border border-border-subtle bg-surface p-6 shadow-card">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h2
               id="goal-streak-heading"
@@ -212,7 +214,7 @@ export function AchievementsView() {
             className="h-2.5 overflow-hidden rounded-md bg-subtle"
           >
             <div
-              className="h-full rounded-md bg-success-accent transition-[width] duration-200 motion-reduce:transition-none"
+              className={`${goalProgress.percent > 0 && !goalProgress.done ? 'tf-progress-shimmer ' : ''}h-full rounded-md bg-success-accent transition-[width] duration-500 motion-reduce:transition-none`}
               style={{ width: `${goalProgress.percent}%` }}
             />
           </div>
@@ -231,7 +233,7 @@ export function AchievementsView() {
           </p>
         </div>
 
-        <div className="rounded-card border border-border-subtle bg-surface p-6 shadow-card">
+        <div className="tf-panel tf-stat-tile rounded-card border border-border-subtle bg-surface p-6 shadow-card">
           <div className="mb-2 flex items-center gap-2">
             <FlameIcon size={20} className="text-streak-text" />
             <h2 className="font-display text-lg font-bold">
@@ -288,7 +290,7 @@ export function AchievementsView() {
                   aria-pressed={badgeFilter === tab.id}
                   onClick={() => setBadgeFilter(tab.id)}
                   className={[
-                    'min-h-10 rounded-full px-4 py-1.5 text-xs font-bold transition-colors',
+                    'tf-pressable min-h-10 rounded-full px-4 py-1.5 text-xs font-bold transition-colors',
                     badgeFilter === tab.id
                       ? 'bg-action-primary text-action-foreground shadow-primary'
                       : 'border border-border-control bg-surface text-muted hover:bg-subtle hover:text-ink',
@@ -318,15 +320,16 @@ export function AchievementsView() {
           />
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {badgeList.map((badge) => {
+            {badgeList.map((badge, idx) => {
               const earnedDate = formatEarnedDate(badge.earnedAt);
               return (
                 <article
                   key={badge.id}
+                  style={{ '--tf-stagger-index': Math.min(idx, 10) }}
                   className={[
-                    'flex items-start gap-4 rounded-card bg-surface p-5 shadow-card',
+                    'tf-stagger-item flex items-start gap-4 rounded-card bg-surface p-5 shadow-card',
                     badge.earned
-                      ? 'border-2 border-success-accent'
+                      ? 'tf-badge-earned border-2 border-success-accent'
                       : 'border border-border-subtle opacity-80',
                   ].join(' ')}
                 >

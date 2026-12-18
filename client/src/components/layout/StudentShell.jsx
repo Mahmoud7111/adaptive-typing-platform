@@ -104,7 +104,7 @@ export function StudentShell({
                 setMobileDrawerOpen(false);
               }}
               className={[
-                "group flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-control border px-2.5 py-2 text-[14px] [font-family:inherit] transition-colors",
+                "tf-nav-pill tf-pressable group flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-control border px-2.5 py-2 text-[14px] [font-family:inherit] transition-colors",
                 isActive
                   ? "border-learning-accent/25 bg-learning-soft font-bold text-learning-strong shadow-xs"
                   : "border-transparent bg-transparent font-medium text-ink hover:bg-subtle/75",
@@ -194,7 +194,7 @@ export function StudentShell({
             <button
               type="button"
               onClick={onLogout}
-              className="min-h-10 w-full cursor-pointer rounded-control border border-border-control bg-surface px-3 py-1.5 text-xs font-bold text-ink transition-colors hover:border-learning-accent hover:bg-learning-soft hover:text-learning-strong"
+              className="tf-pressable min-h-10 w-full cursor-pointer rounded-control border border-border-control bg-surface px-3 py-1.5 text-xs font-bold text-ink transition-colors hover:border-learning-accent hover:bg-learning-soft hover:text-learning-strong"
             >
               {t("nav.logout")}
             </button>
@@ -242,7 +242,7 @@ export function StudentShell({
             <button
               type="button"
               onClick={() => onNavigate("profile")}
-              className="hidden min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border-subtle bg-page/70 pe-3.5 ps-1.5 text-xs font-bold text-ink transition-colors hover:border-learning-accent hover:bg-learning-soft hover:text-learning-strong md:inline-flex"
+              className="tf-pressable hidden min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border-subtle bg-page/70 pe-3.5 ps-1.5 text-xs font-bold text-ink transition-colors hover:border-learning-accent hover:bg-learning-soft hover:text-learning-strong md:inline-flex"
             >
               <span className="flex size-7 items-center justify-center rounded-full bg-learning-soft text-xs font-extrabold text-learning-strong">
                 {displayName.charAt(0).toUpperCase()}
@@ -257,14 +257,16 @@ export function StudentShell({
         </header>
 
         {/* Rounded Inset Workspace Canvas — stays pinned with its curved corner while content scrolls */}
-        <div className="flex min-h-0 flex-1 flex-col min-w-0 bg-page lg:overflow-y-auto lg:rounded-ss-[24px] lg:border-s lg:border-t lg:border-border-subtle">
+        <div className="tf-workspace-canvas flex min-h-0 flex-1 flex-col min-w-0 bg-page lg:overflow-y-auto lg:rounded-ss-[24px] lg:border-s lg:border-t lg:border-border-subtle">
           <main
             id="main-content"
             tabIndex={-1}
-            className="tf-page-enter mx-auto my-0 w-full min-w-0 max-w-[var(--content-max)] flex-1 px-4 py-6 sm:px-6 sm:py-8 xl:px-8 [&_h1]:tracking-[-0.035em] [&_h1]:leading-tight"
+            className="mx-auto my-0 w-full min-w-0 max-w-[var(--content-max)] flex-1 px-4 py-6 sm:px-6 sm:py-8 xl:px-8 [&_h1]:tracking-[-0.035em] [&_h1]:leading-tight"
           >
             {role === "student" && <RewardNotifications />}
-            {children}
+            <div key={activeTab} className="tf-page-enter">
+              {children}
+            </div>
           </main>
         </div>
       </div>

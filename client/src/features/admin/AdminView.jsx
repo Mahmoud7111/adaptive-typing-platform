@@ -11,8 +11,8 @@ export function AdminView({ section = 'overview' }) {
 
   return (
     <div className="max-w-270 my-0 mx-auto">
-      <div className="mb-7 flex min-w-0 flex-col items-start justify-between gap-4 border-b border-border-subtle pb-6">
-        <div>
+      <div className="tf-hero-banner mb-7 flex min-w-0 flex-col items-start justify-between gap-4 p-5 sm:p-7">
+        <div className="relative z-1">
           <h1 className="font-display rtl:font-arabic text-[32px] leading-[44px] font-bold max-md:text-[24px] max-md:leading-[32px] mb-1">
             Platform Administration
           </h1>
@@ -20,11 +20,11 @@ export function AdminView({ section = 'overview' }) {
             Supervise learning health, courses, users, and audit activity.
           </p>
           <div
-            className="mt-3 flex flex-wrap items-center gap-2 text-xs"
+            className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-full border border-border-subtle bg-page/80 px-3 py-1 text-xs font-semibold"
             role={adminPing.isError ? 'alert' : 'status'}
           >
             <span
-              className={`size-2 rounded-full ${adminPing.isSuccess ? 'bg-success-accent' : adminPing.isError ? 'bg-error-text' : 'animate-pulse bg-warning-accent'}`}
+              className={`size-2 rounded-full ${adminPing.isSuccess ? 'tf-beacon-dot bg-success-accent' : adminPing.isError ? 'bg-error-text' : 'tf-beacon-dot bg-warning-accent'}`}
               aria-hidden="true"
             />
             {adminPing.isPending
@@ -61,7 +61,7 @@ export function AdminView({ section = 'overview' }) {
       )}
 
       {section === 'users' && (
-        <div className="bg-surface border border-border-subtle rounded-card p-6 shadow-card">
+        <div className="tf-panel bg-surface border border-border-subtle rounded-card p-6 shadow-card">
           <h2
             id="admin-user-directory-title"
             className="font-display rtl:font-arabic text-[20px] leading-[30px] font-bold mb-4"
@@ -73,7 +73,7 @@ export function AdminView({ section = 'overview' }) {
       )}
 
       {section === 'audit' && (
-        <div className="bg-surface border border-border-subtle rounded-card p-6 shadow-card">
+        <div className="tf-panel bg-surface border border-border-subtle rounded-card p-6 shadow-card">
           <AuditLogPanel />
         </div>
       )}

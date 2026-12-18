@@ -74,8 +74,8 @@ export function CourseLibraryPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
       {/* Page Header */}
-      <div className="mb-7 flex flex-col gap-4 border-b border-border-subtle pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+      <div className="tf-hero-banner mb-7 flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7">
+        <div className="relative z-1">
           <h1 className="font-display text-[32px] font-bold leading-[44px] tracking-tight text-ink max-md:text-[24px] max-md:leading-[32px]">
             {t('courses.catalogTitle')}
           </h1>
@@ -87,7 +87,7 @@ export function CourseLibraryPage() {
         <button
           type="button"
           onClick={() => navigate('/my-courses')}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-control bg-surface px-5 py-2 text-sm font-bold text-ink shadow-xs transition-colors hover:border-learning-accent hover:bg-learning-soft hover:text-learning-strong"
+          className="tf-pressable relative z-1 inline-flex min-h-11 items-center gap-2 rounded-full border border-border-control bg-surface px-5 py-2 text-sm font-bold text-ink shadow-xs transition-colors hover:border-learning-accent hover:bg-learning-soft hover:text-learning-strong"
         >
           <span>{t('courses.myCoursesAction')}</span>
           {enrollments.length > 0 && (
@@ -174,23 +174,28 @@ export function CourseLibraryPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {courses.map((course) => {
+          {courses.map((course, idx) => {
             const enrollment =
               enrollments.find((e) => e.courseVersionId === course.versionId) ??
               enrollments.find((e) => e.courseId === course.id);
             return (
-              <CourseCard
+              <div
                 key={course.id}
-                course={course}
-                enrollment={enrollment}
-                onViewDetails={handleViewDetails}
-                onEnroll={handleEnroll}
-                onResume={handleResume}
-                isEnrolling={
-                  enrollMutation.isPending &&
-                  enrollMutation.variables === course.id
-                }
-              />
+                className="tf-stagger-item h-full"
+                style={{ '--tf-stagger-index': Math.min(idx, 8) }}
+              >
+                <CourseCard
+                  course={course}
+                  enrollment={enrollment}
+                  onViewDetails={handleViewDetails}
+                  onEnroll={handleEnroll}
+                  onResume={handleResume}
+                  isEnrolling={
+                    enrollMutation.isPending &&
+                    enrollMutation.variables === course.id
+                  }
+                />
+              </div>
             );
           })}
         </div>
