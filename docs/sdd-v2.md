@@ -110,3 +110,43 @@ Merna Husam40 hrsCompleted
 TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
 Version 2.0 — 18 December 2026Page 3 of 19
 
+## 1. Introduction
+## 1.1 Purpose
+This Software Design Document (SDD) specifies the software architecture, design patterns, behavioural and structural models,
+physical relational database design, user interface screens, and unit testing design of the TypeFlow platform. It serves as the
+authoritative engineering blueprint guiding implementation, integration, verification, and academic evaluation against SRS v1.5.
+1.2 Project overview
+TypeFlow is a full-stack adaptive English touch-typing learning platform built with a React 19 single-page frontend (Tailwind CSS,
+EN/AR bilingual RTL/LTR support, Light/Dark themes), an Express/Node.js 24 REST API, a shared Zod contract and formula package
+(@typeflow/shared), and a PostgreSQL 16 database hosted on Neon and managed via Prisma 7.
+Learners practise on physical English QWERTY keyboards while the browser captures canonical keystroke events and displays
+provisional live feedback. Upon completion, the server authoritatively replays every event against the stored assignment, computes
+official Gross/Net WPM and Raw/Final Accuracy, updates per-key mastery and spaced-review schedules, awards deduplicated
+XP/streaks/badges, and updates versioned course progress inside a single atomic row-locked database transaction. Text generation
+uses a bounded Cache → External LLM → Deterministic Fallback pipeline strictly in standalone practice and review modes, while
+courses serve validated authored/deterministic lessons with zero LLM calls.
+## 1.3 Scope
+In scope: Local email/password authentication with expanded registration and Gmail SMTP verification; Google OAuth 2.0 + OIDC
+PKCE sign-in; optional placement assessment; deterministic/authored versioned courses; adaptive practice and spaced memory
+review (with LLM + cache + deterministic fallback); Guest Practice without an account; unified Practice + Course progress and
+QWERTY key heat map; gamification (XP, levels, daily goals, streaks, badges); public informational pages (/about, /privacy); live
+Admin tools (Users, Courses authoring/publishing, Audit Logs); Light/Dark and English/Arabic UI.
+Out of scope: Mobile/touch typing, non-QWERTY layouts, typing languages other than English, Community Forum (SYS-39–40,
+retired), Timed Tests (SYS-36, retired), Certificates (removed), payments, multiplayer, and native mobile apps.
+1.4 Definitions and abbreviations
+TermMeaning
+SRS / SDDSoftware Requirements Specification (v1.5) / Software Design Document (v2.0)
+MVC / LayeredSeparation of presentation (React views), HTTP controllers/routes, application services, pure domain modules, and
+repositories
+CRUDCreate, Read, Update, Delete database operations
+WPM (Gross / Net)Words Per Minute: Gross = (buffer length / 5) / active minutes; Net = Gross minus uncorrected errors per minute
+(floored at 0)
+Raw / Final AccuracyRaw = correct insert events / all insert events (gates progression); Final = correct characters remaining / buffer
+length
+OIDC / PKCEOpenID Connect with Proof Key for Code Exchange (used for Google OAuth 2.0 with RS256 JWKS verification)
+CSRF / HttpOnly JWTCross-Site Request Forgery token paired with HttpOnly, Secure, SameSite cookie session backed by revocable
+AuthSession
+DTO / DAGData Transfer Object (validated via Zod) / Directed Acyclic Graph (used for prerequisite key-group unlocking)
+TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
+Version 2.0 — 18 December 2026Page 4 of 19
+
