@@ -13,6 +13,38 @@ import { validateExerciseText } from './validator.js';
 const MIN_RETRY_BUDGET_MS = 250;
 
 /**
+ * Retrieve compatible real English words from the curated word lists,
+ * prioritizing words that contain the learner's focus keys.
+ */
+function selectGroundedWords(spec, wordLists = [], limit = 18) {
+  if (!Array.isArray(wordLists) || wordLists.length === 0) {
+    return [];
+  }
+  const allowedSet = new Set(spec.allowedCharacters ?? []);
+  const focusLetters = (spec.focusKeys ?? []).filter((ch) => /^[a-z]$/i.test(ch));
+  const focusSet = new Set(focusLetters);
+  const candidates = [];
+  const seen = new Set();
+
+  for (const list of wordLists) {
+    for (const rawWord of list.words ?? []) {
+      const word = String(rawWord).toLowerCase();
+      if (word.length < 2 || seen.has(word)) continue;
+      const chars = [...word];
+      if (!chars.every((ch) => allowedSet.has(ch))) continue;
+      const focusHits = focusSet.size > 0
+        ? chars.filter((ch) => focusSet.has(ch)).length
+        : 0;
+      seen.add(word);
+      candidates.push({ word, focusHits });
+    }
+  }
+
+  candidates.sort((a, b) => b.focusHits - a.focusHits || a.word.length - b.word.length);
+  return candidates.slice(0, limit).map((entry) => entry.word);
+}
+
+/**
  * Decision 0014 / updated SYS-63: external LLM generation is strictly limited
  * to standalone `practice` and `review` sessions. Course lessons (`mode: 'lesson'`
  * or any session carrying `spec.course`) must use authored or deterministic
@@ -125,6 +157,7 @@ export function createGenerationService({
 
       // 2. Bounded server-only LLM attempt with at most 1 retry on invalid_output.
       // Strictly gated to standalone practice/review sessions per Decision 0014.
+      const wordBank = llmAllowed ? selectGroundedWords(spec, wordLists) : [];
       const deadlineMs = now().getTime() + totalBudgetMs;
       if (llmAllowed && client.isConfigured) {
         let feedback = [];
@@ -141,6 +174,7 @@ export function createGenerationService({
           const response = await client.generate({
             spec,
             feedback,
+            wordBank,
             timeoutMs: remainingMs,
           });
 
@@ -161,12 +195,16 @@ export function createGenerationService({
             break;
           }
 
-          const validation = validateExerciseText(response.text, spec, { blockedWords });
+          const allowsUppercase = (spec.allowedCharacters ?? []).some((ch) => ch >= 'A' && ch <= 'Z');
+          const candidateText = allowsUppercase
+            ? response.text
+            : response.text.toLowerCase().trim().replace(/\s+/g, ' ');
+          const validation = validateExerciseText(candidateText, spec, { blockedWords });
           if (validation.ok) {
             await textCache.store({
               cacheKey,
               spec,
-              text: response.text,
+              text: candidateText,
               source: 'llm',
               relaxations,
             });
@@ -182,7 +220,7 @@ export function createGenerationService({
             });
             attempts.push(recorded);
             return {
-              text: response.text,
+              text: candidateText,
               source: 'llm',
               strategy: 'llm',
               cacheKey,

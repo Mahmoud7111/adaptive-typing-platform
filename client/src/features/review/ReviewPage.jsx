@@ -31,8 +31,8 @@ export function ReviewPage({ onStartReview }) {
     if (!queue || queue.dueItems.length === 0) return;
     if (typeof onStartReview === 'function') {
       onStartReview({
-        mode: 'Adaptive Practice',
-        serverPractice: true,
+        mode: 'review',
+        serverReview: true,
         focusKeys: queue.dueItems.map((item) => item.key),
       });
     }
@@ -41,8 +41,8 @@ export function ReviewPage({ onStartReview }) {
   const handleLaunchSingleKeyReview = (item) => {
     if (typeof onStartReview === 'function') {
       onStartReview({
-        mode: 'Adaptive Practice',
-        serverPractice: true,
+        mode: 'review',
+        serverReview: true,
         focusKeys: [item.key],
       });
     }
@@ -61,6 +61,7 @@ export function ReviewPage({ onStartReview }) {
   }
 
   const dueItems = queue?.dueItems ?? [];
+  const weakWords = queue?.weakWords ?? [];
   const insufficientItems = queue?.insufficientCoverageItems ?? [];
 
   return (
@@ -87,6 +88,33 @@ export function ReviewPage({ onStartReview }) {
           <ArrowRightIcon size={14} className="rtl:rotate-180" aria-hidden="true" />
         </button>
       </div>
+
+      {/* Target Weak Words Section */}
+      {weakWords.length > 0 && (
+        <section
+          aria-labelledby="weak-words-heading"
+          className="mb-8 rounded-card border border-border-subtle bg-surface p-5 shadow-xs"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 id="weak-words-heading" className="font-display text-base font-bold text-ink">
+              {t('review.weakWordsHeading') || 'Target Words for Weak Keys'}
+            </h2>
+            <span className="text-xs text-muted">
+              {t('review.weakWordsHint') || 'Generated review sessions drill words like these'}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2" dir="ltr">
+            {weakWords.map((word) => (
+              <span
+                key={word}
+                className="rounded-control border border-border-control bg-page px-3 py-1 font-mono text-sm font-semibold text-ink"
+              >
+                {word}
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Due & Weak Reviews Section */}
       <section aria-labelledby="due-reviews-heading" className="mb-8">

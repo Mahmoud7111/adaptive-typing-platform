@@ -50,7 +50,7 @@ export function createLlmClient({
      * @param {number} [params.timeoutMs] Remaining budget timeout in milliseconds.
      * @returns {Promise<object>} Structured generation outcome.
      */
-    async generate({ spec, feedback = [], timeoutMs = defaultTimeoutMs }) {
+    async generate({ spec, feedback = [], wordBank = [], timeoutMs = defaultTimeoutMs }) {
       if (!isConfigured) {
         return {
           ok: false,
@@ -68,7 +68,7 @@ export function createLlmClient({
       const timer = setTimeout(() => controller.abort(), boundedTimeoutMs);
 
       try {
-        const { systemPrompt, userPrompt } = buildGenerationPrompt({ spec, feedback });
+        const { systemPrompt, userPrompt } = buildGenerationPrompt({ spec, feedback, wordBank });
         let url;
         let headers;
         let payload;
@@ -86,6 +86,10 @@ export function createLlmClient({
               { role: 'user', content: userPrompt },
             ],
             temperature: 0.4,
+            max_tokens: model.startsWith('openai/gpt-oss') ? 4096 : 2048,
+            response_format: { type: 'json_object' },
+            ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
+            ...(model.startsWith('qwen/qwen3') ? { reasoning_effort: 'none' } : {}),
           };
         } else {
           url = `${baseUrl}/models/${encodeURIComponent(model)}:generateContent`;

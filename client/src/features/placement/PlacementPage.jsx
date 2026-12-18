@@ -6,8 +6,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../../i18n/useTranslation.js';
+import { useAuth } from '../../hooks/useAuth.js';
 import { usePlacement } from './hooks/usePlacement.js';
-import { createModeLaunchConfig } from '../../api/sessions.js';
+import { skipPlacementSession } from '../../api/sessions.js';
 import { Loading } from '../../components/Loading.jsx';
 import { ErrorMessage } from '../../components/ErrorMessage.jsx';
 import {
@@ -21,6 +22,7 @@ import {
 
 export function PlacementPage({ onStartPlacement }) {
   const { t } = useTranslation();
+  const { csrfToken } = useAuth();
   const navigate = useNavigate();
   const {
     placement,
@@ -39,24 +41,20 @@ export function PlacementPage({ onStartPlacement }) {
   const [actionNotice, setActionNotice] = useState(null);
 
   const handleStart = () => {
-    if (!placement) return;
-    const launchConfig = createModeLaunchConfig({
-      mode: 'placement',
-      title:
-        placement.status === 'targeted_check'
-          ? t('placement.targetedCheckTitle') || 'Targeted Entry Check'
-          : t('placement.sessionTitle') || 'Diagnostic Placement',
-      assignedText: placement.samplePassage,
-      targetKeys: placement.targetKeys,
-    });
     if (typeof onStartPlacement === 'function') {
-      onStartPlacement(launchConfig);
+      onStartPlacement({
+        mode: 'placement',
+        serverPlacement: true,
+      });
     }
   };
 
   const handleSkip = async () => {
     setActionNotice(null);
     try {
+      if (csrfToken) {
+        await skipPlacementSession(csrfToken);
+      }
       await skipPlacement();
       setActionNotice({
         type: 'info',

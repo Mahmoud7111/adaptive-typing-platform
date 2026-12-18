@@ -31,7 +31,7 @@ export const startSessionSchema = z
     z.object({ mode: z.literal('practice'), ...courseStartFields, focusKeys: focusKeysField }).strict(),
     z.object({ mode: z.literal('placement') }).strict(),
     z.object({ mode: z.literal('lesson'), ...courseStartFields }).strict(),
-    z.object({ mode: z.literal('review'), ...courseStartFields }).strict(),
+    z.object({ mode: z.literal('review'), ...courseStartFields, focusKeys: focusKeysField }).strict(),
   ])
   .refine(hasPairedCourseContext, 'enrollmentId and lessonId must be provided together')
   .or(z.object({}).strict().transform(() => ({ mode: 'practice' })));

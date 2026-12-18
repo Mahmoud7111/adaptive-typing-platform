@@ -23,16 +23,49 @@ export function startPracticeSession(csrfToken, { focusKeys } = {}) {
 }
 
 /**
- * Request a server-assigned spaced-repetition review session for due mastered keys.
+ * Request a server-assigned review session for weak or due keys.
  *
  * @param {string} csrfToken Authenticated write token from the current auth session.
- * @returns {Promise<object>} Validated server assignment for due review keys.
+ * @param {object} [options={}] Optional review focus parameters.
+ * @param {Array<string>} [options.focusKeys] Weak or due keys to target in generated words.
+ * @returns {Promise<object>} Validated server assignment for review keys.
  */
-export function startReviewSession(csrfToken) {
+export function startReviewSession(csrfToken, { focusKeys } = {}) {
+  const body = Array.isArray(focusKeys) && focusKeys.length > 0
+    ? { mode: 'review', focusKeys }
+    : { mode: 'review' };
   return request('/sessions', {
     method: 'POST',
     csrfToken,
-    body: { mode: 'review' },
+    body,
+  });
+}
+
+/**
+ * Request a server-assigned placement assessment session.
+ *
+ * @param {string} csrfToken Authenticated write token from the current auth session.
+ * @returns {Promise<object>} Validated server assignment for placement.
+ */
+export function startPlacementSession(csrfToken) {
+  return request('/sessions', {
+    method: 'POST',
+    csrfToken,
+    body: { mode: 'placement' },
+  });
+}
+
+/**
+ * Skip placement on the server so baseline home-row progression is unlocked.
+ *
+ * @param {string} csrfToken Authenticated write token from the current auth session.
+ * @returns {Promise<object>} Server skip-placement acknowledgement.
+ */
+export function skipPlacementSession(csrfToken) {
+  return request('/sessions/placement/skip', {
+    method: 'POST',
+    csrfToken,
+    body: {},
   });
 }
 

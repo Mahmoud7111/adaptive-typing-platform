@@ -49,6 +49,7 @@ function getRecommendationCopy(recommendation, t) {
 
 export function Dashboard({
   onStartPractice,
+  onResumeSession,
   onNavigate,
   launchPending = false,
   hasActiveSession = false,
@@ -139,7 +140,7 @@ export function Dashboard({
           <p className="mb-6 max-w-2xl leading-relaxed text-muted" lang="en" dir="ltr">
             {recommendationCopy.reason}
           </p>
-          {recommendation.activity !== 'practice' && (
+          {recommendation.activity !== 'practice' && recommendation.activity !== 'placement' && (
             <p className="mb-4 text-sm text-muted">
               {t('dashboard.modeUnavailable')}
             </p>
@@ -158,7 +159,13 @@ export function Dashboard({
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={onStartPractice}
+              onClick={
+                hasActiveSession && onResumeSession
+                  ? onResumeSession
+                  : recommendation.activity === 'placement'
+                    ? () => onNavigate('placement')
+                    : onStartPractice
+              }
               disabled={launchPending}
               aria-busy={launchPending}
               className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-learning-accent px-7 font-bold text-learning-foreground shadow-node transition hover:bg-action-hover active:translate-y-[1px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
@@ -170,9 +177,11 @@ export function Dashboard({
                     ? 'common.loading'
                     : hasActiveSession
                       ? 'sessionFlow.returnToSession'
-                      : recommendation.activity !== 'practice'
-                        ? 'dashboard.practiceAlternative'
-                        : 'dashboard.startPractice',
+                      : recommendation.activity === 'placement'
+                        ? 'placement.startAction'
+                        : recommendation.activity !== 'practice'
+                          ? 'dashboard.practiceAlternative'
+                          : 'dashboard.startPractice',
                 )}
               </span>
             </button>

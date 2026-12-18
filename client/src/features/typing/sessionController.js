@@ -18,6 +18,18 @@ const initialState = () => ({
 });
 
 /** Read an untrusted tab-local pointer; another owner's pointer is discarded. */
+function sameFocusKeys(left, right) {
+  if (!Array.isArray(right) || right.length === 0) {
+    return true;
+  }
+  if (!Array.isArray(left) || left.length !== right.length) {
+    return false;
+  }
+  const a = [...left].map((k) => String(k).toLowerCase()).sort();
+  const b = [...right].map((k) => String(k).toLowerCase()).sort();
+  return a.every((key, index) => key === b[index]);
+}
+
 function readPointer(storage, ownerId) {
   try {
     const pointer = JSON.parse(storage?.getItem(SESSION_POINTER_KEY) ?? 'null');
@@ -158,11 +170,12 @@ export function createSessionController({
     return true;
   }
 
-  /** Start one server assignment via an explicit API caller, reusing in-progress attempts. */
+  /** Start one server assignment via an explicit API caller, reusing matching in-progress attempts. */
   async function startAssignment(
     requestAssignment,
     courseContext = null,
     timedContext = null,
+    matchExisting = null,
   ) {
     if (!active || busy) {
       return false;
@@ -171,9 +184,13 @@ export function createSessionController({
       Boolean(state.result) ||
       ['completed', 'abandoned', 'expired'].includes(state.status);
     if (state.assignment && !isTerminal) {
-      return true;
-    }
-    if (isTerminal) {
+      if (typeof matchExisting === 'function' && matchExisting(state)) {
+        return true;
+      }
+      if (!(await controller.abandon())) {
+        return false;
+      }
+    } else if (isTerminal) {
       forget();
       publish(initialState());
     }
@@ -260,23 +277,51 @@ export function createSessionController({
         }
       }
     },
-    /** Start once per user action. Reuse any current attempt instead of replacing it. */
+    /** Start one per user action. Reuse matching current attempt instead of replacing it. */
     async startPractice(options = {}) {
       return startAssignment(
         () => api.startPracticeSession(csrfToken, options),
         null,
+        null,
+        (current) =>
+          current.assignment?.mode === 'practice' &&
+          !current.courseContext &&
+          sameFocusKeys(current.assignment?.rules?.focusKeys, options.focusKeys),
       );
     },
-    /** Start one server-assigned spaced-repetition review session for due mastered keys. */
-    async startReview() {
-      return startAssignment(() => api.startReviewSession(csrfToken), null);
+    /** Start one server-assigned review session for weak or due keys. */
+    async startReview(options = {}) {
+      return startAssignment(
+        () => api.startReviewSession(csrfToken, options),
+        null,
+        null,
+        (current) =>
+          current.assignment?.mode === 'review' &&
+          sameFocusKeys(
+            current.assignment?.rules?.focusKeys ?? current.assignment?.rules?.reviewKeys,
+            options.focusKeys,
+          ),
+      );
+    },
+    /** Start one server-assigned placement assessment session. */
+    async startPlacement() {
+      return startAssignment(
+        () => api.startPlacementSession(csrfToken),
+        null,
+        null,
+        (current) => current.assignment?.mode === 'placement',
+      );
     },
     /** Start one server-assigned course lesson attempt using owned enrollment context. */
-    async startCourse({ enrollmentId, lessonId }) {
+    async startCourse({ enrollmentId, lessonId, courseId = null }) {
       return startAssignment(
         () => api.startCourseSession(csrfToken, { enrollmentId, lessonId }),
-        { enrollmentId, lessonId },
+        { enrollmentId, lessonId, ...(courseId ? { courseId } : {}) },
         null,
+        (current) =>
+          current.assignment?.mode === 'lesson' &&
+          current.courseContext?.enrollmentId === enrollmentId &&
+          current.courseContext?.lessonId === lessonId,
       );
     },
     /** Freeze the first wire payload. Rendering/pause/retry cannot change it afterward. */
@@ -360,6 +405,13 @@ export function createSessionController({
       // Preserve course-lesson context across restarts even when assignment.rules
       // omits enrollmentId/lessonId, so retrying a failed lesson still evaluates
       // and updates that enrollment's progress upon completion.
+      const previousMode = state.assignment?.mode;
+      const focusKeys =
+        state.assignment?.rules?.focusKeys ??
+        state.assignment?.rules?.reviewKeys;
+      const courseId =
+        state.result?.courseEffect?.courseId ??
+        state.courseContext?.courseId;
       const enrollmentId =
         state.result?.courseEffect?.enrollmentId ??
         state.courseContext?.enrollmentId ??
@@ -372,7 +424,13 @@ export function createSessionController({
         return false;
       }
       if (enrollmentId && lessonId) {
-        return controller.startCourse({ enrollmentId, lessonId });
+        return controller.startCourse({ enrollmentId, lessonId, courseId });
+      }
+      if (previousMode === 'review') {
+        return controller.startReview({ focusKeys });
+      }
+      if (previousMode === 'placement') {
+        return controller.startPlacement();
       }
       return controller.startPractice();
     },

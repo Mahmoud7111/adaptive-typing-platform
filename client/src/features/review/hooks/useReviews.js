@@ -62,6 +62,7 @@ function buildLiveReviewQueue(pathData) {
 
   return {
     dueItems,
+    weakWords: Array.isArray(pathData.weakWords) ? pathData.weakWords : [],
     insufficientCoverageItems: [],
     reason: pathData.recommendation?.reason || null,
   };

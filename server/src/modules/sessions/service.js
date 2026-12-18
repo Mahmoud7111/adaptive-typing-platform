@@ -277,21 +277,45 @@ export function createSessionService({
           modeFields = { lessonGroupId: group.id };
         }
       } else if (input.mode === 'review') {
-        const compatibleDueReviews = startState.courseInfo
-          ? selectDueReviews(startState.dueReviews, effectiveNow, {
-              allowedKeys: startState.courseInfo.allowedAlphabet.filter(ch => ch !== ' '),
-            })
-          : startState.dueReviews;
-        if (!compatibleDueReviews.length) {
-          throw new HttpError(409, 'NO_REVIEWS_DUE', 'There are no mastered keys due for review');
+        const requestedFocusKeys = Array.isArray(input.focusKeys)
+          ? [...new Set(input.focusKeys.map(key => key.toLowerCase()))]
+          : [];
+        if (requestedFocusKeys.length > 0) {
+          const allowedKeySet = startState.courseInfo
+            ? new Set(startState.courseInfo.allowedAlphabet.filter(ch => ch !== ' '))
+            : new Set(startState.allKeys.map(row => row.key));
+          const statsByKey = new Map(startState.allKeys.map(row => [row.key, row]));
+          const matchedKeys = requestedFocusKeys
+            .filter(key => allowedKeySet.has(key))
+            .map(key => statsByKey.get(key) ?? { key, accuracy: null, avgMs: null, status: 'in_progress' });
+          if (!matchedKeys.length) {
+            throw new HttpError(409, 'NO_REVIEWS_DUE', 'There are no eligible keys available for review');
+          }
+          selectedKeys = matchedKeys;
+          modeFields = {
+            reviewKeys: selectedKeys.map(row => row.key),
+            focusKeys: selectedKeys.map(row => row.key),
+            ...(startState.courseInfo
+              ? { enrollmentId: input.enrollmentId, lessonId: input.lessonId }
+              : {}),
+          };
+        } else {
+          const compatibleDueReviews = startState.courseInfo
+            ? selectDueReviews(startState.dueReviews, effectiveNow, {
+                allowedKeys: startState.courseInfo.allowedAlphabet.filter(ch => ch !== ' '),
+              })
+            : startState.dueReviews;
+          if (!compatibleDueReviews.length) {
+            throw new HttpError(409, 'NO_REVIEWS_DUE', 'There are no mastered keys due for review');
+          }
+          selectedKeys = compatibleDueReviews;
+          modeFields = {
+            reviewKeys: selectedKeys.map(row => row.key),
+            ...(startState.courseInfo
+              ? { enrollmentId: input.enrollmentId, lessonId: input.lessonId }
+              : {}),
+          };
         }
-        selectedKeys = compatibleDueReviews;
-        modeFields = {
-          reviewKeys: selectedKeys.map(row => row.key),
-          ...(startState.courseInfo
-            ? { enrollmentId: input.enrollmentId, lessonId: input.lessonId }
-            : {}),
-        };
       }
       if (input.mode !== 'placement' && !selectedKeys.length) {
         throw new HttpError(503, 'CONTENT_NOT_READY', 'No unlocked curriculum is available');
@@ -314,14 +338,23 @@ export function createSessionService({
           );
         }
       }
-      if (input.mode === 'review') {
+      const useGeneratedReview = input.mode === 'review' && Array.isArray(modeFields.focusKeys) && modeFields.focusKeys.length > 0;
+      if (input.mode === 'review' && !useGeneratedReview) {
         // Repeated same-key runs guarantee enough observations for the review
         // gate while retaining eligible within-key latency samples.
         text = buildReviewText(selectedKeys);
       } else if (input.mode === 'placement') {
-        text = 'abcdefghijklmnopqrstuvwxyz'.repeat(10);
+        // Deterministic hardcoded English pangram passage covering all 26 letters
+        // to measure baseline WPM and per-key weaknesses without LLM calls.
+        text = 'the quick brown fox jumps over the lazy dog while five boxing wizards jump quickly and pack my box with five dozen liquor jugs as bright vixens jump dozy fowl quack';
       } else {
+        const reviewAllowedKeys = useGeneratedReview
+          ? (startState.courseInfo
+              ? startState.courseInfo.allowedAlphabet.filter(ch => ch !== ' ')
+              : startState.allKeys.map(row => row.key))
+          : selectedKeys.map(row => row.key);
         const allowedCharacters = [...new Set([
+          ...reviewAllowedKeys,
           ...selectedKeys.map(row => row.key),
           ' ',
         ])];
@@ -352,7 +385,7 @@ export function createSessionService({
             `Generation specification is not feasible: ${built.errors.map(error => error.message).join('; ')}`,
           );
         }
-        const allowLlm = input.mode === 'practice' && !startState.courseInfo;
+        const allowLlm = (input.mode === 'practice' || useGeneratedReview) && !startState.courseInfo;
         const authoredCourseText = startState.courseInfo?.authoredText ?? null;
         if (authoredCourseText) {
           const authoredSpec = buildSpec({
@@ -417,7 +450,7 @@ export function createSessionService({
           );
         }
       }
-      if (input.mode === 'placement' || input.mode === 'review') {
+      if (input.mode === 'placement' || (input.mode === 'review' && !useGeneratedReview)) {
         const fixedTextLength = [...text].length;
         const built = buildSpec({
           mode: input.mode,

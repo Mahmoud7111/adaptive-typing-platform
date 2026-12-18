@@ -59,9 +59,12 @@ export function authRoutes(deps) {
         state: typeof req.query.state === 'string' ? req.query.state : '',
         stateToken,
       });
-      const { token } = await service.loginWithGoogle(identity);
+      const { token, user } = await service.loginWithGoogle(identity);
       res.cookie('token', token, { ...cookieOptions(deps.config), maxAge: 7 * 86400000 });
-      return res.redirect(302, clientRedirect('/dashboard'));
+      const destination = user?.role === 'student' && user?.placementDone === false
+        ? '/placement'
+        : '/dashboard';
+      return res.redirect(302, clientRedirect(destination));
     } catch (error) {
       if (error instanceof HttpError) {
         return res.redirect(302, clientRedirect('/login', { oauthError: error.code }));

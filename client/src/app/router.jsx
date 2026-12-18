@@ -88,6 +88,30 @@ function routeForView(view) {
   return VIEW_PATHS[view] ?? '/';
 }
 
+function routeForSession(config) {
+  if (!config) return '/dashboard';
+  if (config.courseId && config.lessonId) {
+    return `/courses/${config.courseId}/lessons/${config.lessonId}`;
+  }
+  if (config.mode === 'review' || config.serverReview) {
+    return '/review/session';
+  }
+  if (config.mode === 'placement' || config.serverPlacement) {
+    return '/placement/session';
+  }
+  return '/practice/session';
+}
+
+function isSessionRoutePath(pathname) {
+  return (
+    pathname === '/typing' ||
+    pathname === '/practice/session' ||
+    pathname === '/review/session' ||
+    pathname === '/placement/session' ||
+    /^\/courses\/[^/]+\/lessons\/[^/]+$/.test(pathname)
+  );
+}
+
 function PublicLayout({ activeTab, children }) {
   const navigate = useNavigate();
   const navigationType = useNavigationType();
@@ -276,7 +300,9 @@ function AuthRoute({ mode }) {
         ? safeDestination
         : session.user.role === 'admin'
           ? '/admin'
-          : '/dashboard',
+          : session.user.placementDone === false
+            ? '/placement'
+            : '/dashboard',
       { replace: true },
     );
     return session;
@@ -364,10 +390,8 @@ function AuthenticatedLayout({
   const { user } = useAuth();
   const { t } = useTranslation();
   const location = useLocation();
-  const isTypingRoute = location.pathname === '/typing';
-  const fixtureRoutes = [
-    '/placement',
-  ];
+  const isTypingRoute = isSessionRoutePath(location.pathname);
+  const fixtureRoutes = [];
   const usesFixtureData = fixtureRoutes.includes(location.pathname);
   const showDeviceGuidance = isTypingRoute && viewportWidth < 1024;
   const Shell = user?.role === 'admin' ? AdminShell : StudentShell;
@@ -393,6 +417,9 @@ function AuthenticatedLayout({
     (session.status === 'error' && !activeSessionConfig);
   if (isTypingRoute && !activeSessionConfig && !recovering && !needsRecovery) {
     return <Navigate to="/dashboard" replace />;
+  }
+  if (location.pathname === '/typing' && activeSessionConfig) {
+    return <Navigate to={routeForSession(activeSessionConfig)} replace />;
   }
 
   const resolveActiveTab = (pathname) => {
@@ -527,6 +554,8 @@ function AppRoutes() {
           source: 'server',
           courseId:
             session.result?.courseEffect?.courseId ??
+            session.courseContext?.courseId ??
+            assignment?.rules?.courseContext?.courseId ??
             assignment?.courseId ??
             fixtureSession?.courseId,
           lessonId:
@@ -566,6 +595,10 @@ function AppRoutes() {
       setDeviceGuidanceOpen(true);
       return;
     }
+    if (config?.resume && activeSessionConfig) {
+      navigate(routeForSession(activeSessionConfig));
+      return;
+    }
     if (
       config?.enrollmentId &&
       config?.lessonId &&
@@ -575,30 +608,45 @@ function AppRoutes() {
         await session.controller.startCourse({
           enrollmentId: config.enrollmentId,
           lessonId: config.lessonId,
+          courseId: config.courseId,
         })
       ) {
-        navigate('/typing');
+        navigate(
+          config.courseId
+            ? `/courses/${config.courseId}/lessons/${config.lessonId}`
+            : '/practice/session',
+        );
       }
       return;
     }
-    if (config?.serverReview) {
-      if (await session.controller.startReview()) {
-        navigate('/typing');
+    if (config?.serverReview || config?.mode === 'review') {
+      if (
+        await session.controller.startReview({
+          focusKeys: config?.focusKeys,
+        })
+      ) {
+        navigate('/review/session');
       }
       return;
     }
-    if (config?.serverPractice || activeSessionConfig?.source === 'server') {
+    if (config?.serverPlacement || config?.mode === 'placement') {
+      if (await session.controller.startPlacement()) {
+        navigate('/placement/session');
+      }
+      return;
+    }
+    if (config?.serverPractice) {
       if (
         await session.controller.startPractice({
           focusKeys: config?.focusKeys,
         })
       ) {
-        navigate('/typing');
+        navigate('/practice/session');
       }
       return;
     }
     if (config?.courseId || config?.mode || config?.assignedText) {
-      setFixtureSession({
+      const nextFixture = {
         ownerId: user?.id,
         sessionId: `fixture-${Date.now()}`,
         mode: config.mode || 'Sample Practice',
@@ -609,12 +657,13 @@ function AppRoutes() {
         courseId: config.courseId,
         lessonId: config.lessonId,
         enrollmentId: config.enrollmentId,
-      });
-      navigate('/typing');
+      };
+      setFixtureSession(nextFixture);
+      navigate(routeForSession(nextFixture));
       return;
     }
     if (await session.controller.startPractice()) {
-      navigate('/typing');
+      navigate('/practice/session');
     }
   };
 
@@ -632,11 +681,15 @@ function AppRoutes() {
   };
 
   /** Launch the newly unlocked next course lesson directly from the result screen. */
-  const startNextCourseLesson = async ({ enrollmentId, lessonId }) => {
+  const startNextCourseLesson = async ({ enrollmentId, lessonId, courseId }) => {
     if (!enrollmentId || !lessonId) {
       return;
     }
-    await launchTyping({ enrollmentId, lessonId });
+    await launchTyping({
+      enrollmentId,
+      lessonId,
+      courseId: courseId ?? activeSessionConfig?.courseId,
+    });
   };
 
   /** Replacement is explicit; a failed abandon must not create a new attempt. */
@@ -645,8 +698,9 @@ function AppRoutes() {
       setDeviceGuidanceOpen(true);
       return;
     }
+    const targetRoute = routeForSession(activeSessionConfig);
     if (await session.controller.restart()) {
-      navigate('/typing');
+      navigate(targetRoute);
     }
   };
 
@@ -753,6 +807,9 @@ function AppRoutes() {
                       session.status,
                     )}
                     hasActiveSession={Boolean(activeSessionConfig)}
+                    onResumeSession={() =>
+                      navigate(routeForSession(activeSessionConfig))
+                    }
                     onStartPractice={() =>
                       launchTyping({
                         mode: 'Adaptive Practice',
@@ -813,6 +870,10 @@ function AppRoutes() {
                 }
               />
               <Route path="/my-courses" element={<MyCoursesPage />} />
+              <Route path="/practice/session" element={null} />
+              <Route path="/review/session" element={null} />
+              <Route path="/placement/session" element={null} />
+              <Route path="/courses/:courseId/lessons/:lessonId" element={null} />
               <Route path="/typing" element={null} />
             </Route>
             <Route element={<RequireRole role="admin" />}>
