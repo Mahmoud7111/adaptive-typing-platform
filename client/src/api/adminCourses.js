@@ -163,7 +163,7 @@ export async function fetchAdminCourseById(courseId, signal) {
     const data = await request(`/admin/courses/${encodeURIComponent(courseId)}`, {
       signal,
     });
-    return { course: data, isFixture: false };
+    return { course: data?.course ?? data, isFixture: false };
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
     if (
@@ -235,16 +235,37 @@ export async function saveAdminCourseDraft(courseData, csrfToken, options = {}) 
     const endpoint = isUpdate
       ? `/admin/courses/${encodeURIComponent(courseData.id)}`
       : '/admin/courses';
+    const basePayload = {
+      slug: courseData.slug,
+      versionLabel: courseData.versionLabel || 'v1.0.0-draft',
+      title: courseData.title,
+      description: courseData.description ?? '',
+      level: courseData.level || 'beginner',
+      topic: courseData.topic || 'foundations',
+      estimatedHours: Number(courseData.estimatedHours) || 1,
+      keyFocus: courseData.keyFocus,
+      tags: Array.isArray(courseData.tags) ? courseData.tags : [],
+      prerequisites: Array.isArray(courseData.prerequisites) ? courseData.prerequisites : [],
+      objectives: Array.isArray(courseData.objectives) ? courseData.objectives : [],
+      units: Array.isArray(courseData.units) ? courseData.units : [],
+    };
+    const body = isUpdate
+      ? {
+          ...basePayload,
+          expectedRevision: Number(courseData.revision) || 1,
+          forceSave: Boolean(options.forceSave),
+        }
+      : basePayload;
     const data = await request(endpoint, {
       method: isUpdate ? 'PUT' : 'POST',
-      body: courseData,
+      body,
       csrfToken,
       authenticated: true,
       requestSchema: isUpdate
         ? updateAdminCourseRequestSchema
         : createAdminCourseRequestSchema,
     });
-    return { course: data, isFixture: false };
+    return { course: data?.course ?? data, isFixture: false };
   } catch (err) {
     if (
       activeAdminScenario === 'default' &&
@@ -372,7 +393,7 @@ export async function createSuccessorDraft(courseId, csrfToken) {
       requestSchema: emptyRequestSchema,
       body: {},
     });
-    return { course: data, isFixture: false };
+    return { course: data?.course ?? data, isFixture: false };
   } catch (err) {
     if (
       activeAdminScenario === 'default' &&
@@ -444,7 +465,7 @@ export async function archiveCourse(courseId, csrfToken) {
       requestSchema: emptyRequestSchema,
       body: {},
     });
-    return { course: data, isFixture: false };
+    return { course: data?.course ?? data, isFixture: false };
   } catch (err) {
     if (
       activeAdminScenario === 'default' &&
@@ -465,6 +486,23 @@ export async function archiveCourse(courseId, csrfToken) {
     found.updatedAt = new Date().toISOString();
     return { course: found, isFixture: true };
   }
+}
+
+/**
+ * Permanently delete a course version (and its parent course when last version).
+ *
+ * @param {string} courseId
+ * @param {string} [csrfToken]
+ * @returns {Promise<{ id: string, deleted: boolean }>}
+ */
+export async function deleteAdminCourse(courseId, csrfToken) {
+  return request(`/admin/courses/${encodeURIComponent(courseId)}`, {
+    method: 'DELETE',
+    csrfToken,
+    authenticated: true,
+    requestSchema: emptyRequestSchema,
+    body: {},
+  });
 }
 
 /**
@@ -531,14 +569,19 @@ export async function publishAdminCourse(courseId, payload = {}, csrfToken) {
         code: 'FEATURE_UNAVAILABLE',
       });
     }
+    const publishBody = {};
+    if (payload.versionLabel) publishBody.versionLabel = payload.versionLabel;
+    if (payload.expectedRevision ?? payload.revision) {
+      publishBody.expectedRevision = Number(payload.expectedRevision ?? payload.revision);
+    }
     const data = await request(`/admin/courses/${encodeURIComponent(courseId)}/publish`, {
       method: 'POST',
       csrfToken,
       authenticated: true,
       requestSchema: publishCourseRequestSchema,
-      body: payload,
+      body: publishBody,
     });
-    return { course: data, isFixture: false };
+    return { course: data?.course ?? data, isFixture: false };
   } catch (err) {
     if (
       activeAdminScenario === 'default' &&

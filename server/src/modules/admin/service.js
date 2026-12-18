@@ -13,6 +13,10 @@
  * - Material admin mutations write minimal, secret-free `AdminAuditLog` entries.
  */
 
+import {
+  adminAuditLogFiltersSchema,
+  adminAuditLogListSchema,
+} from '@typeflow/shared';
 import { HttpError } from '../../middleware/validate.js';
 import { transaction } from '../../db/transaction.js';
 import { createUserService } from '../users/service.js';
@@ -351,6 +355,64 @@ export function createAdminService({
         previousVersionId: result.previousVersionId,
         ...formatAdminSettings(result.version),
       };
+    },
+
+    /**
+     * List recent AdminAuditLog entries with optional action filter and pagination.
+     * Joins public admin actor name/email only; never exposes secrets or private logs.
+     */
+    async listAuditLogs(actorAdmin, rawFilters = {}) {
+      assertAdmin(actorAdmin);
+      const { action, page, pageSize } = adminAuditLogFiltersSchema.parse(rawFilters);
+      const where = action
+        ? { action: { contains: action, mode: 'insensitive' } }
+        : {};
+      const skip = (page - 1) * pageSize;
+
+      const [totalItems, rows] = await Promise.all([
+        database.adminAuditLog.count({ where }),
+        database.adminAuditLog.findMany({
+          where,
+          orderBy: { createdAt: 'desc' },
+          skip,
+          take: pageSize,
+          select: {
+            id: true,
+            action: true,
+            targetType: true,
+            targetId: true,
+            details: true,
+            createdAt: true,
+            admin: {
+              select: {
+                name: true,
+                email: true,
+              },
+            },
+          },
+        }),
+      ]);
+
+      const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+      return adminAuditLogListSchema.parse({
+        items: rows.map((row) => ({
+          id: row.id,
+          action: row.action,
+          adminName: row.admin?.name ?? null,
+          adminEmail: row.admin?.email ?? null,
+          targetType: row.targetType ?? null,
+          targetId: row.targetId ?? null,
+          details:
+            row.details && typeof row.details === 'object' && !Array.isArray(row.details)
+              ? row.details
+              : null,
+          createdAt: row.createdAt.toISOString(),
+        })),
+        page,
+        pageSize,
+        totalItems,
+        totalPages,
+      });
     },
   };
 }

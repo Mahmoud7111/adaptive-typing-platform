@@ -9,15 +9,16 @@ import {
   useAdminCourses,
   useCreateSuccessorDraft,
   useArchiveCourse,
-  useAdminCourseScenario,
+  useDeleteCourse,
 } from '../hooks/useAdminCourses.js';
 import { Loading } from '../../../../components/Loading.jsx';
 import { ErrorMessage } from '../../../../components/ErrorMessage.jsx';
+import { ConfirmDialog } from '../../../../components/ConfirmDialog.jsx';
 import {
   PlusIcon,
-  RotateCcwIcon,
   KeyboardIcon,
   ArrowRightIcon,
+  TrashIcon,
 } from '../../../../components/ui/Icons.jsx';
 
 export function AdminCoursesPage() {
@@ -38,7 +39,9 @@ export function AdminCoursesPage() {
 
   const successorMutation = useCreateSuccessorDraft();
   const archiveMutation = useArchiveCourse();
-  const { scenario, setScenario, resetFixture } = useAdminCourseScenario();
+  const deleteMutation = useDeleteCourse();
+  const [courseToDelete, setCourseToDelete] = useState(null);
+  const [actionError, setActionError] = useState('');
 
   const courses = data?.courses || [];
 
@@ -63,45 +66,24 @@ export function AdminCoursesPage() {
     try {
       await archiveMutation.mutateAsync(courseId);
     } catch (err) {
-      alert(err.message || 'Failed to archive course.');
+      setActionError(err.message || 'Failed to archive course.');
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!courseToDelete) return;
+    setActionError('');
+    try {
+      await deleteMutation.mutateAsync(courseToDelete.id);
+      setCourseToDelete(null);
+    } catch (err) {
+      setActionError(err.message || 'Failed to delete course.');
+      setCourseToDelete(null);
     }
   };
 
   return (
     <div className="mx-auto my-0 w-full min-w-0 max-w-270 pb-12">
-      {/* Reviewer Demonstration Scenario Switcher */}
-      <aside
-        aria-label="Reviewer demonstration controls"
-        className="mb-6 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-control border border-border-subtle bg-subtle/70 px-4 py-2.5 text-[13px]"
-      >
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
-          <span className="max-w-full break-words font-bold text-ink">Reviewer Scenario (FE-22):</span>
-          <select
-            value={scenario}
-            onChange={(e) => setScenario(e.target.value)}
-            aria-label="Select simulation scenario for review"
-            className="min-w-0 w-full max-w-full rounded-control border border-border-control bg-surface px-2.5 py-1 text-[13px] font-medium text-ink sm:w-auto"
-          >
-            <option value="default">Default (Drafts & Published Curricula)</option>
-            <option value="empty">Empty Course List (0 Curricula)</option>
-            <option value="serverError">Server Error (500 Load Failure)</option>
-          </select>
-
-          <button
-            type="button"
-            onClick={resetFixture}
-            className="inline-flex items-center gap-1 text-[12px] font-bold text-action-link underline"
-          >
-            <RotateCcwIcon size={12} aria-hidden="true" />
-            <span>Reset Fixtures</span>
-          </button>
-        </div>
-
-        <span className="rounded bg-surface px-2 py-0.5 font-mono text-[11px] text-muted shadow-xs">
-          SYS-58 / SYS-62 Admin Course Scenarios
-        </span>
-      </aside>
-
       {/* Header and New Course Action */}
       <div className="mb-6 flex flex-col items-start justify-between gap-4 border-b border-border-subtle pb-6 md:flex-row md:items-center">
         <div>
@@ -347,17 +329,48 @@ export function AdminCoursesPage() {
                     <button
                       type="button"
                       onClick={() => handleArchive(course.id)}
-                      className="inline-flex min-h-10 items-center rounded-control border border-transparent px-3 text-[13px] font-semibold text-muted hover:text-error-text"
+                      className="inline-flex min-h-10 items-center rounded-control border border-transparent px-3 text-[13px] font-semibold text-muted hover:text-warning-text"
                     >
                       {t('adminCourses.archive') || 'Archive'}
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() => setCourseToDelete(course)}
+                    disabled={deleteMutation.isPending}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-control border border-error-accent/30 bg-error-soft/50 px-3 text-[13px] font-bold text-error-text transition-colors hover:bg-error-soft disabled:opacity-50"
+                  >
+                    <TrashIcon size={14} aria-hidden="true" />
+                    <span>{t('adminCourses.deleteCourse') || 'Delete'}</span>
+                  </button>
                 </div>
               </div>
             );
           })}
         </div>
       )}
+
+      {actionError && (
+        <div className="mt-4">
+          <ErrorMessage message={actionError} onRetry={() => setActionError('')} />
+        </div>
+      )}
+
+      <ConfirmDialog
+        isOpen={Boolean(courseToDelete)}
+        title={t('adminCourses.confirmDeleteTitle') || 'Delete this course?'}
+        message={
+          courseToDelete
+            ? t('adminCourses.confirmDeleteDesc', { title: courseToDelete.title })
+            : ''
+        }
+        confirmLabel={t('adminCourses.deleteCourse') || 'Delete'}
+        cancelLabel={t('common.cancel')}
+        isDestructive
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setCourseToDelete(null)}
+      />
     </div>
   );
 }

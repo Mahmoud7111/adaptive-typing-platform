@@ -17,6 +17,8 @@ import {
   BookOpenIcon,
   TrendingUpIcon,
   SlidersIcon,
+  ShieldIcon,
+  LayersIcon,
 } from "../ui/Icons.jsx";
 
 /** Share destinations, account actions and preferences between sidebar and drawer. */
@@ -55,25 +57,27 @@ export function StudentShell({
     return () => desktop.removeEventListener("change", closeOnDesktop);
   }, []);
 
-  const navItems = [
+  const studentNavItems = [
     { id: "dashboard", label: t("nav.dashboard"), icon: LayoutGridIcon },
     { id: "courses", label: t("nav.courses"), icon: BookOpenIcon },
     { id: "practice", label: t("nav.practice"), icon: KeyboardIcon },
     { id: "review", label: t("nav.review"), icon: RotateCcwIcon },
     { id: "progress", label: t("nav.progress"), icon: TrendingUpIcon },
     { id: "achievements", label: t("nav.achievements"), icon: TrophyIcon },
-    { id: "admin", label: t("nav.admin"), icon: SlidersIcon },
-    { id: "admin-courses", label: t("nav.adminCourses"), icon: BookOpenIcon },
+  ];
+  const adminNavItems = [
+    { id: "admin", label: t("adminNav.overview"), icon: LayoutGridIcon },
+    { id: "admin-courses", label: t("adminNav.courses"), icon: BookOpenIcon },
+    { id: "admin-users", label: t("adminNav.users"), icon: ShieldIcon },
+    { id: "admin-content", label: t("adminNav.content"), icon: LayersIcon },
+    { id: "admin-settings", label: t("adminNav.settings"), icon: SlidersIcon },
+    { id: "admin-audit", label: t("adminNav.audit"), icon: TrendingUpIcon },
   ];
   const visibleNavItems =
     role === "admin"
-      ? navItems.filter(
-          (item) => item.id === "admin" || item.id === "admin-courses",
-        )
+      ? adminNavItems
       : role === "student"
-        ? navItems.filter(
-            (item) => item.id !== "admin" && item.id !== "admin-courses",
-          )
+        ? studentNavItems
         : [];
   const activeNavItem =
     visibleNavItems.find((item) => item.id === activeTab) || null;
@@ -84,7 +88,9 @@ export function StudentShell({
       {visibleNavItems.map((item, index) => {
         const isActive = activeTab === item.id;
         const showDivider =
-          role === "student" && item.id === "progress" && index > 0;
+          index > 0 &&
+          ((role === "student" && item.id === "progress") ||
+            (role === "admin" && item.id === "admin-settings"));
         return (
           <li
             key={item.id}

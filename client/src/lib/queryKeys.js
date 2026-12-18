@@ -132,4 +132,9 @@ export const queryKeys = {
     ...owner(ownerId),
     'admin-settings',
   ],
+  adminAuditLogs: (ownerId, filters = {}) => [
+    ...owner(ownerId),
+    'admin-audit-logs',
+    filters,
+  ],
 };

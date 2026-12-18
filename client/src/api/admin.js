@@ -11,6 +11,8 @@ import {
   adminUserFiltersSchema,
   adminUserListSchema,
   adminUserSchema,
+  adminAuditLogFiltersSchema,
+  adminAuditLogListSchema,
   createAdminSchema,
   createAdminRequestSchema,
   adminContentSchema,
@@ -43,6 +45,23 @@ const activateServerSettingsSchema = z
  */
 export const checkAdminAccess = ({ signal } = {}) =>
   request('/admin/ping', { signal, responseSchema: adminPingResponseSchema });
+
+/**
+ * Fetch paginated AdminAuditLog entries from PostgreSQL (GET /admin/audit-logs).
+ *
+ * @param {{ action?: string, page?: number, pageSize?: number }} [filters={}]
+ * @param {{ signal?: AbortSignal }} [options]
+ * @returns {Promise<object>} Validated audit log list DTO.
+ */
+export function fetchAdminAuditLogs(filters = {}, { signal } = {}) {
+  const parsed = adminAuditLogFiltersSchema.parse(filters);
+  return request('/admin/audit-logs', {
+    query: parsed,
+    querySchema: adminAuditLogFiltersSchema,
+    responseSchema: adminAuditLogListSchema,
+    signal,
+  });
+}
 
 
 // ---------------------------------------------------------------------------

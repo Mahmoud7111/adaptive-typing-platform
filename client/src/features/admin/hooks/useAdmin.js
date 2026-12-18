@@ -7,6 +7,7 @@ import {
   createAdminUsersApi,
   createAdminContentApi,
   createAdminSettingsApi,
+  fetchAdminAuditLogs,
   fetchAnalytics,
 } from '../../../api/admin.js';
 import { useAuth } from '../../../hooks/useAuth.js';
@@ -98,7 +99,7 @@ export function useAdminUsers(filters = {}) {
       predicate: (query) =>
         query.queryKey[0] === 'owner'
         && query.queryKey[1] === user?.id
-        && query.queryKey[2] === 'admin-users',
+        && (query.queryKey[2] === 'admin-users' || query.queryKey[2] === 'admin-audit-logs'),
     });
   }
 
@@ -165,6 +166,12 @@ export function useAdminContent() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.adminContent(user.id),
       });
+      await queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === 'owner'
+          && query.queryKey[1] === user?.id
+          && query.queryKey[2] === 'admin-audit-logs',
+      });
       return result;
     },
   });
@@ -211,6 +218,12 @@ export function useAdminSettings() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.adminSettings(user.id),
       });
+      await queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === 'owner'
+          && query.queryKey[1] === user?.id
+          && query.queryKey[2] === 'admin-audit-logs',
+      });
       return result;
     },
   });
@@ -220,4 +233,21 @@ export function useAdminSettings() {
     settings,
     activate,
   };
+}
+
+/**
+ * Live owner-scoped Admin Audit Log query (GET /api/v1/admin/audit-logs).
+ *
+ * @param {{ action?: string, page?: number, pageSize?: number }} [filters={}]
+ * @returns {import('@tanstack/react-query').UseQueryResult}
+ */
+export function useAdminAuditLogs(filters = {}) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: user
+      ? queryKeys.adminAuditLogs(user.id, filters)
+      : ['disabled', 'admin-audit-logs'],
+    queryFn: ({ signal }) => fetchAdminAuditLogs(filters, { signal }),
+    enabled: Boolean(user) && user.role === 'admin',
+  });
 }

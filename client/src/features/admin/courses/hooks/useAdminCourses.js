@@ -12,6 +12,7 @@ import {
   saveAdminCourseDraft,
   createSuccessorDraft,
   archiveCourse,
+  deleteAdminCourse,
   validateAdminCourse,
   publishAdminCourse,
   setAdminCourseScenario,
@@ -121,6 +122,30 @@ export function useArchiveCourse() {
           queryKey: queryKeys.adminCourse(ownerId, data.course.id),
         });
       }
+    },
+  });
+}
+
+/**
+ * Mutation hook to permanently delete a course version from PostgreSQL.
+ */
+export function useDeleteCourse() {
+  const queryClient = useQueryClient();
+  const { user, csrfToken } = useAuth();
+  const ownerId = user?.id || 'admin-default';
+
+  return useMutation({
+    mutationFn: (courseId) => deleteAdminCourse(courseId, csrfToken),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ['owner', ownerId, 'admin-courses'],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['public', 'courses'],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['owner', ownerId, 'admin-audit-logs'],
+      });
     },
   });
 }

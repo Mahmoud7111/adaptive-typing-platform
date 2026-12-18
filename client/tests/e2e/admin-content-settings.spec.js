@@ -80,7 +80,9 @@ test.describe('Admin content and settings (FE-23)', () => {
     await setupAdminPage(page, 'ar', 'dark');
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto('/admin');
-    await page.getByRole('button', { name: 'إعدادات التعلم' }).click();
+    await page.getByRole('button', { name: 'فتح قائمة التنقل' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'إعدادات التعلم' }).click();
+    await expect(page).toHaveURL(/\/admin\/settings$/);
     await expect(page.getByRole('heading', { name: 'إعدادات التعلم ذات الإصدارات' })).toBeVisible();
     await expect(page.getByText(/الجلسات المستقبلية/i)).toBeVisible();
 

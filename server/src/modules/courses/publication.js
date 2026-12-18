@@ -442,5 +442,61 @@ export function createCoursePublicationService({
       recordAudit('COURSE_VERSION_ARCHIVED', adminUser, archived);
       return { course: adminCourseDetailSchema.parse(toAdminCourseDto(archived)) };
     },
+
+    /**
+     * Permanently delete a course version (and its parent Course if no other
+     * versions remain) inside a single transaction, recording an audit log entry.
+     */
+    async remove(adminUser, identifier) {
+      const deleted = await transaction(database, async (tx) => {
+        const txRepo = createCourseRepository(tx);
+        const existing = await txRepo.findAdminVersion(identifier);
+        if (!existing) throw new HttpError(404, 'NOT_FOUND', 'Course version not found');
+
+        await tx.courseEnrollment.deleteMany({
+          where: { courseVersionId: existing.id },
+        });
+        await tx.courseVersion.delete({
+          where: { id: existing.id },
+        });
+
+        const remainingVersions = await tx.courseVersion.count({
+          where: { courseId: existing.courseId },
+        });
+        let removedParentCourse = false;
+        if (remainingVersions === 0) {
+          await tx.course.delete({
+            where: { id: existing.courseId },
+          });
+          removedParentCourse = true;
+        }
+
+        if (typeof tx.adminAuditLog?.create === 'function') {
+          await tx.adminAuditLog.create({
+            data: {
+              adminId: adminUser?.id ?? null,
+              action: 'COURSE_VERSION_DELETED',
+              targetType: 'CourseVersion',
+              targetId: existing.id,
+              details: {
+                courseId: existing.courseId,
+                slug: existing.course?.slug ?? null,
+                versionLabel: existing.versionLabel,
+                removedParentCourse,
+              },
+            },
+          });
+        }
+
+        return {
+          id: existing.id,
+          courseId: existing.courseId,
+          deleted: true,
+          removedParentCourse,
+        };
+      });
+
+      return deleted;
+    },
   };
 }
