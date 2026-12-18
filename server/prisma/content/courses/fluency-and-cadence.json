@@ -35,6 +35,7 @@
           "allowedModes": ["lesson", "practice"],
           "difficulty": "intermediate",
           "prerequisites": [],
+          "text": "sad dad adds fads as jaffa dads add jaffa fads as jaffa dads",
           "completionCriteria": {
             "minAccuracy": 93,
             "targetWpm": 24
@@ -49,6 +50,7 @@
           "allowedModes": ["lesson", "practice"],
           "difficulty": "intermediate",
           "prerequisites": ["fac-l1"],
+          "text": "real riders ride fair skies like fearless leaders as dark lakes slide aside sleek deer flee aside ideal fields",
           "completionCriteria": {
             "minAccuracy": 93,
             "targetWpm": 26
@@ -72,6 +74,7 @@
           "allowedModes": ["lesson", "practice"],
           "difficulty": "intermediate",
           "prerequisites": ["fac-l2"],
+          "text": "the honest author found three hours under tall oak trees to finish another true tale around noon the soft rain fell outside his old stone house",
           "completionCriteria": {
             "minAccuracy": 94,
             "targetWpm": 28
@@ -86,6 +89,7 @@
           "allowedModes": ["lesson", "practice"],
           "difficulty": "intermediate",
           "prerequisites": ["fac-l3"],
+          "text": "trained hands find natural order as short lines turn into fluent stories on our desk those fast runs let honest authors share true tales hour after hour",
           "completionCriteria": {
             "minAccuracy": 95,
             "targetWpm": 30

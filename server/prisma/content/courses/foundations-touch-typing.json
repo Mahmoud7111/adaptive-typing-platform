@@ -35,6 +35,7 @@
           "allowedModes": ["lesson", "practice"],
           "difficulty": "beginner",
           "prerequisites": [],
+          "text": "fff jjj ddd kkk fjdk dkjd fjdk dkjd ffjj ddkk fjkd kdjf fjdk dkjd fjkf jdkd",
           "completionCriteria": {
             "minAccuracy": 92,
             "targetWpm": 15
@@ -49,6 +50,7 @@
           "allowedModes": ["lesson", "practice"],
           "difficulty": "beginner",
           "prerequisites": ["ftt-l1"],
+          "text": "sad lad asks dad all fall flask salad alfalfa lads ask a sad dad",
           "completionCriteria": {
             "minAccuracy": 92,
             "targetWpm": 18
@@ -63,6 +65,7 @@
           "allowedModes": ["lesson", "practice"],
           "difficulty": "beginner",
           "prerequisites": ["ftt-l2"],
+          "text": "a glad lad had a half glass a lass had a glad flash a flag falls as a glad lad has a half salad",
           "completionCriteria": {
             "minAccuracy": 92,
             "targetWpm": 18
@@ -86,6 +89,7 @@
           "allowedModes": ["lesson", "practice"],
           "difficulty": "beginner",
           "prerequisites": ["ftt-l3"],
+          "text": "the tall girl likes real figs as dark eagles drift high after three late rides she feels glad as her first fast kite sails far at last",
           "completionCriteria": {
             "minAccuracy": 92,
             "targetWpm": 20
@@ -100,6 +104,7 @@
           "allowedModes": ["lesson", "practice"],
           "difficulty": "beginner",
           "prerequisites": ["ftt-l4"],
+          "text": "quiet owls wake early outside our old oak tower while yellow fog floats quietly with quirky gusts two swift hawks glide low toward quiet hills as twilight settles",
           "completionCriteria": {
             "minAccuracy": 92,
             "targetWpm": 20
@@ -123,6 +128,7 @@
           "allowedModes": ["lesson", "practice"],
           "difficulty": "intermediate",
           "prerequisites": ["ftt-l5"],
+          "text": "calm pilots navigate misty mountain passes every morning and camp near peaceful pine valleys they check every map carefully while silver clouds drift across deep canyons",
           "completionCriteria": {
             "minAccuracy": 92,
             "targetWpm": 22
@@ -137,6 +143,7 @@
           "allowedModes": ["lesson", "practice"],
           "difficulty": "intermediate",
           "prerequisites": ["ftt-l6"],
+          "text": "steady practice makes every key feel natural and calm even when long stories flow quickly across the page keep your shoulders loose your eyes ahead and your fingers light",
           "completionCriteria": {
             "minAccuracy": 94,
             "targetWpm": 25
