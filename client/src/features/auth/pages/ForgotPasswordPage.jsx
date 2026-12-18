@@ -1,8 +1,13 @@
-// Public password-recovery request form backed by the real authentication API.
+/**
+ * Public password-recovery request form backed by the real authentication API.
+ * Styled to match AuthModal's rounded-control inputs, semantic tokens, and
+ * tactile press feedback in both Light/Dark themes and EN/AR locales.
+ */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { forgotPassword } from '../../../api/auth.js';
 import { useTranslation } from '../../../i18n/useTranslation.js';
+import { LockIcon } from '../../../components/ui/Icons.jsx';
 
 export function ForgotPasswordPage() {
   const { t } = useTranslation();
@@ -20,29 +25,85 @@ export function ForgotPasswordPage() {
     }
   }
 
-  const message = status === 'success'
-    ? t('auth.resetRequestSuccess')
-    : status === 'error'
-      ? t('auth.requestFailed')
-      : null;
+  const message =
+    status === 'success'
+      ? t('auth.resetRequestSuccess')
+      : status === 'error'
+        ? t('auth.requestFailed')
+        : null;
 
   return (
-    <section className="mx-auto my-12 w-full max-w-xl px-5 sm:my-20" aria-labelledby="forgot-password-title">
-      <div className="rounded-card border border-border-subtle bg-surface p-7 shadow-popover sm:p-10">
-        <h1 id="forgot-password-title" className="mb-3 font-display text-2xl font-bold">{t('auth.forgotPasswordTitle')}</h1>
-        <p className="mb-7 text-sm text-muted">{t('auth.forgotPasswordDescription')}</p>
-        {message && <p className={`mb-5 rounded-control p-3 text-sm ${status === 'error' ? 'bg-error-soft text-error-text' : 'bg-success-soft text-success-text'}`} role={status === 'error' ? 'alert' : 'status'}>{message}</p>}
-        {status !== 'success' && (
-          <form onSubmit={submit}>
-            <label htmlFor="forgot-email" className="mb-1.5 block text-sm font-bold">{t('auth.emailLabel')}</label>
-            <input id="forgot-email" type="email" required autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} className="h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring focus:outline-none" />
-            <button type="submit" disabled={status === 'submitting'} className="mt-4 min-h-12 w-full rounded-full bg-action-primary px-6 font-bold text-action-foreground shadow-primary hover:bg-action-hover disabled:cursor-wait disabled:bg-disabled-bg">
-              {status === 'submitting' ? t('common.loading') : t('auth.sendResetLink')}
-            </button>
-          </form>
-        )}
-        <Link to="/login" className="mt-5 inline-block font-bold text-action-link">{t('auth.toLogin')}</Link>
-      </div>
-    </section>
+    <div className="tf-public-surface bg-page text-ink">
+      <section
+        className="mx-auto my-10 w-full max-w-lg px-5 py-4 sm:my-16"
+        aria-labelledby="forgot-password-title"
+      >
+        <div className="rounded-card border border-border-subtle bg-surface p-7 shadow-popover sm:p-10">
+          <div
+            className="mb-5 inline-flex size-12 items-center justify-center rounded-2xl bg-learning-soft text-learning-strong"
+            aria-hidden="true"
+          >
+            <LockIcon size={22} />
+          </div>
+          <h1
+            id="forgot-password-title"
+            className="mb-2.5 font-display text-2xl font-extrabold tracking-tight text-ink"
+          >
+            {t('auth.forgotPasswordTitle')}
+          </h1>
+          <p className="mb-7 text-sm leading-relaxed text-muted">
+            {t('auth.forgotPasswordDescription')}
+          </p>
+          {message && (
+            <p
+              className={`mb-5 rounded-control border border-current/25 p-3.5 text-sm font-medium ${status === 'error' ? 'bg-error-soft text-error-text' : 'bg-success-soft text-success-text'}`}
+              role={status === 'error' ? 'alert' : 'status'}
+            >
+              {message}
+            </p>
+          )}
+          {status !== 'success' && (
+            <form onSubmit={submit} className="grid gap-4">
+              <div className="grid gap-1.5">
+                <label
+                  htmlFor="forgot-email"
+                  className="text-sm font-bold text-ink"
+                >
+                  {t('auth.emailLabel')}
+                </label>
+                <input
+                  id="forgot-email"
+                  type="email"
+                  dir="ltr"
+                  required
+                  autoComplete="email"
+                  placeholder="name@example.com"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  className="min-h-12 w-full rounded-control border border-border-control bg-surface px-4 text-base text-ink focus-visible:border-focus-ring"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={status === 'submitting'}
+                className="tf-pressable min-h-12 w-full rounded-control bg-action-primary px-6 font-bold text-action-foreground shadow-primary hover:bg-action-hover disabled:cursor-wait disabled:bg-disabled-bg disabled:text-disabled-text"
+              >
+                {status === 'submitting'
+                  ? t('common.loading')
+                  : t('auth.sendResetLink')}
+              </button>
+            </form>
+          )}
+          <div className="mt-6 border-t border-border-subtle pt-5">
+            <Link
+              to="/login"
+              className="landing-text-link"
+            >
+              {t('auth.toLogin')}
+            </Link>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }

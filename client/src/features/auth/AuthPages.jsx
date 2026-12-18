@@ -300,99 +300,101 @@ export function AuthModal({
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 rounded-xl border border-border-subtle bg-subtle/40 p-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="auth-field">
+                      <label htmlFor="auth-username">{t('auth.usernameLabel')}</label>
+                      <input
+                        id="auth-username"
+                        type="text"
+                        dir="ltr"
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        placeholder={t('auth.usernamePlaceholder')}
+                        aria-invalid={Boolean(errors.username)}
+                        aria-describedby={errors.username ? 'auth-username-error' : undefined}
+                        {...register('username')}
+                      />
+                      {errors.username && (
+                        <p id="auth-username-error" className="auth-field-error" role="alert">
+                          {errors.username.type === 'server'
+                            ? errors.username.message
+                            : t('auth.invalidUsername')}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="auth-field">
+                      <label htmlFor="auth-experience-level">
+                        {t('auth.experienceLevelLabel')}
+                      </label>
+                      <select
+                        id="auth-experience-level"
+                        className="min-h-12 w-full rounded-control border border-border-control bg-surface px-3.5 text-base text-ink focus-visible:border-focus-ring"
+                        {...register('experienceLevel')}
+                      >
+                        <option value="beginner">{t('auth.experienceBeginner')}</option>
+                        <option value="intermediate">{t('auth.experienceIntermediate')}</option>
+                        <option value="advanced">{t('auth.experienceAdvanced')}</option>
+                      </select>
+                    </div>
+
+                    <div className="auth-field">
+                      <label htmlFor="auth-target-wpm">{t('auth.targetWpmLabel')}</label>
+                      <input
+                        id="auth-target-wpm"
+                        type="number"
+                        min={10}
+                        max={250}
+                        dir="ltr"
+                        aria-invalid={Boolean(errors.targetWpm)}
+                        aria-describedby={errors.targetWpm ? 'auth-target-wpm-error' : undefined}
+                        {...register('targetWpm', { valueAsNumber: true })}
+                      />
+                      {errors.targetWpm && (
+                        <p id="auth-target-wpm-error" className="auth-field-error" role="alert">
+                          {t('auth.invalidTargetWpm')}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="auth-field">
+                      <label htmlFor="auth-daily-goal">{t('auth.dailyGoalLabel')}</label>
+                      <input
+                        id="auth-daily-goal"
+                        type="number"
+                        min={1}
+                        max={240}
+                        dir="ltr"
+                        aria-invalid={Boolean(errors.dailyGoalMinutes)}
+                        aria-describedby={errors.dailyGoalMinutes ? 'auth-daily-goal-error' : undefined}
+                        {...register('dailyGoalMinutes', { valueAsNumber: true })}
+                      />
+                      {errors.dailyGoalMinutes && (
+                        <p id="auth-daily-goal-error" className="auth-field-error" role="alert">
+                          {t('auth.invalidDailyGoal')}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
                   <div className="auth-field">
-                    <label htmlFor="auth-username">{t('auth.usernameLabel')}</label>
+                    <label htmlFor="auth-timezone">{t('auth.timezoneLabel')}</label>
                     <input
-                      id="auth-username"
+                      id="auth-timezone"
                       type="text"
                       dir="ltr"
-                      autoComplete="username"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      placeholder={t('auth.usernamePlaceholder')}
-                      aria-invalid={Boolean(errors.username)}
-                      aria-describedby={errors.username ? 'auth-username-error' : undefined}
-                      {...register('username')}
+                      aria-invalid={Boolean(errors.timezone)}
+                      aria-describedby={errors.timezone ? 'auth-timezone-error' : undefined}
+                      {...register('timezone')}
                     />
-                    {errors.username && (
-                      <p id="auth-username-error" className="auth-field-error" role="alert">
-                        {errors.username.type === 'server'
-                          ? errors.username.message
-                          : t('auth.invalidUsername')}
+                    {errors.timezone && (
+                      <p id="auth-timezone-error" className="auth-field-error" role="alert">
+                        {t('auth.invalidTimezone')}
                       </p>
                     )}
                   </div>
-
-                  <div className="auth-field">
-                    <label htmlFor="auth-experience-level">
-                      {t('auth.experienceLevelLabel')}
-                    </label>
-                    <select
-                      id="auth-experience-level"
-                      className="min-h-12 w-full rounded-control border border-border-control bg-surface px-3.5 text-base text-ink focus-visible:border-focus-ring"
-                      {...register('experienceLevel')}
-                    >
-                      <option value="beginner">{t('auth.experienceBeginner')}</option>
-                      <option value="intermediate">{t('auth.experienceIntermediate')}</option>
-                      <option value="advanced">{t('auth.experienceAdvanced')}</option>
-                    </select>
-                  </div>
-
-                  <div className="auth-field">
-                    <label htmlFor="auth-target-wpm">{t('auth.targetWpmLabel')}</label>
-                    <input
-                      id="auth-target-wpm"
-                      type="number"
-                      min={10}
-                      max={250}
-                      dir="ltr"
-                      aria-invalid={Boolean(errors.targetWpm)}
-                      aria-describedby={errors.targetWpm ? 'auth-target-wpm-error' : undefined}
-                      {...register('targetWpm', { valueAsNumber: true })}
-                    />
-                    {errors.targetWpm && (
-                      <p id="auth-target-wpm-error" className="auth-field-error" role="alert">
-                        {t('auth.invalidTargetWpm')}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="auth-field">
-                    <label htmlFor="auth-daily-goal">{t('auth.dailyGoalLabel')}</label>
-                    <input
-                      id="auth-daily-goal"
-                      type="number"
-                      min={1}
-                      max={240}
-                      dir="ltr"
-                      aria-invalid={Boolean(errors.dailyGoalMinutes)}
-                      aria-describedby={errors.dailyGoalMinutes ? 'auth-daily-goal-error' : undefined}
-                      {...register('dailyGoalMinutes', { valueAsNumber: true })}
-                    />
-                    {errors.dailyGoalMinutes && (
-                      <p id="auth-daily-goal-error" className="auth-field-error" role="alert">
-                        {t('auth.invalidDailyGoal')}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="auth-field">
-                  <label htmlFor="auth-timezone">{t('auth.timezoneLabel')}</label>
-                  <input
-                    id="auth-timezone"
-                    type="text"
-                    dir="ltr"
-                    aria-invalid={Boolean(errors.timezone)}
-                    aria-describedby={errors.timezone ? 'auth-timezone-error' : undefined}
-                    {...register('timezone')}
-                  />
-                  {errors.timezone && (
-                    <p id="auth-timezone-error" className="auth-field-error" role="alert">
-                      {t('auth.invalidTimezone')}
-                    </p>
-                  )}
                 </div>
               </>
             )}
@@ -416,7 +418,7 @@ export function AuthModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="auth-submit"
+              className="auth-submit tf-pressable"
               aria-busy={isSubmitting}
             >
               {isSubmitting
@@ -432,8 +434,32 @@ export function AuthModal({
 
             <a
               href={googleAuthUrl}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-control border border-border-control bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-learning-accent hover:bg-learning-soft hover:text-learning-strong"
+              className="auth-google-btn tf-pressable inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-control border border-border-control bg-surface px-4 text-sm font-bold text-ink hover:border-learning-accent hover:bg-learning-soft hover:text-learning-strong"
             >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  fill="#4285F4"
+                  d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.87c2.26-2.08 3.57-5.15 3.57-8.64Z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3a7.17 7.17 0 0 1-10.67-3.77H1.4v3.09A12 12 0 0 0 12 24Z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.39 14.32a7.2 7.2 0 0 1 0-4.64V6.59H1.4a12 12 0 0 0 0 10.82l3.99-3.09Z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.4 6.59l3.99 3.09A7.17 7.17 0 0 1 12 4.75Z"
+                />
+              </svg>
               <span>{t('auth.continueWithGoogle')}</span>
             </a>
           </form>
@@ -458,7 +484,7 @@ export function AuthModal({
             </button>
           </div>
         </div>
-        <button type="button" onClick={onClose} aria-label={t('common.close')} className="auth-close">
+        <button type="button" onClick={onClose} aria-label={t('common.close')} className="auth-close tf-pressable">
           <XIcon size={20} />
         </button>
       </section>
