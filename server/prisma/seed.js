@@ -7,6 +7,7 @@ import { seedStarter } from '../src/modules/settings/starter.js';
 import { getValidatedContent } from '../src/modules/generation/content.js';
 import { importReviewedCourses } from '../src/modules/courses/importer.js';
 import { validateCourseDraft } from '../src/modules/courses/validator.js';
+import { STARTER_BADGE_DEFINITIONS } from '../src/modules/gamification/rules.js';
 
 // Public, synthetic development credentials; never provision these accounts in production.
 export const developmentAdmin = Object.freeze({
@@ -125,7 +126,7 @@ export const STARTER_DEVELOPMENT_COURSES = [
             title: 'Foundations Checkpoint',
             type: 'checkpoint',
             keysIntroduced: ['n', 'g', 'h'],
-            allowedModes: ['practice'],
+            allowedModes: ['lesson', 'practice'],
             difficulty: 'beginner',
             prerequisites: ['tb-lesson-3'],
             text: 'the high green hills shone in sunlight as three friends hiked along the silent trail together',
@@ -161,7 +162,7 @@ export const STARTER_DEVELOPMENT_COURSES = [
             title: 'Alternating Hand Rhythm',
             type: 'practice',
             keysIntroduced: ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'e', 'i', 'o', 'r', 't', 'n'],
-            allowedModes: ['practice'],
+            allowedModes: ['lesson', 'practice'],
             difficulty: 'intermediate',
             prerequisites: [],
             text: 'light sails glide fast on a fine noon as old kings hike near high hills and free eagles join long flights as friends joke and jest',
@@ -173,7 +174,7 @@ export const STARTER_DEVELOPMENT_COURSES = [
             title: 'High-Frequency Word Bursts',
             type: 'practice',
             keysIntroduced: ['c', 'm', 'p', 'u', 'w', 'y'],
-            allowedModes: ['practice'],
+            allowedModes: ['lesson', 'practice'],
             difficulty: 'intermediate',
             prerequisites: ['sb-lesson-1'],
             text: 'calm music helps many people type pure classic prose with warm rhythm while keeping our usual words crisp',
@@ -194,7 +195,7 @@ export const STARTER_DEVELOPMENT_COURSES = [
             title: 'Endurance Drill',
             type: 'review',
             keysIntroduced: ['b', 'v', 'x', 'z'],
-            allowedModes: ['practice', 'review'],
+            allowedModes: ['lesson', 'practice', 'review'],
             difficulty: 'intermediate',
             prerequisites: ['sb-lesson-2'],
             text: 'brave explorers cross vast hazy valleys before sunset checking six dizzy boxes near the zero zone',
@@ -206,7 +207,7 @@ export const STARTER_DEVELOPMENT_COURSES = [
             title: 'Speed Checkpoint',
             type: 'checkpoint',
             keysIntroduced: ['q'],
-            allowedModes: ['practice'],
+            allowedModes: ['lesson', 'practice'],
             difficulty: 'intermediate',
             prerequisites: ['sb-lesson-3'],
             text: 'quick squirrels quietly cross the square plaza while five bright lanterns swing above the quiet dock',
@@ -254,7 +255,7 @@ export const STARTER_DEVELOPMENT_COURSES = [
             title: 'Sentence Punctuation Flow',
             type: 'practice',
             keysIntroduced: ['c', 'g', 'h', 'm', 'p', 'u', 'w', 'y', "'", '-'],
-            allowedModes: ['practice'],
+            allowedModes: ['lesson', 'practice'],
             difficulty: 'intermediate',
             prerequisites: ['ns-lesson-1'],
             text: "it's a well-paced day; we'll check our high-speed copy, go through each page, and keep calm. we're home-spun, aren't we. yes, it's a long-term goal.",
@@ -275,7 +276,7 @@ export const STARTER_DEVELOPMENT_COURSES = [
             title: 'Dates & Quantities Checkpoint',
             type: 'checkpoint',
             keysIntroduced: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
-            allowedModes: ['practice'],
+            allowedModes: ['lesson', 'practice'],
             difficulty: 'intermediate',
             prerequisites: ['ns-lesson-2'],
             text: 'on march 14, 2026, 35789 runners passed gate 123, 456, and 789; 12345 fans cheered at 067890 steps, 0120 flags.',
@@ -311,7 +312,7 @@ export const STARTER_DEVELOPMENT_COURSES = [
             title: 'Setting the Scene',
             type: 'practice',
             keysIntroduced: ['a', 'd', 'e', 'f', 'g', 'h', 'i', 'k', 'l', 'm', 'n', 'o', 'r', 's', 't', 'u', 'w', '.', ','],
-            allowedModes: ['practice'],
+            allowedModes: ['lesson', 'practice'],
             difficulty: 'advanced',
             prerequisites: [],
             text: 'late in autumn, a small lantern shone near the old stone gate. wind walked through tall oaks. warm light fell fast on the dark road, far from home, while kids took a look.',
@@ -323,7 +324,7 @@ export const STARTER_DEVELOPMENT_COURSES = [
             title: 'Character & Dialogue Flow',
             type: 'practice',
             keysIntroduced: ['b', 'c', 'j', 'p', 'v', 'y', "'", '?'],
-            allowedModes: ['practice'],
+            allowedModes: ['lesson', 'practice'],
             difficulty: 'advanced',
             prerequisites: ['ws-lesson-1'],
             text: "did you see clare's blue journal by the porch? asked paul. i'm sure she's just left it near my coat, or did jack move it? perhaps we can visit every bench?",
@@ -344,7 +345,7 @@ export const STARTER_DEVELOPMENT_COURSES = [
             title: 'Action & Pacing',
             type: 'review',
             keysIntroduced: ['q', 'x', 'z', ';', '!'],
-            allowedModes: ['practice', 'review'],
+            allowedModes: ['lesson', 'practice', 'review'],
             difficulty: 'advanced',
             prerequisites: ['ws-lesson-2'],
             text: 'watch out! the quick fox darted past the quiet plaza; its wild zigzag made every guard freeze! zero time remained; quickly, six extra boxes fell; stay alert!',
@@ -356,7 +357,7 @@ export const STARTER_DEVELOPMENT_COURSES = [
             title: 'Storyteller Checkpoint',
             type: 'checkpoint',
             keysIntroduced: ['-'],
-            allowedModes: ['practice'],
+            allowedModes: ['lesson', 'practice'],
             difficulty: 'advanced',
             prerequisites: ['ws-lesson-3'],
             text: 'through the fog-covered valley, the well-worn path led to a stone-walled inn. every weary traveler paused, stepped inside, and shared a long-awaited meal.',
@@ -383,7 +384,14 @@ function needsStarterCurriculumRepair(existingVersion) {
   }
   return units.some((unit) => {
     const lessons = Array.isArray(unit?.lessons) ? unit.lessons : [];
-    return lessons.some((lesson) => !lesson?.completionCriteria || !Array.isArray(lesson?.allowedModes));
+    return lessons.some(
+      (lesson) =>
+        !lesson?.completionCriteria
+        || !Array.isArray(lesson?.allowedModes)
+        || !lesson.allowedModes.includes('lesson')
+        || typeof lesson?.text !== 'string'
+        || !lesson.text.trim(),
+    );
   });
 }
 
@@ -506,26 +514,23 @@ export async function seedDevelopmentCatalogData(database, config) {
     await database.blockedWord.createMany({ data: blockedRows, skipDuplicates: true });
   }
 
-  const starterBadges = [
-    { code: 'first_session', name: 'First Steps', description: 'Completed your first typing session.' },
-    { code: 'accuracy_95', name: 'Precision Typist', description: 'Reached 95% or higher raw accuracy.' },
-    { code: 'speed_40_wpm', name: 'Steady Pace', description: 'Reached 40+ net WPM.' },
-    { code: 'streak_3_days', name: 'Consistent Habit', description: 'Practiced for 3 consecutive days.' },
-    { code: 'home_row_master', name: 'Home Row Master', description: 'Mastered all home-row keys.' },
-  ];
-  for (const badge of starterBadges) {
+  for (const badge of STARTER_BADGE_DEFINITIONS) {
     await database.badge.upsert({
       where: { code: badge.code },
-      update: { name: badge.name, description: badge.description },
-      create: badge,
+      update: { name: badge.title, description: badge.description },
+      create: {
+        code: badge.code,
+        name: badge.title,
+        description: badge.description,
+      },
     });
   }
 }
 
 /**
- * Create a verified Demo Student with realistic starter progress, sessions,
- * badges, course enrollments, forum activity, and admin audit log.
- * Preserves existing accounts and progress on repeat runs.
+ * Create a clean, verified Demo Student with all QWERTY keys unlocked (`in_progress`)
+ * and zero synthetic session/XP/badge/enrollment data. Preserves existing accounts
+ * and real learner progress on repeat runs.
  */
 export async function seedDevelopmentStudentAndActivity(database, config) {
   if (config.NODE_ENV !== 'development') {
@@ -543,12 +548,11 @@ export async function seedDevelopmentStudentAndActivity(database, config) {
       emailVerifiedAt: new Date(),
       name: 'Demo Student',
       timezone: 'Africa/Cairo',
-      xp: 1250,
-      level: 3,
-      streak: 4,
-      targetWpm: 45,
+      xp: 0,
+      level: 1,
+      streak: 0,
+      targetWpm: 40,
       placementDone: true,
-      lastPracticeDate: new Date().toISOString().slice(0, 10),
     }],
     skipDuplicates: true,
   });
@@ -567,99 +571,6 @@ export async function seedDevelopmentStudentAndActivity(database, config) {
       status: 'in_progress',
     }));
     await database.keyStat.createMany({ data: keyRows, skipDuplicates: true });
-  }
-
-  // Seed sample sessions and daily activity if student has no sessions yet.
-  const existingSessions = await database.typingSession.count({ where: { userId: student.id } });
-  if (existingSessions === 0) {
-    const now = new Date();
-    const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-    await database.typingSession.create({
-      data: {
-        userId: student.id,
-        mode: 'practice',
-        text: 'fall flask jaffa salad fall flask sad lad ask',
-        source: 'fallback',
-        status: 'completed',
-        rules: { modePolicyVersion: 'session-modes-v1', scoringVersion: 'replay-v1', difficulty: 1 },
-        settingsId: 'teammate-migration-v1',
-        startedAt: yesterday,
-        expiresAt: new Date(yesterday.getTime() + 3600000),
-        completedAt: new Date(yesterday.getTime() + 45000),
-        durationMs: 45000,
-        grossWpm: 44,
-        netWpm: 42,
-        rawAccuracy: 96.8,
-        finalAccuracy: 98.0,
-        xpEarned: 120,
-      },
-    });
-    await database.typingSession.create({
-      data: {
-        userId: student.id,
-        mode: 'practice',
-        text: 'fall flask jaffa salad ask dad sad lad flask fall',
-        source: 'fallback',
-        status: 'completed',
-        rules: { modePolicyVersion: 'session-modes-v1', scoringVersion: 'replay-v1', difficulty: 2 },
-        settingsId: 'teammate-migration-v1',
-        startedAt: now,
-        expiresAt: new Date(now.getTime() + 3600000),
-        completedAt: new Date(now.getTime() + 180000),
-        durationMs: 180000,
-        grossWpm: 48,
-        netWpm: 46,
-        rawAccuracy: 97.2,
-        finalAccuracy: 98.5,
-        xpEarned: 250,
-      },
-    });
-    await database.dailyActivity.upsert({
-      where: {
-        userId_localDate: {
-          userId: student.id,
-          localDate: now.toISOString().slice(0, 10),
-        },
-      },
-      update: {},
-      create: {
-        userId: student.id,
-        localDate: now.toISOString().slice(0, 10),
-        timezone: 'Africa/Cairo',
-        durationMs: 225000,
-      },
-    });
-  }
-
-  // Award starter badges if not yet granted.
-  const badges = await database.badge.findMany({
-    where: { code: { in: ['first_session', 'accuracy_95', 'speed_40_wpm', 'streak_3_days'] } },
-  });
-  if (badges.length > 0) {
-    await database.userBadge.createMany({
-      data: badges.map((badge) => ({ userId: student.id, badgeId: badge.id })),
-      skipDuplicates: true,
-    });
-  }
-
-  // Enroll Demo Student in typing-basics and writing-stories if not already enrolled.
-  for (const [slug, completedLessonIds] of [['typing-basics', ['tb-lesson-1']], ['writing-stories', []]]) {
-    const version = await database.courseVersion.findFirst({
-      where: { course: { slug }, status: 'published' },
-      orderBy: { publishedAt: 'desc' },
-    });
-    if (version) {
-      await database.courseEnrollment.createMany({
-        data: [{
-          userId: student.id,
-          courseId: version.courseId,
-          courseVersionId: version.id,
-          status: 'active',
-          completedLessonIds,
-        }],
-        skipDuplicates: true,
-      });
-    }
   }
 
   if (admin) {

@@ -2,6 +2,7 @@
 // Lesson groups now come from the validated content bundle; KeyStat evidence is
 // never modified so existing learner progress survives the starter reconciliation.
 import { getValidatedContent } from '../generation/content.js';
+import { STARTER_BADGE_DEFINITIONS } from '../gamification/rules.js';
 
 export async function seedStarter(database) {
   const content = await getValidatedContent();
@@ -31,5 +32,18 @@ export async function seedStarter(database) {
         logRetentionDays: 30, sessionExpiryMs: 3600000,
       },
     } });
+    if (tx.badge?.upsert) {
+      for (const badge of STARTER_BADGE_DEFINITIONS) {
+        await tx.badge.upsert({
+          where: { code: badge.code },
+          update: { name: badge.title, description: badge.description },
+          create: {
+            code: badge.code,
+            name: badge.title,
+            description: badge.description,
+          },
+        });
+      }
+    }
   });
 }
