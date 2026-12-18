@@ -437,6 +437,89 @@ Related SRS requirementsSYS-19 – SYS-35, SYS-37 – SYS-38, SYS-57 – SYS-64,
 TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
 Version 2.0 — 18 December 2026Page 9 of 19
 
+3.4 Activity diagram
+Figure 3 models the end-to-end assignment preparation workflow across four swimlanes, explicitly highlighting the v2
+isLlmPermittedForSpec() gate (SYS-63) that restricts LLM generation to standalone practice and review while keeping courses
+deterministic.
+Figure 3. Activity diagram — Prepare and Issue a Typing Assignment
+Browser (React UI)Express APISession & Adaptive ServiceGeneration Service (v2)
+Student selects mode
+(placement / lesson / practice / review)
+POST /api/v1/sessions
+(HttpOnly cookie + CSRF token)
+Verify JWT cookie, role
+STUDENT, CSRF & Zod
+Valid auth
+& schema?
+## No
+## Return 401 / 403 / 400
+## Yes
+Load active SettingVersion &
+validate ContentBundle (503 if invalid)
+Lock User row, ensure KeyStats,
+verify mode guards & course prereqs
+Select focus keys & build
+feasible GenerationSpec
+Placement or
+authored lesson?
+## Yes
+Validate fixed / authored text
+(zero LLM calls)
+## Generated
+isLlmPermittedForSpec?
+(standalone practice/review)
+## Yes
+Lookup PracticeText cache
+& revalidate compatibility
+[Cache miss] Bounded LLM call
++ validateExerciseText()
+No (courses: 0 LLM)
+timeout / invalid
+Deterministic curated / drill
+fallback + revalidate
+Persist TypingSession + rules
+& attach GenerationAttempts
+## Return 201 Created
+Assignment DTO
+Render passage, rules &
+QWERTY finger guide
+Invalid content bundles fail closed with 503 CONTENT_NOT_READY; locked characters are never introduced silently.
+TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
+Version 2.0 — 18 December 2026Page 10 of 19
+
+3.5 Sequence diagram
+Figure 4 illustrates the authoritative server submission sequence. Client-computed metrics are never trusted: the server canonicalizes
+and SHA-256 hashes the event log, replays keystrokes against the stored passage, and commits all learning, reward, and course
+updates inside one atomic user-locked transaction.
+Figure 4. Sequence diagram — Submit Session and Persist Official Result
+StudentReact UIExpress APISessionServiceScoringEngineAdaptive/Stats
+## Gamification
+## & Courses
+PostgreSQL
+(Prisma)
+- Complete passage
+- POST /sessions/:id/submit
+- Auth + CSRF + submit()
+- Canonicalize & SHA-256 payloadHash
+txAtomic Row-Locked Transaction (Rollback on 404 / 409 / 422 / DB Error)
+- BEGIN & SELECT User FOR UPDATE; read owned TypingSession
+- Live session row (or 404 / idempotent saved result on matching hash / 409)
+- scoreSession()
+- Official metrics + keyStats (or 422)
+- updateKeyProgress(tx, keyStats, rules)
+- Update KeyStat mastery, unlocks & review schedule
+optMode earns rewards (lesson / practice / review) & optional course enrollment bound
+- applySessionRewards() & evaluateCourseSessionEffect()
+- XP/Badges/Course
+- UPDATE TypingSession (result, payloadHash) & INSERT KeystrokeLog
+- COMMIT OK (or ROLLBACK on any error)
+- Official Result DTO
+- 200 OK { metrics, rewards }
+## 17. Show Official Result
+Any replay error, policy rejection, or database failure rolls back the entire transaction so the client can retry safely.
+TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
+Version 2.0 — 18 December 2026Page 11 of 19
+
 
 
 
