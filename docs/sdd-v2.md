@@ -299,6 +299,144 @@ External network calls (Google OAuth, LLM API, and SMTP Email) always execute ou
 TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
 Version 2.0 — 18 December 2026Page 6 of 19
 
+3.2 Use case diagram
+TypeFlow defines two persisted roles (Student and Admin) plus unauthenticated Guest visitors. Student inherits public capabilities
+from Guest and adds authenticated learning sessions, unified progress, and account management.
+Figure 2. Use case diagram
+TypeFlow Adaptive Typing Learning Platform (v2)
+## Guest
+## Student
+Google OAuth
+SMTP Email
+## LLM API
+## Admin
+UC-01: Register, Verify Email
+& Log In (Local or Google OAuth)
+UC-02: Browse Public Pages
+## & Try Guest Practice
+UC-03: Take or Skip
+## Placement Assessment
+UC-04: Enroll in Courses &
+## Complete Deterministic Lessons
+UC-05: Run Adaptive Practice
+## & Spaced Memory Review
+UC-06: View Unified Progress,
+Key Map, XP & Badges
+UC-07: Manage Profile,
+Theme (Light/Dark) & Locale (EN/AR)
+## Enforce Cookie Session
+& CSRF Protection
+## Validate & Generate Text
+(LLM Only in Practice/Review)
+## Replay Events & Commit
+Official Metrics / XP
+UC-08: Manage Users,
+## Roles & Session Revocation
+UC-09: Author, Preview &
+## Publish Course Versions
+UC-10: Review Audit Logs
+## «include»
+## «include»
+## «include»
+Aligned with SRS v1.5 (Decision 0014): Community Forum, Timed Tests, and Certificates are retired; Guest Practice and Google OAuth 2.0 are active.
+TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
+Version 2.0 — 18 December 2026Page 7 of 19
+
+Use case summary table
+Use case ID / namePrimary actorGoal
+Related SRS
+requirement(s)
+UC-01 Register, Verify & Log
+## In
+GuestCreate local account with SMTP verification or sign in via
+Google OAuth 2.0 PKCE
+## SYS-1 – SYS-8, SYS-65
+UC-02 Browse Public Pages
+## & Guest Practice
+GuestView Landing, About, Privacy/How It Works, Course
+Catalog, and run local Guest Practice
+## SYS-67, SYS-69
+UC-03 Take or Skip
+## Placement
+StudentAssess baseline A–Z typing proficiency or skip to home-row
+starter groups
+## SYS-19 – SYS-21, SYS-58
+UC-04 Enroll & Complete
+## Course Lessons
+StudentEnroll in published versioned courses and complete
+deterministic/authored lessons
+## SYS-57 – SYS-64
+UC-05 Adaptive Practice &
+## Spaced Review
+StudentPractise weak keys/pairs or due mastered keys with
+validated LLM/cache/fallback text
+## SYS-22 – SYS-35, SYS-63
+UC-06 View Unified Progress
+## & Rewards
+StudentInspect combined Practice + Course progress, QWERTY
+heat map, XP, streaks, and badges
+## SYS-37 – SYS-38, SYS-68
+UC-07 Manage Profile &
+## Preferences
+StudentUpdate name, username, goals, Light/Dark theme, EN/AR
+locale, password, or delete account
+## SYS-9 – SYS-12, SYS-53–
+## 56
+UC-08 Manage Users &
+## Sessions
+AdminSearch users, create admins, deactivate accounts
+(protecting last admin), and revoke sessions
+## SYS-41 – SYS-43
+UC-09 Author & Publish
+## Courses
+AdminCreate draft course versions, author lessons/texts, validate,
+preview, publish, and archive
+## SYS-57 – SYS-62
+UC-10 Review Audit LogsAdminInspect chronological AdminAuditLog entries for
+accountability and security review
+## SYS-44 – SYS-46
+TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
+Version 2.0 — 18 December 2026Page 8 of 19
+
+3.3 Key use case description
+FieldDescription
+ID and nameUC-05: Complete an Adaptive Typing Session & Commit Official Result
+Primary actor(s)Student (Primary); External LLM API (Secondary, strictly for standalone practice/review)
+PreconditionsStudent is authenticated with an active, verified account (valid HttpOnly JWT cookie + CSRF token) and uses
+a desktop viewport (≥ 1024 px) with a physical English QWERTY keyboard. Active SettingVersion and
+valid ContentBundle exist.
+TriggerStudent selects a learning mode (practice, review, lesson, or placement) and clicks Start, then
+types the assigned passage to completion.
+Main success flow1. Browser sends POST /api/v1/sessions with cookie and CSRF token.
+- Server validates auth/role/schema, loads active settings and validated content, locks the User row briefly
+to read KeyStat and course context, and builds a feasible GenerationSpec.
+- For standalone practice/review, GenerationService resolves text via Cache → Bounded LLM →
+Deterministic Fallback; for courses (lesson), it validates authored/deterministic text with zero LLM calls.
+- Server persists TypingSession (status = 'created') with captured rules and returns 201
+## Created.
+- Browser renders passage and QWERTY finger guide, records monotonic keystroke events, and displays
+provisional metrics.
+- On completion, browser sends POST /api/v1/sessions/:id/submit with canonical events and
+finishTimeMs.
+- Server hashes payload (SHA-256), begins an atomic PostgreSQL transaction with SELECT ... FOR
+UPDATE on User, replays events via ScoringEngine, updates KeyStat mastery/unlocks, applies
+deduplicated XP/streaks/badges, updates CourseEnrollment if bound, saves TypingSession +
+KeystrokeLog, commits, and returns 200 OK Official Result DTO.
+Alternative / exception flows• Identical retry: Submitted payloadHash matches completed session → return saved Official Result
+without duplicating XP.
+- Conflicting retry: Different payloadHash for completed session → rollback and return 409
+## SESSION_CONFLICT.
+- Invalid/tampered log: Replay or speed/active-time policy fails → rollback and return 422
+## INVALID_SUBMISSION.
+- LLM timeout/unavailable: Generation falls back automatically to validated deterministic text.
+- Unmet mode guard: No due reviews (409 NO_REVIEWS_DUE), placement already completed (409
+PLACEMENT_UNAVAILABLE), or unmet course prerequisites (409 PREREQUISITES_UNMET).
+PostconditionsOfficial metrics, per-key mastery/review updates, deduplicated XP/badge records, and course lesson
+completion are persisted atomically; raw keystroke log is scheduled for retention expiry.
+Related SRS requirementsSYS-19 – SYS-35, SYS-37 – SYS-38, SYS-57 – SYS-64, SYS-68
+TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
+Version 2.0 — 18 December 2026Page 9 of 19
+
 
 
 
