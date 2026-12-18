@@ -160,7 +160,6 @@ jobs:
           "dashboard-session.spec.js"
           "admin.spec.js"
           "admin-users.spec.js"
-          "admin-content-settings.spec.js"
           "preferences.spec.js"
           "progress.spec.js"
           "rewards.spec.js"

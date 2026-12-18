@@ -1,8 +1,8 @@
 # TypeFlow system diagrams
 
-**Status: design/report reference generated from the current implementation on 12 December 2026.** These diagrams describe the Student learning lifecycle, the session and content services, the domain model and the physical Prisma schema. They are not a deployment diagram, a security assessment or a promise that every SRS feature is complete.
+**Status: v2 design/report reference generated from the current implementation on 18 December 2026.** These diagrams describe the Student learning lifecycle, Guest Practice, Google OAuth 2.0 + local authentication, the session and content services, the pure domain model, and the 22 active PostgreSQL tables backing the live application.
 
-Use this document for reports, presentations and design reviews. The [SRS](srs.md) owns required behaviour, the [API contract](api-contract.md) owns the HTTP boundary, the [architecture](architecture.md) owns module boundaries and [`server/prisma/schema.prisma`](../server/prisma/schema.prisma) owns the database schema. If a diagram and those sources disagree, the source document or schema wins.
+Use this document for reports, presentations and design reviews. The [SRS](srs.md) (v1.5, Decision 0014) owns required behaviour, the [API contract](api-contract.md) owns the HTTP boundary, the [architecture](architecture.md) owns module boundaries and [`server/prisma/schema.prisma`](../server/prisma/schema.prisma) owns the database schema. If a diagram and those sources disagree, the source document or schema wins.
 
 ## 1. Reading the diagrams
 
@@ -14,8 +14,8 @@ All diagrams use [Mermaid](https://mermaid.js.org/) so GitHub and VS Code can re
 | Activity 2.2 | Behavioural | Same activity notation with transaction and failure exits | `sessions/service.js`, `scoring/replay.js` |
 | Sequence 3.1 | Behavioural | Solid synchronous calls, dashed returns, `alt`/`opt` fragments | `sessions/service.js`, `generation/*` |
 | Sequence 3.2 | Behavioural | Same sequence notation with transaction boundaries | `sessions/service.js`, `gamification/service.js` |
-| Class 4 | Structural | UML classes with stereotypes, attributes, operations, associations and dependencies | `server/src/modules/**` |
-| ERD 5.1–5.3 | Structural/data | Crow's-foot cardinalities and key/field attributes | `server/prisma/schema.prisma` |
+| Class 4 | Structural | UML classes with stereotypes, attributes, operations, associations and dependencies | `server/src/modules/**`, `server/src/integrations/**` |
+| ERD 5.1–5.3 | Structural/data | Crow's-foot cardinalities and key/field attributes (22 active tables) | `server/prisma/schema.prisma` |
 
 Mermaid has no native UML activity-diagram type. The activity diagrams therefore use Mermaid flowchart shapes that follow UML activity semantics:
 
@@ -28,9 +28,9 @@ The class diagram is a design model, not a claim that every box is a JavaScript 
 
 ## 2. Activity diagrams
 
-### 2.1 Prepare and issue an assignment
+### 2.1 Prepare and issue a typing assignment
 
-This activity covers the start request from the browser through validated text generation and persistence. It includes the SRS modes: placement, lesson, practice, review and timed.
+This activity covers the start request from the browser through validated text generation and persistence across the four v2 server session modes: `placement`, `lesson`, `practice`, and `review`. Per SRS §9.6 (`SYS-63`), LLM generation is permitted **strictly in standalone `practice` and `review`**; course lessons and course-bound practice serve authored/deterministic text only with zero LLM calls.
 
 ```mermaid
 flowchart TD
@@ -66,17 +66,18 @@ flowchart TD
         HasKeys{Eligible unlocked keys available?}
         BuildSpec([Build a feasible generation specification])
         IsFeasible{Specification feasible?}
-        Fixed([Use fixed placement or review text])
-        ValidateFixed([Validate fixed text against the specification])
+        Fixed([Use fixed placement text or authored lesson text])
+        ValidateFixed([Validate fixed/authored text against the specification])
         Persist([Persist TypingSession with captured rules and versions])
     end
 
-    subgraph Generation["Generation service"]
+    subgraph Generation["Generation service (LLM restricted to standalone practice & review)"]
+        AllowLlm{isLlmPermittedForSpec? standalone practice/review}
         Lookup([Look up a compatible PracticeText cache entry])
         IsHit{Cache hit and revalidated?}
         TryLlm([Attempt bounded LLM generation])
         IsLlmValid{Valid LLM output?}
-        Fallback([Build compatible curated words or constrained drills])
+        Fallback([Build deterministic curated words or constrained drills])
         IsFallbackValid{Validated fallback?}
     end
 
@@ -96,20 +97,24 @@ flowchart TD
     PlacementDone -- No --> Fixed
     Resolve -- review --> Due{Mastered review keys due?}
     Due -- No --> NoReviews([Return 409 NO_REVIEWS_DUE])
-    Due -- Yes --> Fixed
+    Due -- Yes --> Focus
     Resolve -- "lesson or course-bound practice" --> CourseBound
     CourseBound -- Yes --> LoadCourse
     CourseBound -- No --> Focus
     LoadCourse --> Prereq
     Prereq -- No --> Unmet([Return 409 PREREQUISITES_UNMET])
-    Prereq -- Yes --> Focus
-    Resolve -- "practice or timed" --> HasKeys
+    Prereq -- Yes --> AuthoredCheck{Lesson has authored text?}
+    AuthoredCheck -- Yes --> Fixed
+    AuthoredCheck -- No --> Focus
+    Resolve -- "standalone practice" --> Focus
     Focus --> HasKeys
     HasKeys -- No --> NoCurriculum([Return 503 CONTENT_NOT_READY])
     HasKeys -- Yes --> BuildSpec
     BuildSpec --> IsFeasible
     IsFeasible -- No --> NotReady
-    IsFeasible -- Yes --> Lookup
+    IsFeasible -- Yes --> AllowLlm
+    AllowLlm -- Yes --> Lookup
+    AllowLlm -- No (courses/lessons) --> Fallback
     Lookup --> IsHit
     IsHit -- Yes --> Persist
     IsHit -- No --> TryLlm
@@ -138,19 +143,10 @@ flowchart TD
 **What the diagram shows**
 
 - Authentication, role and CSRF checks happen before the session service is called.
-- Settings and content are validated before an assignment is created. Invalid content fails closed.
+- Settings and content are validated before an assignment is created. Invalid content fails closed (`503 CONTENT_NOT_READY`).
 - Start guards are mode-specific: a completed placement returns `409 PLACEMENT_UNAVAILABLE`, a review with nothing due returns `409 NO_REVIEWS_DUE`, a lesson with unmet prerequisites returns `409 PREREQUISITES_UNMET`, and a mode with no eligible unlocked keys returns `503 CONTENT_NOT_READY`.
-- Placement and review use fixed text; the other modes use the generation service.
-- The generation service tries a compatibility-validated cache first, then a bounded LLM attempt, then a validated curated/drill fallback.
-- The persisted `TypingSession` captures the effective rules, settings version, engine version and generation metadata.
-
-**Important boundaries**
-
-- A repeated start is not server-idempotent; the current API can create another assignment if a client retries a lost start response.
-- A `lesson` request without an enrollment and lesson uses the first in-progress key group; if no group is available, start fails with `503 CONTENT_NOT_READY`.
-- Placement text is the lower-case alphabet repeated; review text repeats each due mastered key. Neither is authored content.
-- The assignment DTO does not return internal generation metadata. The database `rules.generation` snapshot is for audit and later review.
-- If the LLM is unavailable, the fallback path is expected to succeed for valid starter content; an impossible specification returns `CONTENT_NOT_READY` instead of silently adding locked characters.
+- **LLM restriction (`SYS-63`):** `isLlmPermittedForSpec()` in `generation/service.js` and `allowLlm` in `sessions/service.js` enforce that cache/LLM generation runs **strictly in standalone `practice` and `review`**, while courses (`lesson` and course-bound practice) serve validated authored text or deterministic fallback with zero LLM calls and zero LLM-cache reuse.
+- Unauthenticated visitors on `/practice` use **Guest Mode** (`SYS-67`) with local curated passages (`client/src/features/guest/guestPassages.js`) and zero protected `/api/v1/sessions` requests.
 
 ### 2.2 Submit, score and commit a result
 
@@ -158,7 +154,7 @@ This activity covers the authoritative submit path, including retry safety and e
 
 ```mermaid
 flowchart TD
-    Start((Start)) --> Finish([Student finishes the passage or the timer expires])
+    Start((Start)) --> Finish([Student finishes the passage])
     Finish --> Send([Send canonical events and finishTimeMs with cookie and CSRF])
     Send --> Gate([Authenticate and validate the submission schema])
     Gate --> Begin([Begin transaction and lock the User row])
@@ -204,22 +200,15 @@ flowchart TD
     Retry --> End
 ```
 
-**What the diagram shows**
-
-- The payload hash makes an identical retry return the saved result, while a different payload for a completed session is rejected.
-- The server never trusts client scores; replay derives metrics and key evidence from the stored assignment text.
-- Learning evidence, review scheduling, placement evidence, rewards and course progress are applied inside the same locked transaction as the result save.
-- A failed write rolls back the whole result; the client can retry safely.
-
-**Mode differences**
+**Mode differences (v2 — 4 server modes + Guest Practice)**
 
 | Mode | Updates key learning | Earns rewards | Special handling |
 | --- | --- | --- | --- |
-| `placement` | No mastery or unlocks from normal evidence | No | Stores diagnostic evidence, marks placement complete and may put qualified groups in progress |
-| `lesson` | Yes | Yes | Course-bound or shared key-group lesson; course progress may update |
-| `practice` | Yes | Yes | Adaptive focus and difficulty; course progress may update when bound |
-| `review` | Yes | Yes | Uses due mastered keys and saves the next spaced-review date or resets a failed key |
-| `timed` | No | Yes | Fixed duration; scores events before the captured deadline |
+| `placement` | Diagnostic only | No | Stores diagnostic evidence, marks `placementDone = true` and unlocks qualified initial groups |
+| `lesson` | Yes | Yes | Course-bound or shared key-group lesson; authored/deterministic text only (zero LLM); updates `CourseEnrollment` when bound |
+| `practice` | Yes | Yes | Adaptive focus and difficulty; LLM-assisted + cache + fallback in standalone mode; deterministic only when course-bound |
+| `review` | Yes | Yes | Uses due mastered keys; LLM-assisted + fallback; advances `reviewStage` or resets failed mastered keys to `in_progress` |
+| *Guest Practice* | No (client-only) | No | Local curated passages on `/practice`; instant provisional metrics; zero database writes |
 
 ## 3. Sequence diagrams
 
@@ -249,8 +238,6 @@ sequenceDiagram
     alt Content is invalid
         Content-->>Sessions: ContentValidationError
         Sessions-->>API: 503 CONTENT_NOT_READY
-        API-->>Web: Error envelope
-        Web-->>Student: Show unavailable state
     else Content is valid
         Content-->>Sessions: Key groups, themes, word lists and blocked words
     end
@@ -263,88 +250,39 @@ sequenceDiagram
         else Prerequisite missing
             Sessions-->>API: 409 PREREQUISITES_UNMET
         else Course lesson is valid
-            Sessions->>Sessions: Derive lesson alphabet and selected keys
+            Sessions->>Sessions: Derive lesson alphabet, authored text & allowLlm = false
         end
     end
     Sessions->>DB: COMMIT read transaction
-    alt Placement
-        alt Placement already completed
-            Sessions-->>API: 409 PLACEMENT_UNAVAILABLE
-        else Placement available
-            Sessions->>Sessions: Select a-z and fixed diagnostic text
-        end
-    else Review
-        alt No mastered key is due
-            Sessions-->>API: 409 NO_REVIEWS_DUE
-        else Due review keys exist
-            Sessions->>Sessions: Build repeated-key review text
-        end
-    else Practice, lesson or timed
-        alt No eligible unlocked keys
-            Sessions-->>API: 503 CONTENT_NOT_READY
-        else Eligible keys exist
-            opt Practice or lesson
-                Sessions->>Adaptive: selectPracticeFocus
-                Adaptive-->>Sessions: Focus keys
-            end
-            Sessions->>Adaptive: computeAdaptiveProfile
-            Adaptive-->>Sessions: Difficulty and target length window
-        end
-    end
-    alt Placement or review
-        Sessions->>Spec: buildSpec for the fixed text length
-        Spec-->>Sessions: Fixed-length spec
-        alt Fixed specification is infeasible
-            Sessions-->>API: 503 CONTENT_NOT_READY
-        end
-        Sessions->>Content: validateExerciseText on fixed text
-        Content-->>Sessions: Validation result
-        alt Fixed text is invalid
-            Sessions-->>API: 503 CONTENT_NOT_READY
-        end
-    else Generated mode
+    alt Placement or authored course lesson
+        Sessions->>Spec: buildSpec for fixed/authored text length
+        Sessions->>Content: validateExerciseText on fixed/authored text
+    else Standalone practice or review (allowLlm = true)
+        Sessions->>Adaptive: selectPracticeFocus & computeAdaptiveProfile
         Sessions->>Spec: buildSpec with effective constraints
-        Spec-->>Sessions: Effective spec and recorded relaxations
-        alt Specification is infeasible
-            Sessions-->>API: 503 CONTENT_NOT_READY
-        end
-        Sessions->>Generation: generateForSpec(spec, keys, content, relaxations)
+        Sessions->>Generation: generateForSpec(spec, keys, content, allowLlm: true)
         Generation->>DB: Look up PracticeText by compatibility cache key
         alt Cache hit and revalidated
-            DB-->>Generation: Cached text
-            Generation-->>Sessions: Source cache and strategy
+            DB-->>Generation: Cached text (source: cache)
         else Cache miss
             Generation->>LLM: Bounded generation request
             alt Valid LLM response
                 LLM-->>Generation: Candidate text
-                Generation->>Content: validateExerciseText on LLM text
-                Generation->>DB: Upsert validated PracticeText
-                Generation-->>Sessions: Source llm
+                Generation->>Content: validateExerciseText
+                Generation->>DB: Upsert validated PracticeText (source: llm)
             else Timeout, provider error or invalid output
-                Generation->>Generation: generateFallback and revalidate
-                alt Valid fallback
-                    Generation-->>Sessions: Source fallback and strategy curated or drill
-                else Invalid fallback
-                    Generation-->>Sessions: CONTENT_NOT_READY
-                end
+                Generation->>Generation: generateFallback and revalidate (source: fallback)
             end
         end
-        Note over Generation,DB: Every attempt outcome is recorded as a GenerationAttempt
+    else Course lesson without authored text (allowLlm = false)
+        Sessions->>Generation: generateForSpec(spec, keys, content, allowLlm: false)
+        Generation->>Generation: Deterministic curated/drill fallback only (zero LLM calls)
     end
-    Sessions->>DB: Create TypingSession with rules, versions and generation metadata
-    Sessions->>DB: Attach GenerationAttempt rows to the session
+    Sessions->>DB: Create TypingSession with rules, versions & attach GenerationAttempts
     Sessions-->>API: Assignment DTO
     API-->>Web: 201 sessionId, text, source, issuedAt, expiresAt and rules
     Web-->>Student: Render passage and keyboard guide
 ```
-
-**Notes**
-
-- Settings and content loading happen outside the user-row transaction. The read transaction only protects owned learner state, including the enrollment and lesson snapshot used to resolve a course-bound alphabet.
-- Course-bound prerequisites are checked inside that read transaction, before commit.
-- Placement and review text is still spec-built and validated before persistence; they skip generation, not validation.
-- The effective generation specification is persisted privately in `rules.generation`; the assignment response exposes the stable assignment contract instead.
-- The `source` value reflects the path that produced the validated text (`cache`, `llm` or `fallback`). Starter development typically resolves to the fallback path because no LLM is configured.
 
 ### 3.2 Submit a session and persist the official result
 
@@ -361,78 +299,40 @@ sequenceDiagram
     participant Courses as CourseService
     participant DB as PostgreSQL via Prisma
 
-    Student->>Web: Finish the passage or reach the timer
+    Student->>Web: Finish the passage
     Web->>API: POST /api/v1/sessions/:id/submit with events and finishTimeMs
     API->>API: Authenticate, require owner, validate schema and CSRF
     API->>Sessions: submit(userId, sessionId, input)
-    Sessions->>Sessions: Canonicalize events and hash the payload with SHA-256
-    Sessions->>DB: BEGIN and lock the User row
-    Sessions->>DB: Read the owned TypingSession
-    alt Session is missing
-        Sessions-->>API: 404 NOT_FOUND
-    else Completed with identical hash
-        Sessions-->>API: Saved official result
-    else Completed with different hash
-        Sessions-->>API: 409 SESSION_CONFLICT
-    else Abandoned or expired
-        Sessions-->>API: 409 SESSION_UNAVAILABLE
+    Sessions->>Sessions: Canonicalize events and hash payload with SHA-256
+    Sessions->>DB: BEGIN and lock User row; read owned TypingSession
+    alt Session missing / conflict / expired
+        Sessions-->>API: 404 / 409 (or saved result on identical hash)
     else Created and live
-        Sessions->>Sessions: Check event count and clock tolerance
         Sessions->>Scoring: scoreSession(text, events, finishTimeMs, rules)
-        Scoring->>Scoring: validateLog, replay and summarizeEvidence
-        alt Replay or integrity failure
-            Scoring-->>Sessions: ReplayValidationError
+        Scoring->>Scoring: validateLog -> replay -> summarizeEvidence
+        alt Replay or policy failure
             Sessions-->>API: 422 INVALID_SUBMISSION
-        else Replay valid
-            Scoring-->>Sessions: Metrics, keyStats and pairStats
-        end
-        Sessions->>Sessions: Check minimum active time, inserts and maximum WPM
-        alt Policy failure
-            Sessions-->>API: 422 INVALID_SUBMISSION
-        end
-        Sessions->>Learning: updateKeyProgress with the mode gate result
-        Learning->>DB: Update KeyStat evidence and unlock eligible groups
-        opt Review mode
-            Sessions->>DB: Save the spaced-review schedule or reset failed keys
-        end
-        opt Placement mode
-            Sessions->>DB: Save placement evidence and mark placement complete
-        end
-        Sessions->>Rewards: applySessionRewards
-        alt Mode earns rewards
-            Rewards->>DB: Update User XP, level, streak and DailyActivity
-            Rewards->>DB: Insert deduplicated XpEvent and badge rows
-        else Mode does not earn rewards
-            Rewards-->>Sessions: Zero reward result
-        end
-        opt Course-bound learning session
-            Sessions->>Courses: evaluateCourseSessionEffect
-            Courses->>DB: Update CourseEnrollment progress and status
-        end
-        Sessions->>DB: Update TypingSession result, metrics, hash and KeystrokeLog
-        alt All writes succeed
-            Sessions->>DB: COMMIT
-            Sessions-->>API: Official result
-        else Any write fails
-            Sessions->>DB: ROLLBACK
-            Sessions-->>API: Retryable persistence failure
+        else Valid submission
+            Sessions->>Learning: updateKeyProgress(tx, userId, keyStats, rules)
+            Learning->>DB: Update KeyStat evidence, mastery & unlocks (+ review/placement)
+            opt Mode earns rewards (lesson, practice, review)
+                Sessions->>Rewards: applySessionRewards(tx, metrics, user)
+                Rewards->>DB: Update User XP, level, streak, DailyActivity, XpEvent & Badges
+            end
+            opt Course-bound learning session
+                Sessions->>Courses: evaluateCourseSessionEffect(tx, enrollment, metrics)
+                Courses->>DB: Update CourseEnrollment completedLessonIds & status
+            end
+            Sessions->>DB: Update TypingSession (result, hash) & insert KeystrokeLog
+            Sessions->>DB: COMMIT (or ROLLBACK on any error)
+            Sessions-->>API: Official result DTO
         end
     end
-    Note over Sessions,DB: Every error branch rolls back before returning its safe error code
-    API-->>Web: Result or safe error envelope
-    Web-->>Student: Show official metrics, rewards and next recommendation
+    API-->>Web: 200 Official result or safe error envelope
+    Web-->>Student: Display official metrics, rewards & next recommendation
 ```
 
-**Notes**
-
-- `scoreSession` is a thin orchestrator over `validateLog`, `replay` and `summarizeEvidence`. It never accepts a client-supplied score.
-- `updateKeyProgress` records evidence even when a session misses the gate, but mastery and group unlocks are only applied when the captured rules pass.
-- Rewards are deduplicated through `XpEvent` keys, and course progress uses the owned enrollment re-read under the same user lock.
-- The keystroke log is retained separately from the result and expires according to the captured retention policy.
-
 ## 4. Class diagram
-
-This diagram models the main runtime responsibilities. It deliberately leaves out presentation components and most admin-only course authoring details so the learning lifecycle stays readable.
 
 ```mermaid
 classDiagram
@@ -461,8 +361,8 @@ classDiagram
             <<service>>
             +register(input)
             +verify(input)
-            +resend(input)
             +login(input)
+            +loginWithGoogle(profile)
             +logout(sessionId)
             +forgot(input)
             +reset(input)
@@ -473,7 +373,6 @@ classDiagram
             +listForAdmin(actor, filters)
             +createAdmin(actor, input)
             +deactivateUser(actor, targetId)
-            +deleteUserByAdmin(actor, targetId)
             +changePassword(user, input)
             +remove(user, input)
         }
@@ -488,18 +387,15 @@ classDiagram
             +abandon(userId, sessionId)
             +history(userId)
             +get(userId, sessionId)
-            -assessReview(keyStats, reviewKeys, targetWpm)
-            -applyPlacementEvidence(tx, userId, keyStats, rules, instant)
-            -saveReviewSchedule(tx, userId, assessment, instant)
         }
         class GenerationService {
             <<service>>
             -client
             -textCache
             -totalBudgetMs
+            +isLlmPermittedForSpec(spec)
             +generateForSpec(params)
             +attachSessionAttempts(attempts, sessionId)
-            -recordAttempt(entry)
         }
         class CourseService {
             <<service>>
@@ -513,7 +409,6 @@ classDiagram
             <<service>>
             +applySessionRewards(tx, params)
             +getGamificationSummary(database, userId, now)
-            +backfillLegacyXpEvents(database, now)
         }
         class SettingsService {
             <<service>>
@@ -527,12 +422,7 @@ classDiagram
             +createAdmin(actor, input)
             +deactivateUser(actor, targetId)
             +revokeUserSessions(actor, targetId)
-            +deleteUser(actor, targetId)
-            +getContent(actor)
-            +validateContent(actor, bundle)
-            +activateContent(actor, payload)
-            +getSettings(actor)
-            +activateSettings(actor, input)
+            +listAuditLogs(actor, filters)
         }
     }
 
@@ -545,34 +435,27 @@ classDiagram
         class Feasibility {
             <<module>>
             +assessFeasibility(spec, content)
-            +minimumDrillLength(focusKeys, focusPairs, coverageCount)
             +isWordCompatible(word, allowedCharacters)
         }
         class FallbackGenerator {
             <<module>>
             +generateFallback(spec, options)
-            +generatePracticeText(keys, random, wordCount, options)
-            +selectPracticeFocus(keys, targetWpm, dueReviews, limit)
-            +keyWeight(row, targetWpm)
-            +seededRandom(seed)
+            +selectPracticeFocus(keys, targetWpm, dueReviews)
         }
         class ExerciseValidator {
             <<module>>
             +validateExerciseText(text, spec, options)
             +findBlockedMatches(text, blockedWords)
-            +normalizeWord(value)
         }
         class ContentBundleValidator {
             <<module>>
             +loadContentBundle(directory)
             +validateContentBundle(bundle)
             +getValidatedContent(options)
-            +buildValidatedContentSnapshot(bundle)
         }
         class AdaptiveEngine {
             <<module>>
             +computeAdaptiveProfile(params)
-            +calculateNextDifficulty(params)
             +updateKeyEvidence(row, sample, rules)
             +eligibleUnlocks(groups, stats)
         }
@@ -593,8 +476,7 @@ classDiagram
             <<module>>
             +evaluateCourseSessionEffect(params)
             +resolveLessonAlphabet(lesson, version, options)
-            +evaluateObjectiveCompletion(lesson, score, prior, options)
-            +isCourseCompleted(lessonStates)
+            +evaluateObjectiveCompletion(lesson, score, prior)
         }
     }
 
@@ -611,10 +493,7 @@ classDiagram
         class CourseRepository {
             <<repository>>
             +listPublished(filters)
-            +findByIdOrSlug(identifier)
-            +findEnrollmentForVersion(userId, versionId)
             +findOwnedEnrollment(userId, enrollmentId)
-            +createEnrollment(data)
             +updateEnrollmentProgress(enrollmentId, data)
         }
         class GenerationCache {
@@ -628,150 +507,53 @@ classDiagram
             +isConfigured
             +generate(params)
         }
-    }
-
-    namespace Contracts {
-        class GenerationSpec {
-            <<contract>>
-            +version
-            +mode
-            +allowedCharacters
-            +focusKeys
-            +focusPairs
-            +difficulty
-            +length
-            +themeId
-            +wordListIds
-            +course
-            +settingsVersion
-            +engineVersion
-            +contentVersion
-            +validationVersion
+        class GoogleOAuthClient {
+            <<module>>
+            +buildAuthorizationUrl(config, state)
+            +exchangeCodeAndVerifyIdToken(config, code, verifier)
         }
-        class ContentBundle {
-            <<contract>>
-            +version
-            +keyGroups
-            +themes
-            +wordLists
-            +blockedWords
-        }
-        class SessionRules {
-            <<contract>>
-            +modePolicyVersion
-            +pauseAllowed
-            +scoringVersion
-            +targetWpm
-            +timezone
-            +maxKeystrokes
-            +durationMs
-            +focusKeys
-            +reviewKeys
-            +courseContext
-            +generation
-        }
-        class OfficialResult {
-            <<contract>>
-            +sessionId
-            +status
-            +metrics
-            +passed
-            +rewards
-            +xpEarned
-            +masteredKeys
-            +unlockedKeys
-            +problemKeys
+        class MailerService {
+            <<module>>
+            +createMailer(config)
+            +verificationEmail(params)
+            +passwordResetEmail(params)
         }
     }
 
     ExpressApp *-- ApiRouter
     ApiRouter --> AuthMiddleware
-    ApiRouter --> SessionService : mounts student session routes
-    ApiRouter --> CourseService : mounts course routes
-    ApiRouter --> AdminService : mounts admin routes
-
-    AuthMiddleware --> AuthService : login and logout
-    AuthMiddleware --> UserService : profile operations
-
-    SessionService --> GenerationService : obtains validated text
-    SessionService --> ContentBundleValidator : loads validated content
-    SessionService --> SpecBuilder : builds the effective spec
-    SessionService --> AdaptiveEngine : selects focus and evaluates evidence
-    SessionService --> StatsService : persists key progress
-    SessionService --> ScoringEngine : replays the submission
-    SessionService --> GamificationService : applies rewards
-    SessionService --> CourseRepository : updates owned course progress
-
-    GenerationService --> GenerationCache : cache lookup and store
-    GenerationService --> LlmClient : bounded generation
-    GenerationService --> FallbackGenerator : deterministic fallback
-    GenerationService --> ExerciseValidator : validates every source
-
-    ContentBundleValidator --> SpecBuilder : proves every group is feasible
-    ContentBundleValidator --> FallbackGenerator : proves a fallback exists
-    ContentBundleValidator --> ExerciseValidator : checks generated text
-    SpecBuilder --> Feasibility : rebuilds impossible constraints
-
-    CourseService --> CourseRepository : reads and writes enrollments
-    CourseService --> CourseProgress : evaluates lesson outcomes
-    AdminService --> ContentBundleValidator : validates and activates content
-    AdminService --> SettingsService : activates immutable policy
-    AdminService --> UserService : manages accounts
-
-    CourseRepository --> PrismaClient : queries
-    GenerationCache --> PrismaClient : reads and writes cache rows
-    SettingsService --> PrismaClient : reads and writes versions
-    GamificationService --> PrismaClient : writes rewards and activity
-    AuthService --> PrismaClient : writes users and sessions
-
-    SessionService ..> GenerationSpec : persists its effective form
-    GenerationService ..> GenerationSpec : consumes
-    ExerciseValidator ..> GenerationSpec : checks
-    ContentBundleValidator ..> ContentBundle : validates
-    SessionService ..> SessionRules : captures at start
-    SessionService ..> OfficialResult : returns after submit
+    ApiRouter --> SessionService
+    ApiRouter --> CourseService
+    ApiRouter --> AdminService
+    AuthMiddleware --> AuthService
+    AuthMiddleware --> UserService
+    AuthService --> GoogleOAuthClient
+    AuthService --> MailerService
+    AuthService --> PrismaClient
+    SessionService --> GenerationService
+    SessionService --> ContentBundleValidator
+    SessionService --> SpecBuilder
+    SessionService --> AdaptiveEngine
+    SessionService --> StatsService
+    SessionService --> ScoringEngine
+    SessionService --> GamificationService
+    SessionService --> CourseRepository
+    GenerationService --> GenerationCache
+    GenerationService --> LlmClient
+    GenerationService --> FallbackGenerator
+    GenerationService --> ExerciseValidator
+    CourseService --> CourseRepository
+    CourseService --> CourseProgress
+    CourseRepository --> PrismaClient
+    GenerationCache --> PrismaClient
+    GamificationService --> PrismaClient
 ```
 
-**Class-to-file mapping**
+## 5. Entity-relationship diagrams (22 active PostgreSQL tables)
 
-| Diagram class | Implementation |
-| --- | --- |
-| `ExpressApp` | `server/src/app.js` |
-| `ApiRouter` | `server/src/routes.js` |
-| `AuthMiddleware` | `server/src/middleware/auth.js` |
-| `AuthService` | `server/src/modules/auth/service.js` |
-| `UserService` | `server/src/modules/users/service.js` |
-| `SessionService` | `server/src/modules/sessions/service.js` |
-| `GenerationService` | `server/src/modules/generation/service.js` |
-| `CourseService` | `server/src/modules/courses/service.js` |
-| `GamificationService` | `server/src/modules/gamification/service.js` |
-| `SettingsService` | `server/src/modules/settings/service.js` |
-| `AdminService` | `server/src/modules/admin/service.js` |
-| `SpecBuilder` | `server/src/modules/adaptive/buildSpec.js` |
-| `Feasibility` | `server/src/modules/generation/feasibility.js` |
-| `FallbackGenerator` | `server/src/modules/generation/fallbackGenerator.js` |
-| `ExerciseValidator` | `server/src/modules/generation/validator.js` |
-| `ContentBundleValidator` | `server/src/modules/generation/content.js` |
-| `AdaptiveEngine` | `server/src/modules/adaptive/difficulty.js`, `mastery.js`, `statsUpdate.js` |
-| `StatsService` | `server/src/modules/stats/service.js` |
-| `ScoringEngine` | `server/src/modules/scoring/scoreSession.js`, `replay.js`, `logValidator.js`, `evidence.js` |
-| `CourseProgress` | `server/src/modules/courses/service.js`, `progress.js` |
-| `PrismaClient` | `server/src/db/prisma.js` and generated Prisma client |
-| `CourseRepository` | `server/src/modules/courses/repository.js` |
-| `GenerationCache` | `server/src/modules/generation/cache.js` |
-| `LlmClient` | `server/src/integrations/llm/client.js` |
+The ERDs are physical models of the active runtime tables in [`server/prisma/schema.prisma`](../server/prisma/schema.prisma).
 
-**Notes**
-
-- `AdaptiveEngine` is a grouped responsibility: the implementation spreads pure difficulty, mastery and evidence functions across several modules. The grouping keeps the class diagram readable.
-- `CourseProgress` also has a pure module (`progress.js`) and service-level orchestration (`service.js`). The class box represents both.
-- The diagram does not imply inheritance. JavaScript module composition and factory functions are mapped to UML associations and dependencies.
-
-## 5. Entity-relationship diagrams
-
-The ERDs are physical models of [`schema.prisma`](../server/prisma/schema.prisma). They show primary keys, foreign keys, unique constraints, composite primary keys and crow's-foot cardinalities. Attributes are selected for operational meaning; the Prisma schema remains the exhaustive field list.
-
-### 5.1 Identity, learning and session data
+### 5.1 Identity, learning, sessions and gamification
 
 ```mermaid
 erDiagram
@@ -795,17 +577,17 @@ erDiagram
         string email UK
         string pendingEmail UK
         string passwordHash
+        string googleId UK
+        string authProvider
         string role
         boolean isActive
         datetime emailVerifiedAt
-        datetime createdAt
-        datetime updatedAt
         string name
+        string username UK
+        string experienceLevel
         string timezone
         int targetWpm
         int dailyGoalMinutes
-        boolean largeText
-        boolean reducedPressure
         string themePreference
         string uiLocale
         boolean placementDone
@@ -850,7 +632,6 @@ erDiagram
         int reviewStage
         datetime lastReviewAt
         datetime nextReviewAt
-        datetime updatedAt
     }
 
     SETTING_VERSION {
@@ -868,11 +649,6 @@ erDiagram
         string status
         json rules
         string settingsId FK
-        string engineVersion
-        datetime startedAt
-        datetime expiresAt
-        datetime completedAt
-        float durationMs
         float grossWpm
         float netWpm
         float rawAccuracy
@@ -912,12 +688,10 @@ erDiagram
         uuid id PK
         uuid userId FK
         uuid sessionId
-        string eventKey
+        string eventKey UK
         string type
         int amount
         string localDate
-        string timezone
-        json metadata
         datetime createdAt
     }
 
@@ -931,13 +705,6 @@ erDiagram
         datetime createdAt
     }
 ```
-
-**Caveats**
-
-- `KEY_STAT.key` is a single-character column, not a foreign key to `KEY_GROUP`. Group membership is a logical convention encoded in the `KEY_GROUP.keys` character string (for example `asdfjkl`); no database constraint enforces that a stat key belongs to a group.
-- `XP_EVENT.sessionId` and `GenerationAttempt.sessionId` are correlation fields, not foreign keys. This preserves the reward ledger if a session row is removed or retained separately.
-- `ADMIN_AUDIT_LOG.adminId` is optional because an audit entry survives deletion of the admin account.
-- `USER.pendingEmail` is nullable but unique; it stores a requested email change before confirmation.
 
 ### 5.2 Courses and authored content
 
@@ -968,20 +735,16 @@ erDiagram
         uuid courseId FK
         string versionLabel
         string title
-        string description
         string level
         string topic
         string status
         float estimatedHours
         string keyFocus
-        json tags
         json prerequisites
         json objectives
         json units
         int revision
         datetime publishedAt
-        datetime createdAt
-        datetime updatedAt
     }
 
     COURSE_ENROLLMENT {
@@ -1013,29 +776,11 @@ erDiagram
     }
 ```
 
-**Caveats**
-
-- A published `CourseVersion` is an immutable snapshot. Enrollments keep the version they captured even when a successor version is published.
-- `COURSE_ENROLLMENT` has a unique `(userId, courseVersionId)` constraint, which makes identical enrollment retries idempotent.
-- `WORD` and `BLOCKED_WORD` are the persisted content tables used by admin activation. The reviewed source files under `server/prisma/content/` remain the authoring and validation input.
-- `USER` is repeated from ERD 5.1 only to keep the enrollment relationship readable.
-
-### 5.3 Generation, jobs and community data
+### 5.3 Generation cache and background jobs
 
 ```mermaid
 erDiagram
     direction TB
-
-    USER |o--o{ FORUM_THREAD : authors
-    FORUM_THREAD ||--o{ FORUM_POST : contains
-    USER ||--o{ FORUM_POST : writes
-    FORUM_POST ||--o{ FORUM_REPORT : receives
-    USER ||--o{ FORUM_REPORT : reports
-
-    USER {
-        uuid id PK
-        string email UK
-    }
 
     PRACTICE_TEXT {
         uuid id PK
@@ -1082,60 +827,16 @@ erDiagram
         string lastErrorSummary
         datetime updatedAt
     }
-
-    FORUM_THREAD {
-        uuid id PK
-        uuid userId FK
-        string title
-        boolean isPinned
-        boolean isHidden
-        datetime createdAt
-    }
-
-    FORUM_POST {
-        uuid id PK
-        uuid threadId FK
-        uuid userId FK
-        string content
-        boolean isHidden
-        boolean isAccepted
-        datetime createdAt
-    }
-
-    FORUM_REPORT {
-        uuid id PK
-        uuid postId FK
-        uuid reporterId FK
-        string reason
-        string status
-        datetime createdAt
-    }
 ```
-
-**Caveats**
-
-- `PRACTICE_TEXT` is keyed by a compatibility hash, not by user or session. It stores validated text and the exact spec/content/validation/settings/cache versions used to produce it.
-- `GENERATION_ATTEMPT.userId` and `GENERATION_ATTEMPT.sessionId` are diagnostic correlation fields without foreign keys, so attempt history can outlive a session.
-- `JOB_RUN` is a durable lease/checkpoint record for maintenance and text pre-generation jobs. It has no foreign keys.
-- `FORUM_THREAD.userId` is optional and set to null when an author deletes an account, preserving replies from other users. `FORUM_POST.userId` and `FORUM_REPORT.reporterId` are required and cascade.
-- Forum routes and full moderation behaviour are not part of the current runtime boundary even though the schema concepts are retained.
 
 ## 6. Cross-diagram consistency
 
 | Concept | Activity | Sequence | Class | ERD |
 | --- | --- | --- | --- | --- |
-| Content validation gates session start | 2.1 | 3.1 | `ContentBundleValidator`, `ExerciseValidator` | `KEY_GROUP`, `THEME`, `WORD`, `BLOCKED_WORD`, `PRACTICE_TEXT` |
-| Effective generation spec | 2.1 | 3.1 | `SpecBuilder`, `Feasibility`, `GenerationSpec` | `PRACTICE_TEXT.spec` |
-| Official replay and metrics | 2.2 | 3.2 | `ScoringEngine` | `TYPING_SESSION.result`, metric columns |
+| Content validation gates start | 2.1 | 3.1 | `ContentBundleValidator`, `ExerciseValidator` | `KEY_GROUP`, `THEME`, `WORD`, `BLOCKED_WORD`, `PRACTICE_TEXT` |
+| LLM restricted to practice & review | 2.1 | 3.1 | `GenerationService.isLlmPermittedForSpec` | `PRACTICE_TEXT`, `GENERATION_ATTEMPT` |
+| Official replay and metrics | 2.2 | 3.2 | `ScoringEngine` | `TYPING_SESSION.result`, `KEYSTROKE_LOG` |
 | Per-key learning evidence | 2.2 | 3.2 | `AdaptiveEngine`, `StatsService` | `KEY_STAT` |
 | Rewards and streak | 2.2 | 3.2 | `GamificationService` | `XP_EVENT`, `DAILY_ACTIVITY`, `USER_BADGE` |
-| Course lesson progress | 2.2 | 3.2 | `CourseService`, `CourseProgress` | `COURSE_ENROLLMENT` |
-| Retry-safe result save | 2.2 | 3.2 | `SessionService`, `PrismaClient` | `TYPING_SESSION.payloadHash` |
-
-## 7. Known limits of these models
-
-- The diagrams describe the implemented backend boundary. The browser currently wires the practice flow; non-practice mode presentation and full course UI remain frontend integration work.
-- Forum runtime routes and the complete admin analytics surface are not modelled as implemented behaviour.
-- The activity and sequence diagrams show one representative start and submit path. Course authoring, admin content activation and account recovery have their own service flows and are intentionally outside this document.
-- The ERDs do not attempt to reproduce PostgreSQL indexes, defaults, `onDelete` actions or every `@db` native type. Those details remain in `schema.prisma` and the additive migrations.
-- Mermaid rendering can vary by viewer. The source blocks are the canonical diagram definitions; regenerate images from the Markdown rather than editing exported SVG files.
+| Versioned course progress | 2.1, 2.2 | 3.1, 3.2 | `CourseService`, `CourseProgress` | `COURSE`, `COURSE_VERSION`, `COURSE_ENROLLMENT` |
+| Google OAuth 2.0 & local auth | — | — | `AuthService`, `GoogleOAuthClient`, `MailerService` | `USER`, `AUTH_SESSION`, `EMAIL_TOKEN` |

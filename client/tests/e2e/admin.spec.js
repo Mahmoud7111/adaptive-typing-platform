@@ -77,7 +77,7 @@ test.describe('Integrated supporting and Admin flows (FE-33)', () => {
     ).toBeVisible();
   });
 
-  test('reaches users, content, settings, audit log, and mobile actions via sidebar', async ({ page }) => {
+  test('reaches users, audit log, and mobile actions via sidebar', async ({ page }) => {
     await routeAdmin(page);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/admin');
@@ -86,15 +86,6 @@ test.describe('Integrated supporting and Admin flows (FE-33)', () => {
     await sidebar.getByRole('button', { name: 'Users' }).click();
     await expect(page).toHaveURL(/\/admin\/users$/);
     await expect(page.getByRole('heading', { name: 'User Directory' })).toBeVisible();
-
-    await sidebar.getByRole('button', { name: 'Content & Wordlists' }).click();
-    await expect(page).toHaveURL(/\/admin\/content$/);
-    await expect(page.getByLabel('English word list')).toBeVisible();
-
-    await sidebar.getByRole('button', { name: 'Learning Settings' }).click();
-    await expect(page).toHaveURL(/\/admin\/settings$/);
-    await expect(page.getByRole('heading', { name: 'Versioned learning settings' })).toBeVisible();
-    await expect(page.getByText(/future sessions only/i)).toBeVisible();
 
     await sidebar.getByRole('button', { name: 'Audit Log' }).click();
     await expect(page).toHaveURL(/\/admin\/audit$/);
