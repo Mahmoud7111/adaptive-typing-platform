@@ -3,7 +3,7 @@
  * Supports creating new drafts, editing existing drafts, immutable published inspection,
  * successor draft branching, dirty-state tracking, and stale-edit conflict resolution.
  */
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from '../../../../i18n/useTranslation.js';
 import {
@@ -11,7 +11,6 @@ import {
   useSaveCourseDraft,
   useCreateSuccessorDraft,
   useArchiveCourse,
-  useAdminCourseScenario,
 } from '../hooks/useAdminCourses.js';
 import { CourseMetadataForm } from '../components/CourseMetadataForm.jsx';
 import { UnitEditor } from '../components/UnitEditor.jsx';
@@ -23,7 +22,6 @@ import {
   prepareCourseForSave,
   validateAdminCourseForm,
 } from '../courseFormValidation.js';
-import { setAdminCourseScenario } from '../../../../api/adminCourses.js';
 import { Loading } from '../../../../components/Loading.jsx';
 import { ErrorMessage } from '../../../../components/ErrorMessage.jsx';
 import { Dialog } from '../../../../components/ui/Dialog.jsx';
@@ -58,8 +56,6 @@ const BLANK_DRAFT = {
 function CourseEditorForm({
   initialCourse,
   isNew,
-  scenario,
-  setScenario,
   onRefetch,
 }) {
   const navigate = useNavigate();
@@ -79,12 +75,6 @@ function CourseEditorForm({
   const [activeTab, setActiveTab] = useState('metadata'); // 'metadata' | 'units'
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const [showPublishDialog, setShowPublishDialog] = useState(false);
-
-  // Reviewer scenarios live in module memory, so leaving the editor must clear
-  // any simulated failure to avoid a false conflict banner on later course edits.
-  useEffect(() => {
-    return () => setAdminCourseScenario('default');
-  }, []);
 
   const isDirty = JSON.stringify(formState) !== initialSnapshot;
   const isReadOnly = formState.status === 'published' || formState.status === 'archived';
@@ -222,10 +212,6 @@ function CourseEditorForm({
         setShowAllErrors(false);
         setSaveSuccessNotice(true);
         setTimeout(() => setSaveSuccessNotice(false), 5000);
-        if (scenario !== 'default') {
-          setScenario('default');
-        }
-
         if (isNew && res.course.id) {
           navigate(`/admin/courses/${res.course.id}/edit`, { replace: true });
         }
@@ -233,17 +219,13 @@ function CourseEditorForm({
     } catch (err) {
       const failure = classifyCourseDraftSaveError(err, t);
       if (failure.kind === 'conflict') {
-        // Stale-edit conflict detected (SYS-62). A simulated reviewer scenario
-        // is one-shot: reset it so retrying with forceSave can reach the API.
+        // Stale-edit conflict detected (SYS-62).
         setConflictData({
           message: failure.message,
           expectedRevision,
           serverRevision:
             typeof err?.serverRevision === 'number' ? err.serverRevision : null,
         });
-        if (scenario !== 'default') {
-          setScenario('default');
-        }
       } else if (failure.kind === 'field') {
         // Keep the draft on screen and point at the conflicting field.
         setSaveErrors({ [failure.field]: failure.message });
@@ -313,66 +295,6 @@ function CourseEditorForm({
 
   return (
     <div className="mx-auto my-0 max-w-270 pb-12">
-      {/* Reviewer Demonstration Scenario Switcher */}
-      <aside
-        aria-label="Reviewer demonstration controls"
-        className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-control border border-border-subtle bg-subtle/70 px-4 py-2.5 text-[13px]"
-      >
-        <div className="flex items-center gap-2">
-          <span className="font-bold text-ink">Reviewer Scenario (FE-22):</span>
-          <select
-            value={scenario}
-            onChange={(e) => setScenario(e.target.value)}
-            aria-label="Select simulation scenario for review"
-            className="rounded-control border border-border-control bg-surface px-2.5 py-1 text-[13px] font-medium text-ink"
-          >
-            <option value="default">Default (Normal Draft Saving)</option>
-            <option value="conflict">Simulate Stale-Edit Conflict (409)</option>
-            <option value="serverError">Simulate Server Error (500)</option>
-          </select>
-        </div>
-        <span className="rounded bg-surface px-2 py-0.5 font-mono text-[11px] text-muted shadow-xs">
-          SYS-58 / SYS-62 Fixture Mode
-        </span>
-      </aside>
-
-      {scenario !== 'default' && (
-        <div
-          role="status"
-          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-control border border-warning-accent bg-warning-soft/50 px-4 py-3 text-[13px] text-ink"
-        >
-          <div className="flex items-start gap-2.5">
-            <AlertCircleIcon
-              size={17}
-              className="mt-0.5 shrink-0 text-warning-text"
-              aria-hidden="true"
-            />
-            <div>
-              <p className="font-bold">
-                {t('adminCourses.scenarioWarningTitle') ||
-                  'Reviewer simulation is active'}
-              </p>
-              <p className="mt-0.5 text-muted">
-                {scenario === 'conflict'
-                  ? t('adminCourses.scenarioWarningConflict') ||
-                    'Saving will simulate a stale-edit conflict until you reset the scenario.'
-                  : scenario === 'serverError'
-                    ? t('adminCourses.scenarioWarningServerError') ||
-                      'Saving will simulate a server error until you reset the scenario.'
-                    : t('adminCourses.scenarioWarningGeneral') ||
-                      'Reviewer fixture behavior is active for this screen.'}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setScenario('default')}
-            className="inline-flex min-h-8 items-center rounded-control border border-border-control bg-surface px-3 text-[12px] font-bold text-ink transition-colors hover:bg-subtle"
-          >
-            {t('adminCourses.resetScenario') || 'Reset to Default'}
-          </button>
-        </div>
-      )}
 
       {/* Navigation and Actions Header */}
       <div className="mb-6 flex flex-col items-start justify-between gap-4 border-b border-border-subtle pb-5 md:flex-row md:items-center">
@@ -509,25 +431,6 @@ function CourseEditorForm({
           )}
         </div>
       </div>
-
-      {/* Immutable Notice Banner */}
-      {isReadOnly && (
-        <div
-          role="note"
-          className="mb-6 flex items-start gap-3 rounded-card border border-border-subtle bg-subtle p-4 text-[14px]"
-        >
-          <AlertCircleIcon size={20} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
-          <div className="flex-1">
-            <h4 className="font-bold text-ink">
-              {t('adminCourses.immutableTitle') || 'Published Course Version is Immutable (SYS-62)'}
-            </h4>
-            <p className="mt-1 text-muted">
-              {t('adminCourses.immutableDescription') ||
-                'To protect active student enrollments and historical replay evidence, modifications cannot be directly saved to a published or archived course. Click "Create Successor Draft" to draft an upgraded version (e.g. v2.0.0-draft).'}
-            </p>
-          </div>
-        </div>
-      )}
 
       {/* Stale-Edit Conflict Banner (SYS-62) */}
       {conflictData && (
@@ -764,7 +667,6 @@ export function CourseEditorPage() {
   const isNew = !courseId || courseId === 'new';
 
   const { data, isLoading, isError, error, refetch } = useAdminCourse(courseId);
-  const { scenario, setScenario } = useAdminCourseScenario();
 
   if (isLoading && !isNew) {
     return (
@@ -800,8 +702,6 @@ export function CourseEditorPage() {
       key={formKey}
       initialCourse={initialCourse}
       isNew={isNew}
-      scenario={scenario}
-      setScenario={setScenario}
       onRefetch={refetch}
     />
   );

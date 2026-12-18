@@ -1,7 +1,7 @@
 /**
  * Lesson authoring component within course draft units (SYS-58, SYS-59, SYS-63).
- * Supports editing lesson metadata, introduced keys, shared skill completion criteria,
- * content references, and DAG prerequisites, with inline validation error highlighting.
+ * Supports editing lesson metadata, introduced keys, authored lesson text, and
+ * shared skill completion criteria, with inline validation error highlighting.
  */
 import { useState, useRef } from 'react';
 import { useTranslation } from '../../../../i18n/useTranslation.js';
@@ -41,7 +41,6 @@ function fieldClass(hasError, extra = '') {
 
 export function LessonEditor({
   lessons = [],
-  allCourseLessons = [],
   onChange,
   readOnly = false,
   validationIssues = [],
@@ -133,17 +132,6 @@ export function LessonEditor({
       lessonKey: getLessonErrorKey(lesson, index),
       field: 'keysIntroduced',
     });
-  };
-
-  const handleTogglePrerequisite = (index, prereqId) => {
-    if (readOnly) return;
-    const lesson = lessons[index];
-    const current = Array.isArray(lesson.prerequisites) ? lesson.prerequisites : [];
-    const exists = current.includes(prereqId);
-    const nextPrereqs = exists
-      ? current.filter((id) => id !== prereqId)
-      : [...current, prereqId];
-    handleUpdateLesson(index, 'prerequisites', nextPrereqs);
   };
 
   const handleMoveUp = (index) => {
@@ -242,8 +230,6 @@ export function LessonEditor({
               typeof lesson.keysIntroducedInput === 'string'
                 ? lesson.keysIntroducedInput
                 : formatIntroducedKeysForInput(lesson.keysIntroduced);
-            const prereqs = Array.isArray(lesson.prerequisites) ? lesson.prerequisites : [];
-            const availablePrereqs = allCourseLessons.filter((item) => item.id !== lesson.id);
 
             return (
               <div
@@ -504,35 +490,6 @@ export function LessonEditor({
                       </p>
                     </div>
 
-                    <div>
-                      <label
-                        htmlFor={`lesson-content-ref-${lesson.id}`}
-                        className="mb-1 block text-[12px] font-bold text-ink"
-                      >
-                        {t('adminCourses.contentRefLabel') || 'Content / Fallback Reference'}
-                      </label>
-                      <input
-                        id={`lesson-content-ref-${lesson.id}`}
-                        type="text"
-                        dir="ltr"
-                        value={lesson.contentRef || ''}
-                        onChange={(e) => handleUpdateLesson(idx, 'contentRef', e.target.value)}
-                        disabled={readOnly}
-                        placeholder="e.g. home-row-anchors"
-                        aria-invalid={Boolean(fieldErrors.contentRef) || undefined}
-                        aria-describedby={
-                          fieldErrors.contentRef
-                            ? `lesson-content-ref-error-${lesson.id}`
-                            : undefined
-                        }
-                        className={fieldClass(Boolean(fieldErrors.contentRef), 'font-mono')}
-                      />
-                      <FieldError
-                        id={`lesson-content-ref-error-${lesson.id}`}
-                        message={fieldErrors.contentRef}
-                      />
-                    </div>
-
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
                         <label
@@ -603,43 +560,6 @@ export function LessonEditor({
                           message={fieldErrors.targetWpm}
                         />
                       </div>
-                    </div>
-
-                    {/* Lesson Prerequisites Selector */}
-                    <div className="sm:col-span-2">
-                      <span className="mb-1.5 block text-[12px] font-bold text-ink">
-                        {t('adminCourses.lessonPrerequisitesLabel') || 'Lesson Prerequisites (Same-Version DAG)'}
-                      </span>
-                      {availablePrereqs.length === 0 ? (
-                        <p className="text-[12px] text-muted">
-                          {t('adminCourses.noOtherLessons') || 'No other lessons in this course yet.'}
-                        </p>
-                      ) : (
-                        <div className="flex flex-wrap gap-2">
-                          {availablePrereqs.map((candidate) => {
-                            const checked = prereqs.includes(candidate.id);
-                            return (
-                              <label
-                                key={candidate.id}
-                                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-control border px-2.5 py-1 text-[12px] transition-colors ${
-                                  checked
-                                    ? 'border-action-primary bg-action-soft font-bold text-action-primary'
-                                    : 'border-border-subtle bg-surface text-muted hover:text-ink'
-                                } ${readOnly ? 'cursor-not-allowed opacity-70' : ''}`}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  disabled={readOnly}
-                                  onChange={() => handleTogglePrerequisite(idx, candidate.id)}
-                                  className="accent-action-primary"
-                                />
-                                <span>{candidate.title}</span>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      )}
                     </div>
                   </div>
                 )}
