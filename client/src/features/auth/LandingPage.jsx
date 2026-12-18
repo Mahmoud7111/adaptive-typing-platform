@@ -1,4 +1,11 @@
-/** Starter public landing: explains learning without fetching or inventing student data. */
+/**
+ * Public landing page: introduces TypeFlow's accuracy-first adaptive typing
+ * workflow without fetching or fabricating student data.
+ *
+ * Preserves the DESIGN.md v0.4 9-section order, semantic palette, bilingual
+ * RTL/LTR isolation, and one-shot reduced-motion-safe scroll reveals.
+ */
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '../../i18n/useTranslation.js';
 import {
@@ -105,6 +112,44 @@ function PracticeIllustration({ t }) {
 /** Existing callbacks own registration/login; all examples below are static explanations. */
 export function LandingPage({ onStartLearning, onLogin }) {
   const { t, isRTL } = useTranslation();
+  const rootRef = useRef(null);
+
+  // One-shot scroll reveal for marketing sections; instant under reduced-motion.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) {
+      return undefined;
+    }
+    const targets = [...root.querySelectorAll('[data-reveal]')];
+    const prefersReduced = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    )?.matches;
+
+    if (prefersReduced || typeof IntersectionObserver === 'undefined') {
+      for (const el of targets) {
+        el.setAttribute('data-visible', 'true');
+      }
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.setAttribute('data-visible', 'true');
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' },
+    );
+
+    for (const el of targets) {
+      observer.observe(el);
+    }
+
+    return () => observer.disconnect();
+  }, []);
 
   /** Native fragment navigation stays immediate and keeps keyboard focus at the section. */
   function focusExplanation() {
@@ -112,19 +157,19 @@ export function LandingPage({ onStartLearning, onLogin }) {
   }
 
   return (
-    <div className="landing-page">
+    <div ref={rootRef} className="landing-page">
       <section className="landing-hero landing-container" aria-labelledby="landing-title">
         <div className="landing-hero-copy">
           <h1 id="landing-title">{t('landing.title')}</h1>
           <p className="landing-lead">{t('landing.description')}</p>
           <div className="landing-actions">
-            <button type="button" className="landing-primary" onClick={onStartLearning}>
+            <button type="button" className="landing-primary tf-pressable" onClick={onStartLearning}>
               {t('landing.start')}
               <ArrowRightIcon size={19} className={isRTL ? 'rotate-180' : ''} />
             </button>
-            <Link to="/practice" className="landing-primary">
+            <Link to="/practice" className="landing-secondary tf-pressable">
               {t('guest.tryAsGuest')}
-              <ArrowRightIcon size={19} className={isRTL ? 'rotate-180' : ''} />
+              <ArrowRightIcon size={18} className={isRTL ? 'rotate-180' : ''} />
             </Link>
             <a href="#how-it-works" className="landing-text-link" onClick={focusExplanation}>
               {t('landing.howLink')}
@@ -138,7 +183,7 @@ export function LandingPage({ onStartLearning, onLogin }) {
         <PracticeIllustration t={t} />
       </section>
 
-      <section id="how-it-works" tabIndex={-1} className="landing-method" aria-labelledby="method-title">
+      <section id="how-it-works" tabIndex={-1} data-reveal className="landing-method" aria-labelledby="method-title">
         <div className="landing-container">
           <div className="landing-section-heading">
             <h2 id="method-title">{t('landing.methodTitle')}</h2>
@@ -178,7 +223,7 @@ export function LandingPage({ onStartLearning, onLogin }) {
         </div>
       </section>
 
-      <section className="landing-dashboard-preview" aria-labelledby="dashboard-preview-title">
+      <section data-reveal className="landing-dashboard-preview" aria-labelledby="dashboard-preview-title">
         <div className="landing-container">
           <div className="landing-dashboard-heading">
             <span className="landing-sample-label">{t('landing.showcaseLabel')}</span>
@@ -224,6 +269,7 @@ export function LandingPage({ onStartLearning, onLogin }) {
       </section>
 
       <section
+        data-reveal
         className="landing-touch-statement"
         aria-labelledby="touch-statement-title"
       >
@@ -300,6 +346,7 @@ export function LandingPage({ onStartLearning, onLogin }) {
 
       <section
         id="course-preview"
+        data-reveal
         className="landing-course"
         aria-labelledby="course-title"
       >
@@ -346,7 +393,7 @@ export function LandingPage({ onStartLearning, onLogin }) {
         </div>
       </section>
 
-      <section className="landing-focus-section" aria-labelledby="focus-section-title">
+      <section data-reveal className="landing-focus-section" aria-labelledby="focus-section-title">
         <div className="landing-container landing-focus-layout">
           <div>
             <h2 id="focus-section-title">{t('landing.personalTitle')}</h2>
@@ -415,7 +462,7 @@ export function LandingPage({ onStartLearning, onLogin }) {
         </div>
       </section>
 
-      <section id="questions" className="landing-faq" aria-labelledby="questions-title">
+      <section id="questions" data-reveal className="landing-faq" aria-labelledby="questions-title">
         <div className="landing-container landing-faq-inner">
           <div className="landing-section-heading">
             <h2 id="questions-title">{t('landing.questionsTitle')}</h2>
@@ -434,14 +481,14 @@ export function LandingPage({ onStartLearning, onLogin }) {
         </div>
       </section>
 
-      <section className="landing-closing" aria-labelledby="closing-title">
+      <section data-reveal className="landing-closing" aria-labelledby="closing-title">
         <div className="landing-container landing-closing-inner">
           <div className="landing-closing-copy">
             <h2 id="closing-title">{t('landing.closingTitle')}</h2>
             <p>{t('landing.closingDescription')}</p>
           </div>
           <div className="landing-actions">
-            <button type="button" className="landing-primary" onClick={onStartLearning}>
+            <button type="button" className="landing-primary tf-pressable" onClick={onStartLearning}>
               {t('landing.start')}
             </button>
             <button type="button" className="landing-text-link" onClick={onLogin}>

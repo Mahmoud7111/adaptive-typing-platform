@@ -1,3 +1,7 @@
+/**
+ * Public email verification confirmation page. Matches AuthModal and
+ * ForgotPasswordPage surface craft, control radii, and accessible status alerts.
+ */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { verifyEmail } from '../../../api/auth.js';
@@ -9,7 +13,7 @@ export function VerifyEmailPage({ token, onVerified }) {
   const [status, setStatus] = useState('ready');
   const [email, setEmail] = useState('');
 
-  const verify = async event => {
+  const verify = async (event) => {
     event.preventDefault();
     if (!token || status === 'verifying') return;
     setStatus('verifying');
@@ -18,38 +22,103 @@ export function VerifyEmailPage({ token, onVerified }) {
       setStatus('success');
       onVerified?.();
     } catch (error) {
-      setStatus(error?.code === 'INVALID_TOKEN' || error?.code === 'INVALID_REQUEST' ? 'invalid' : 'unavailable');
+      setStatus(
+        error?.code === 'INVALID_TOKEN' || error?.code === 'INVALID_REQUEST'
+          ? 'invalid'
+          : 'unavailable',
+      );
     }
   };
 
-  const message = status === 'success' ? t('auth.verifySuccess')
-    : status === 'invalid' ? t('auth.verifyFailure')
-      : status === 'unavailable' ? t('auth.verifyUnavailable')
-        : !token ? t('auth.verifyMissing') : t('auth.verifyDescription');
+  const message =
+    status === 'success'
+      ? t('auth.verifySuccess')
+      : status === 'invalid'
+        ? t('auth.verifyFailure')
+        : status === 'unavailable'
+          ? t('auth.verifyUnavailable')
+          : !token
+            ? t('auth.verifyMissing')
+            : t('auth.verifyDescription');
+
+  const isError = status === 'invalid' || status === 'unavailable';
 
   return (
-    <section className="mx-auto my-12 w-full max-w-xl px-5 sm:my-20" aria-labelledby="verify-email-title">
-      <div className="rounded-card border border-border-subtle bg-surface p-7 text-center shadow-popover sm:p-10">
-        <div className={`mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl ${status === 'success' ? 'bg-success-soft text-success-text' : 'bg-learning-soft text-learning-strong'}`} aria-hidden="true">
-          <ShieldIcon size={26} />
-        </div>
-        <h1 id="verify-email-title" className="mb-3 font-display text-2xl font-bold">{t('auth.verifyTitle')}</h1>
-        <p className={`mb-7 text-sm ${status === 'invalid' || status === 'unavailable' ? 'text-error-text' : status === 'success' ? 'text-success-text' : 'text-muted'}`} role={['invalid', 'unavailable'].includes(status) ? 'alert' : status === 'success' || !token ? 'status' : undefined}>
-          {message}
-        </p>
+    <div className="tf-public-surface bg-page text-ink">
+      <section
+        className="mx-auto my-10 w-full max-w-lg px-5 py-4 sm:my-16"
+        aria-labelledby="verify-email-title"
+      >
+        <div className="rounded-card border border-border-subtle bg-surface p-7 text-center shadow-popover sm:p-10">
+          <div
+            className={`mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl ${status === 'success' ? 'bg-success-soft text-success-text' : 'bg-learning-soft text-learning-strong'}`}
+            aria-hidden="true"
+          >
+            <ShieldIcon size={26} />
+          </div>
+          <h1
+            id="verify-email-title"
+            className="mb-2.5 font-display text-2xl font-extrabold tracking-tight text-ink"
+          >
+            {t('auth.verifyTitle')}
+          </h1>
+          <p
+            className={`mb-7 text-sm leading-relaxed ${isError ? 'text-error-text' : status === 'success' ? 'text-success-text' : 'text-muted'}`}
+            role={
+              isError
+                ? 'alert'
+                : status === 'success' || !token
+                  ? 'status'
+                  : undefined
+            }
+          >
+            {message}
+          </p>
 
-        {status === 'success' ? (
-          <Link to="/login" className="inline-flex min-h-12 items-center justify-center rounded-full bg-action-primary px-6 font-bold text-action-foreground shadow-primary hover:bg-action-hover">{t('auth.toLogin')}</Link>
-        ) : token ? (
-          <form onSubmit={verify} className="mx-auto max-w-sm text-start">
-            <label htmlFor="verification-email" className="mb-1.5 block text-sm font-bold">{t('auth.emailLabel')}</label>
-            <input id="verification-email" type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} className="mb-4 h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring focus:outline-none" />
-            <button type="submit" disabled={status === 'verifying'} className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-action-primary px-6 font-bold text-action-foreground shadow-primary hover:bg-action-hover disabled:cursor-wait disabled:bg-disabled-bg disabled:text-disabled-text">
-              {status === 'verifying' ? t('auth.verifyWorking') : t('auth.verifyAction')}
-            </button>
-          </form>
-        ) : null}
-      </div>
-    </section>
+          {status === 'success' ? (
+            <Link
+              to="/login"
+              className="tf-pressable inline-flex min-h-12 items-center justify-center rounded-control bg-action-primary px-6 font-bold text-action-foreground shadow-primary hover:bg-action-hover"
+            >
+              {t('auth.toLogin')}
+            </Link>
+          ) : token ? (
+            <form
+              onSubmit={verify}
+              className="mx-auto grid max-w-sm gap-4 text-start"
+            >
+              <div className="grid gap-1.5">
+                <label
+                  htmlFor="verification-email"
+                  className="text-sm font-bold text-ink"
+                >
+                  {t('auth.emailLabel')}
+                </label>
+                <input
+                  id="verification-email"
+                  type="email"
+                  dir="ltr"
+                  autoComplete="email"
+                  required
+                  placeholder="name@example.com"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  className="min-h-12 w-full rounded-control border border-border-control bg-surface px-4 text-base text-ink focus-visible:border-focus-ring"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={status === 'verifying'}
+                className="tf-pressable inline-flex min-h-12 w-full items-center justify-center rounded-control bg-action-primary px-6 font-bold text-action-foreground shadow-primary hover:bg-action-hover disabled:cursor-wait disabled:bg-disabled-bg disabled:text-disabled-text"
+              >
+                {status === 'verifying'
+                  ? t('auth.verifyWorking')
+                  : t('auth.verifyAction')}
+              </button>
+            </form>
+          ) : null}
+        </div>
+      </section>
+    </div>
   );
 }
