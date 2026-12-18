@@ -73,7 +73,7 @@ Remove-Item Env:NODE_ENV
    | `COOKIE_SAME_SITE` | Yes | `none` (required for cross-origin client → API cookies) |
    | `COOKIE_SECURE` | Yes | `true` |
    | `MAIL_FROM` | Optional | Verified sender (e.g. `TypeFlow <verified@domain.com>`); blank values fall back to default |
-   | `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` / `SMTP_USER` / `SMTP_PASSWORD` | Optional | Brevo or SMTP provider credentials |
+   | `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` / `SMTP_USER` / `SMTP_PASSWORD` | Optional | SMTP provider credentials (e.g. `smtp.gmail.com`, port `465`, `SMTP_SECURE=true`) |
    | `LLM_PROVIDER` / `LLM_API_KEY` / `LLM_MODEL` / `LLM_BASE_URL` | Optional | `none` (default fallback), `openai` (OpenAI/Groq/OpenRouter), or `gemini` |
    | `LLM_TIMEOUT_MS` / `LLM_TOTAL_BUDGET_MS` | Optional | Defaults `4000` / `7000` (recommended `8000` / `12000` for live LLM) |
    | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_CALLBACK_URL` | Optional | `https://<api-domain>/api/v1/auth/google/callback` |
