@@ -10,6 +10,20 @@ import { publicUser } from '../users/dto.js';
 
 const OAUTH_STATE_COOKIE = 'oauth_state';
 
+/**
+ * Choose the landing route after Google sign-in. Admins must land in their
+ * authorized shell because the client keeps `/dashboard` student-only.
+ */
+export function postOAuthDestination(user) {
+  if (user?.role === 'admin') {
+    return '/admin';
+  }
+  if (user?.role === 'student' && user?.placementDone === false) {
+    return '/placement';
+  }
+  return '/dashboard';
+}
+
 export function authRoutes(deps) {
   const router = Router();
   const service = createAuthService(deps);
@@ -61,10 +75,7 @@ export function authRoutes(deps) {
       });
       const { token, user } = await service.loginWithGoogle(identity);
       res.cookie('token', token, { ...cookieOptions(deps.config), maxAge: 7 * 86400000 });
-      const destination = user?.role === 'student' && user?.placementDone === false
-        ? '/placement'
-        : '/dashboard';
-      return res.redirect(302, clientRedirect(destination));
+      return res.redirect(302, clientRedirect(postOAuthDestination(user)));
     } catch (error) {
       if (error instanceof HttpError) {
         return res.redirect(302, clientRedirect('/login', { oauthError: error.code }));

@@ -377,6 +377,67 @@ test('GET /api/v1/auth/google and callback set HttpOnly cookies and redirect saf
   assert.equal(deniedRes.headers.location, `${CLIENT_URL}/login?oauthError=access_denied`);
 });
 
+test('Google OAuth callback redirects admin accounts to the admin shell', async () => {
+  const adminUser = {
+    id: '55555555-5555-4555-8555-555555555555',
+    email: 'admin-google@example.com',
+    passwordHash: null,
+    googleId: 'g-admin-route',
+    authProvider: 'google',
+    role: 'ADMIN',
+    isActive: true,
+    emailVerifiedAt: new Date(),
+    placementDone: true,
+  };
+  const { database } = createInMemoryAuthDb([adminUser]);
+  const fakeGoogleOAuth = {
+    isConfigured: true,
+    begin() {
+      return {
+        authorizationUrl: 'https://accounts.google.com/o/oauth2/v2/auth?state=admin-state',
+        stateToken: 'signed-admin-state-token',
+        maxAgeMs: 600_000,
+      };
+    },
+    async verifyCallback({ code, state, stateToken }) {
+      assert.equal(code, 'admin-code');
+      assert.equal(state, 'admin-state');
+      assert.equal(stateToken, 'signed-admin-state-token');
+      return {
+        googleId: 'g-admin-route',
+        email: 'admin-google@example.com',
+        name: 'Google Admin',
+        emailVerified: true,
+      };
+    },
+  };
+
+  const app = createApp({
+    clientUrl: CLIENT_URL,
+    config: { NODE_ENV: 'test', CLIENT_URL, JWT_SECRET },
+    database,
+    googleOAuth: fakeGoogleOAuth,
+    sendMail: async () => {},
+  });
+
+  const startRes = await request(app).get('/api/v1/auth/google').expect(302);
+  const stateCookie = startRes.headers['set-cookie'].find((cookie) =>
+    cookie.startsWith('oauth_state='),
+  );
+  assert.ok(stateCookie);
+
+  const callbackRes = await request(app)
+    .get('/api/v1/auth/google/callback?code=admin-code&state=admin-state')
+    .set('Cookie', stateCookie.split(';')[0])
+    .expect(302);
+  assert.equal(callbackRes.headers.location, `${CLIENT_URL}/admin`);
+  assert.ok(
+    callbackRes.headers['set-cookie'].some(
+      (cookie) => cookie.startsWith('token=') && cookie.includes('HttpOnly'),
+    ),
+  );
+});
+
 test('passwordless OAuth accounts support safe deletion and guard password-only operations', async () => {
   const oauthUserId = '44444444-4444-4444-8444-444444444444';
   const oauthUser = {
