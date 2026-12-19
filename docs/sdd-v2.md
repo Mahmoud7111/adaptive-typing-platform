@@ -1144,4 +1144,21 @@ key parity
 ## PASS
 
 
+6.2 Test traceability
+Test IDSRS Requirement ID(s)Automated Test File
+UT-01SYS-1, SYS-2, SYS-65server/tests/unit/auth-registration.test.js
+UT-02SYS-3, SYS-4, SYS-65server/tests/unit/google-oauth.test.js
+UT-03SYS-2, SYS-5, SYS-6server/tests/unit/mailer.test.js
+UT-04SYS-26, SYS-27, SYS-63server/tests/unit/llm-mode-restriction.test.js
+UT-05SYS-29, SYS-30, SYS-31server/tests/unit/scoring.test.js
+UT-06SYS-31, SYS-32, Decision 0014server/tests/unit/scoring.test.js
+UT-07SYS-22, SYS-23, SYS-24server/tests/unit/adaptive.test.js
+UT-08SYS-25, SYS-33server/tests/unit/review.test.js
+UT-09SYS-34, SYS-35, SYS-37server/tests/unit/migrated-logic.test.js
+UT-10SYS-57, SYS-59, SYS-60, SYS-64server/tests/unit/course-progress.test.js
+UT-11SYS-38, SYS-68server/tests/unit/progress-contracts.test.js
+UT-12SYS-53 – SYS-56, SYS-67, SYS-69client/tests/unit/guest-mode.test.js, design-
+parity.test.js
+TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
+Version 2.0 — 18 December 2026Page 19 of 19
 
