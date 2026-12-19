@@ -913,6 +913,235 @@ Figure 7e — Adaptive / Guest Typing Session with Live Provisional Metrics, Acc
 TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
 Version 2.0 — 18 December 2026Page 17 of 19
 
+- Testing design
+TypeFlow uses a multi-layered automated test suite: 293 passing unit tests across 45 discovered test files (npm test), guarded
+PostgreSQL integration tests (npm run test:integration), content-bundle validation (npm run content:validate), and Playwright
+E2E browser tests (including WCAG 2.2 AA axe-core checks in Light/Dark and EN/AR). Table 6.1 documents twelve representative unit
+test cases executed against the current v2 codebase.
+6.1 Unit test cases
+## Test
+## ID
+Class / functionScenarioInput / setupExpected result
+## Actual
+## /
+status
+## UT-
+## 01
+AuthService.registerExpanded
+registration
+validation
+& role
+stripping
+Valid name, email,
+password,
+confirmPassword,
+username + injected
+role: 'ADMIN'
+Persists STUDENT role, strips
+unknown fields, rejects
+duplicate username with 409
+## USERNAME_TAKEN
+## PASS
+## UT-
+## 02
+AuthService.loginWithGooglePre-
+account-
+takeover
+guard on
+unverified
+local
+account
+## Verified Google
+OIDC profile
+matching an existing
+unverified local email
+Rejects linking with 409
+## EMAIL_UNVERIFIED_CONFLICT;
+links only verified accounts
+## PASS
+## UT-
+## 03
+createMailer / verificationEmailTLS SMTP
+transport &
+## HTML XSS
+escaping
+Remote port
+587/465 config; user
+name containing
+## <script>
+Enforces TLS/STARTTLS; escapes
+HTML entities in email
+template; delivers over
+loopback SMTP
+## PASS
+## UT-
+## 04
+GenerationService.isLlmPermittedForSpecLLM
+restriction
+strictly to
+standalone
+practice &
+review
+Specs for lesson,
+course-bound
+practice,
+standalone
+practice, and
+review
+Zero LLM calls and zero LLM-
+cache reuse for courses/lessons;
+LLM permitted only in
+standalone practice/review
+## PASS
+## UT-
+## 05
+ScoringEngine.scoreSessionFixed
+perfect,
+corrected,
+and
+remaining-
+error
+metrics
+## Canonical
+insert/backspace
+events with known
+timestamps and
+pauses
+Exact Gross WPM, Net WPM,
+## Raw Accuracy, Final Accuracy;
+rejects client-supplied scores
+## PASS
+## UT-
+## 06
+ScoringEngine.validateLogRetired
+timed
+mode &
+invalid
+event
+stream
+rejection
+## Non-monotonic
+timestamps,
+tampered sequence,
+or retired mode:
+## 'timed'
+## Throws
+ReplayValidationError
+mapped to 422
+## INVALID_SUBMISSION
+## PASS
+## UT-
+## 07
+AdaptiveEngine.eligibleUnlocksPrerequisite
+## DAG
+unlocking
+& raw
+accuracy
+gate
+KeyStat rows with
+accuracy below vs.
+above 95% threshold
+and prerequisite
+states
+Unlocks successor key group
+only when prerequisite group
+keys meet accuracy & latency
+gates
+## PASS
+TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
+Version 2.0 — 18 December 2026Page 18 of 19
+
+## Test
+## ID
+Class / functionScenarioInput / setupExpected result
+## Actual
+## /
+status
+## UT-
+## 08
+spacedReview.assessKeyReviewSpaced-
+review
+stage
+progression
+& failure
+reset
+Due mastered keys
+passing (≥ 97% raw
+accuracy) vs. failing
+review
+Pass advances 1/3/7/14/30-day
+schedule; fail resets key to
+in_progress without
+relocking groups
+## PASS
+## UT-
+## 09
+SessionService.submitIdempotent
+retry &
+conflicting
+payload
+rejection
+Repeat submit with
+identical vs. altered
+event log on
+completed session
+Identical SHA-256 hash returns
+saved result without extra XP;
+mismatched hash returns 409
+## SESSION_CONFLICT
+## PASS
+## UT-
+## 10
+CourseProgress.evaluateCourseSessionEffectVersioned
+course
+lesson
+completion
+& course
+finish
+Owned enrollment
+bound to published
+CourseVersion
+passing final lesson
+Appends lesson ID to
+completedLessonIds and
+transitions enrollment to
+completed
+## PASS
+## UT-
+## 11
+progressResponseSchema / GET /progressUnified
+## Practice +
+## Course
+progress
+contract
+Combined payload
+of completed
+sessions, shared
+KeyStat array, and
+enrollments
+Validates unified DTO and
+rejects missing or malformed
+enrollment summaries
+## PASS
+## UT-
+## 12
+guestPassages & design-parity.test.jsGuest
+## Practice
+passages &
+## EN/AR +
+## Design
+token
+parity
+Guest passage
+lookup + full
+comparison of
+en.json/ar.json
+and CSS tokens
+Curated English QWERTY
+passages resolve safely with
+zero API writes; 100% EN/AR
+key parity
+## PASS
 
 
 
