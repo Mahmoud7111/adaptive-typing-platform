@@ -111,7 +111,15 @@ async function setup(
     }
     if (path === `/sessions/${assignment.sessionId}`) {
       return route.fulfill({
-        json: saved ? sessionResult : { ...assignment, status: 'created' },
+        json: saved
+          ? sessionResult
+          : {
+              sessionId: assignment.sessionId,
+              status: 'created',
+              mode: assignment.mode,
+              text: assignment.text,
+              expiresAt: assignment.expiresAt,
+            },
       });
     }
     if (path.endsWith('/abandon')) {
@@ -257,6 +265,33 @@ test('unfinished reload explains lost progress; explicit restart allocates one a
     page.getByRole('textbox', { name: 'Typing input stream' }),
   ).toBeAttached();
   expect(api.starts).toBe(1);
+});
+
+test('recovery notice floats above non-typing pages without pushing content down', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await setup(page, { pointer: true });
+  await page.goto('/dashboard');
+  await expect(
+    page.getByText('Typing progress was not stored', { exact: false }),
+  ).toBeVisible();
+
+  const layout = await page.evaluate(() => {
+    const notice = document
+      .getElementById('session-recovery-title')
+      ?.closest('section');
+    return {
+      noticePosition: notice ? getComputedStyle(notice).position : null,
+      noticeTop: notice?.getBoundingClientRect().top ?? null,
+      sidebarTop:
+        document.querySelector('aside')?.getBoundingClientRect().top ?? null,
+    };
+  });
+
+  expect(layout.noticePosition).toBe('fixed');
+  expect(layout.noticeTop).toBe(16);
+  expect(layout.sidebarTop).toBe(0);
 });
 
 test('typing survives preference/viewport changes; lost submission recovers and refreshes dashboard', async ({
