@@ -1,9 +1,9 @@
 /**
  * Accessible, deduplicated official reward toast notifications rendered outside
  * active typing. Uses pure CSS transitions + @starting-style for symmetric
- * bottom-edge entry/exit, pauses auto-dismiss on hover or keyboard focus, and
- * degrades cleanly under prefers-reduced-motion, prefers-reduced-transparency,
- * and user reducedPressure preferences.
+ * top-center overlay entry/exit, pauses auto-dismiss on hover or keyboard focus,
+ * and degrades cleanly under prefers-reduced-motion,
+ * prefers-reduced-transparency, and user reducedPressure preferences.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../hooks/useAuth.js';
@@ -181,13 +181,13 @@ export function RewardNotifications() {
     <section
       aria-label={t('achievements.notificationsLabel')}
       aria-live="polite"
-      className="pointer-events-none fixed bottom-4 end-4 z-50 flex w-[min(23rem,calc(100vw-2rem))] flex-col gap-2.5"
+      className="pointer-events-none fixed start-0 end-0 top-4 z-50 mx-auto flex w-[min(28rem,calc(100vw-2rem))] flex-col gap-2.5"
     >
       {notifications.length > 1 && (
         <button
           type="button"
           onClick={clearNotifications}
-          className="tf-pressable pointer-events-auto self-end rounded-full border border-border-subtle bg-surface/90 px-3.5 py-1.5 text-xs font-bold text-muted shadow-card backdrop-blur-md hover:border-border-control hover:bg-subtle hover:text-ink"
+          className="tf-pressable pointer-events-auto self-center rounded-full border border-border-subtle bg-surface/90 px-3.5 py-1.5 text-xs font-bold text-muted shadow-card backdrop-blur-md hover:border-border-control hover:bg-subtle hover:text-ink"
         >
           {t('achievements.dismissAll')}
         </button>

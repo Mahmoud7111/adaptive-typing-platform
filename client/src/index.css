@@ -2431,8 +2431,9 @@ textarea {
   z-index: 1;
 }
 
-/* Reward toast stack: CSS transitions + @starting-style (no keyframes on container),
-   translucent frosted material, start-edge accent bar, and hover-pausable countdown. */
+/* Reward toast stack: fixed top-center overlay (never shifts page layout),
+   CSS transitions + @starting-style (no keyframes on container), translucent
+   frosted material, start-edge accent bar, and hover-pausable countdown. */
 .tf-toast {
   position: relative;
   display: flex;
@@ -2460,7 +2461,7 @@ textarea {
 @starting-style {
   .tf-toast {
     opacity: 0;
-    transform: translateY(100%) scale(0.97);
+    transform: translateY(-0.75rem) scale(0.97);
   }
 }
 
@@ -2479,7 +2480,7 @@ textarea {
 
 .tf-toast[data-exiting="true"] {
   opacity: 0;
-  transform: translateY(100%) scale(0.97);
+  transform: translateY(-0.75rem) scale(0.97);
   transition:
     opacity 240ms var(--motion-ease-out),
     transform 240ms var(--motion-ease-out);

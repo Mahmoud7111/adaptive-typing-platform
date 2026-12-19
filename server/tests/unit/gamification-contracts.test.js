@@ -157,6 +157,69 @@ test('buildSessionRewardEvents deduplicates by server event ID, skips recovered 
   assert.deepEqual(placement, []);
 });
 
+test('buildSessionRewardEvents emits badge and goal toasts, keeps server streak IDs, and skips malformed events', () => {
+  const seenIds = new Set();
+  const sessionId = '20000000-0000-4000-8000-000000000004';
+  const result = {
+    sessionId,
+    xpEarned: 80,
+    level: 3,
+    leveledUp: true,
+    streak: 5,
+  };
+  const newRewards = [
+    { id: `xp:${sessionId}`, type: 'xp', amount: 80 },
+    { id: `level:${sessionId}:3`, type: 'level', level: 3 },
+    { id: `streak:${sessionId}:2026-12-19`, type: 'streak', streak: 5 },
+    { id: `goal:${sessionId}:2026-12-19`, type: 'goal' },
+    {
+      id: `badge:${sessionId}:first_session`,
+      type: 'badge',
+      badgeTitle: 'First Steps',
+    },
+    // Incomplete badge payloads must not render a blank toast.
+    { id: `badge:${sessionId}:missing_title`, type: 'badge' },
+    { id: `unknown:${sessionId}`, type: 'mystery' },
+  ];
+
+  const first = buildSessionRewardEvents(result, {
+    recovered: false,
+    newRewards,
+    seenIds,
+    mode: 'practice',
+  });
+
+  assert.deepEqual(first, [
+    { id: `xp:${sessionId}`, type: 'xp', amount: 80 },
+    { id: `level:${sessionId}:3`, type: 'level', level: 3 },
+    { id: `streak:${sessionId}:2026-12-19`, type: 'streak', streak: 5 },
+    { id: `goal:${sessionId}:2026-12-19`, type: 'goal' },
+    {
+      id: `badge:${sessionId}:first_session`,
+      type: 'badge',
+      badgeTitle: 'First Steps',
+    },
+  ]);
+
+  // Identical retry must not duplicate achievements or synthesize a second streak.
+  const duplicate = buildSessionRewardEvents(result, {
+    recovered: false,
+    newRewards,
+    seenIds,
+    mode: 'practice',
+  });
+  assert.deepEqual(duplicate, []);
+
+  // A recovered result never replays badge or goal celebrations.
+  const recovered = buildSessionRewardEvents(result, {
+    recovered: true,
+    newRewards,
+    seenIds: new Set(),
+    mode: 'practice',
+  });
+  assert.deepEqual(recovered, []);
+});
+
 test('en.json and ar.json contain matching achievements translation keys', () => {
   const en = JSON.parse(
     fs.readFileSync(

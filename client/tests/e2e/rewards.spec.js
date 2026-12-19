@@ -11,7 +11,7 @@ import {
 
 async function setupRewardsFlow(
   page,
-  { dropSubmit = false, recovered = false } = {},
+  { dropSubmit = false, recovered = false, achievementRewards = false } = {},
 ) {
   let currentUser = structuredClone(studentUser);
   currentUser.preferences = { themePreference: 'light', uiLocale: 'en' };
@@ -87,6 +87,20 @@ async function setupRewardsFlow(
         json: {
           ...sessionResult,
           sessionId: assignment.sessionId,
+          rewards: achievementRewards
+            ? [
+                ...sessionResult.rewards,
+                {
+                  id: `goal:${assignment.sessionId}:2026-10-19`,
+                  type: 'goal',
+                },
+                {
+                  id: `badge:${assignment.sessionId}:first_session`,
+                  type: 'badge',
+                  badgeTitle: 'First Steps',
+                },
+              ]
+            : sessionResult.rewards,
           xpEarned: 19,
           streak: 2,
         },
@@ -147,7 +161,10 @@ test('deduplicates identical server reward event IDs on fresh commit and clears 
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const mock = await setupRewardsFlow(page, { dropSubmit: false });
+  const mock = await setupRewardsFlow(page, {
+    dropSubmit: false,
+    achievementRewards: true,
+  });
   await page.goto('/dashboard');
   await page
     .getByRole('button', { name: 'Start adaptive practice', exact: true })
@@ -160,11 +177,14 @@ test('deduplicates identical server reward event IDs on fresh commit and clears 
   // Return to dashboard (RewardNotifications renders outside active typing in StudentShell).
   await page.getByRole('button', { name: 'Return to dashboard' }).click();
 
-  // Fresh commit renders deduplicated official reward notifications (streak + daily goal).
+  // Fresh commit renders deduplicated official reward notifications
+  // (XP, daily goal, badge, and synthesized streak totals).
   const region = page.getByRole('region', { name: 'Reward notifications' });
   await expect(region).toBeVisible();
-  await expect(region.getByRole('listitem')).toHaveCount(2);
+  await expect(region.getByRole('listitem')).toHaveCount(4);
   await expect(region).toContainText('2');
+  await expect(region).toContainText('Daily practice goal completed');
+  await expect(region).toContainText('Badge unlocked: First Steps');
 
   // Logging out and switching accounts must clear the previous user's notifications.
   mock.switchUser({
