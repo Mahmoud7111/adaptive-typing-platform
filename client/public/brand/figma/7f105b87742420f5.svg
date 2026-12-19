@@ -1,0 +1,22 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="500" height="152" viewBox="0 0 500 152" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Home-key anatomy / tactile ridge detail">
+<g id="Group">
+<path id="Vector" d="M4.95 43C4.95 36.4 8.25 32 14.85 29.8L100.65 13.3C106.15 12.2 111.1 13.85 115.5 18.25L141.9 43C145.2 46.3 146.85 50.7 146.85 56.2L143.55 90.85C142.45 95.25 139.15 98 133.65 99.1L42.9 117.25C38.5 118.35 34.1 116.7 29.7 112.3L6.6 89.2C3.3 85.9 2.2 81.5 3.3 76L4.95 43Z" fill="#D4D3D0" stroke-width="2.64" stroke="#242E3E"/>
+<path id="Vector_2" d="M11.55 38.05L102.3 19.9C105.6 18.8 108.9 19.9 112.2 23.2L133.65 44.65C136.95 47.95 135.85 50.15 130.35 51.25L42.9 69.4C39.6 70.5 36.3 69.4 33 66.1L11.55 38.05Z" fill="#F5F3F0" stroke-width="2.145" stroke="#242E3E"/>
+<g id="Vector_3" opacity="0.55">
+<path d="M41.25 72.7L39.6 107.35Z" fill="black"/>
+<path d="M41.25 72.7L39.6 107.35" stroke-width="1.65" stroke="#242E3E"/>
+</g>
+<g id="Vector_4">
+<path d="M67.65 57.85L89.1 52.9Z" fill="black"/>
+<path d="M67.65 57.85L89.1 52.9" stroke-width="4.125" stroke-linecap="round" stroke="#242E3E"/>
+</g>
+<path id="Vector_5" d="M57.75 49.6L46.2 34.75L69.3 29.8M52.8 41.35L69.3 38.05" stroke-width="4.62" stroke-linejoin="round" stroke="#242E3E"/>
+</g>
+<path id="Vector_6" d="M80 57L163 21H218" stroke-width="1.5" stroke="#242E3E"/>
+<path id="Vector_7" d="M80 60C81.6569 60 83 58.6569 83 57C83 55.3431 81.6569 54 80 54C78.3431 54 77 55.3431 77 57C77 58.6569 78.3431 60 80 60Z" fill="#FF8D43"/>
+<path id="Vector_8" d="M263 85C286.196 85 305 66.196 305 43C305 19.804 286.196 1 263 1C239.804 1 221 19.804 221 43C221 66.196 239.804 85 263 85Z" fill="#FBFAF8" stroke="#242E3E"/>
+<path id="Vector_9" d="M229 57L293 40M235 63L290 48" stroke="#C5C4BF"/>
+<path id="Vector_10" d="M240 48L279 38C283 36.6667 285.333 37.6667 286 41L285 44L245 55C241 55 239.333 52.6667 240 48Z" fill="#FF8D43" stroke="#242E3E"/>
+</g>
+</svg>

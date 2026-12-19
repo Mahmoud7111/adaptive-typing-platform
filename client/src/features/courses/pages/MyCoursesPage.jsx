@@ -54,14 +54,14 @@ export function MyCoursesPage() {
   ).length;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+    <div className="tf-page-enter mx-auto max-w-6xl px-4 py-6 sm:px-6">
       {/* Header */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="tf-reveal mb-6 flex flex-col gap-4 rounded-[20px] border border-border-subtle bg-surface p-5 shadow-card sm:flex-row sm:items-center sm:justify-between sm:p-7">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
             {t('courses.myCoursesTitle')}
           </h1>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1.5 text-sm text-muted">
             {t('courses.myCoursesSubtitle')}
           </p>
         </div>
@@ -69,10 +69,10 @@ export function MyCoursesPage() {
         <button
           type="button"
           onClick={() => navigate('/courses')}
-          className="inline-flex items-center gap-2 rounded-full bg-action-primary px-5 py-2 text-sm font-bold text-action-foreground shadow-primary transition-colors hover:bg-action-hover focus:outline-none focus:ring-2 focus:ring-action-focus"
+          className="tf-pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-action-primary px-5 py-2 text-sm font-bold text-action-foreground shadow-primary transition-colors hover:bg-action-hover"
         >
           <span>{t('courses.browseCatalogAction')}</span>
-          <ArrowRightIcon size={16} aria-hidden="true" />
+          <ArrowRightIcon size={16} className="rtl:rotate-180" aria-hidden="true" />
         </button>
       </div>
 

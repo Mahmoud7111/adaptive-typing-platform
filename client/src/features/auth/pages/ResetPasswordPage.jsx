@@ -54,12 +54,14 @@ export function ResetPasswordPage() {
   const isError = ['invalid', 'mismatch', 'error'].includes(status);
 
   return (
-    <div className="tf-public-surface bg-page text-ink">
+    <div className="tf-public-surface tf-page-enter bg-page text-ink">
       <section
         className="mx-auto my-10 w-full max-w-lg px-5 py-4 sm:my-16"
         aria-labelledby="reset-password-title"
       >
-        <div className="rounded-card border border-border-subtle bg-surface p-7 shadow-popover sm:p-10">
+        <div className="tf-reveal overflow-hidden rounded-[20px] border border-border-subtle bg-surface shadow-popover">
+          <div className="h-2 w-full bg-[#242E3E]" aria-hidden="true" />
+          <div className="p-7 sm:p-10">
           <div
             className={`mb-5 inline-flex size-12 items-center justify-center rounded-2xl ${status === 'success' ? 'bg-success-soft text-success-text' : 'bg-learning-soft text-learning-strong'}`}
             aria-hidden="true"
@@ -138,6 +140,7 @@ export function ResetPasswordPage() {
             <Link to="/login" className="landing-text-link">
               {t('auth.toLogin')}
             </Link>
+            </div>
           </div>
         </div>
       </section>

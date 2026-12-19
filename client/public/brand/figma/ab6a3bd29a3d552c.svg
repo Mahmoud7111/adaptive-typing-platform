@@ -1,0 +1,16 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="848" height="472" viewBox="0 0 848 472" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Home-row terrain / three contour terraces" clip-path="url(#clip0_0_56)">
+<path id="Vector" d="M0 0H275C238.333 30 194 53.6667 142 71C90 88.3333 42.6667 121.333 0 170V0Z" fill="#D5E9D6"/>
+<path id="Vector_2" d="M848 129C772 145 716.667 179.667 682 233C647.333 286.333 597.333 325.667 532 351C610 371.667 715.333 345.333 848 272V129Z" fill="#D6E5F7"/>
+<path id="Vector_3" d="M0 314C84 319.333 147.667 344.667 191 390C234.333 435.333 290 462.667 358 472H0V314Z" fill="#F3C9A4"/>
+<g id="Group" opacity="0.7">
+<path id="Vector_4" d="M0 142C50.6667 108 96.6667 85.6667 138 75C179.333 64.3333 220 39.3333 260 0" stroke="#A8B9A6"/>
+<path id="Vector_5" d="M0 151C50.6667 117 99.3333 94 146 82C192.667 70 234.667 42.6667 272 0" stroke="#A8B9A6"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_56">
+<rect width="848" height="472" fill="white"/>
+</clipPath>
+</defs>
+</svg>

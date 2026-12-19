@@ -65,14 +65,14 @@ export function ReviewPage({ onStartReview }) {
   const insufficientItems = queue?.insufficientCoverageItems ?? [];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+    <div className="tf-page-enter mx-auto max-w-5xl px-4 py-6 sm:px-6">
       {/* Header */}
-      <div className="tf-hero-banner mb-7 flex flex-col items-start justify-between gap-4 p-5 sm:flex-row sm:items-end sm:p-7">
+      <div className="tf-reveal mb-7 flex flex-col items-start justify-between gap-4 rounded-[20px] border border-border-subtle bg-[#242E3E] p-6 text-[#F5F3F0] shadow-card sm:flex-row sm:items-end sm:p-7">
         <div className="relative z-1">
-          <h1 className="font-display text-[32px] font-extrabold leading-[44px] tracking-tight text-ink max-md:text-[24px] max-md:leading-[32px]">
+          <h1 className="font-display text-[32px] font-extrabold leading-[44px] tracking-tight text-[#F5F3F0] max-md:text-[24px] max-md:leading-[32px]">
             {t('review.title') || 'Spaced Review Queue'}
           </h1>
-          <p className="mt-1.5 text-base text-muted">
+          <p className="mt-1.5 text-base text-[#F5F3F0]/85">
             {queue?.reason ||
               t('review.description') ||
               'Reinforce weak or due keys selected from your shared server evidence.'}
@@ -82,7 +82,7 @@ export function ReviewPage({ onStartReview }) {
         <button
           type="button"
           onClick={() => navigate('/progress')}
-          className="tf-pressable relative z-1 inline-flex min-h-11 items-center gap-2 rounded-full border border-border-control bg-surface px-5 text-sm font-bold text-ink transition-colors hover:border-learning-accent hover:bg-learning-soft hover:text-learning-strong"
+          className="tf-pressable relative z-1 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 text-sm font-bold text-[#F5F3F0] transition-colors hover:bg-white/20"
         >
           <span>{t('review.viewKeyboardMap') || 'Inspect Keyboard Map'}</span>
           <ArrowRightIcon size={14} className="rtl:rotate-180" aria-hidden="true" />

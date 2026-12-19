@@ -143,12 +143,12 @@ export function ProfileView({ user, onAccountDeleted, onPasswordChanged }) {
   };
 
   return (
-    <div className="max-w-195 my-0 mx-auto">
-      <header className="mb-7 border-b border-border-subtle pb-5">
-        <h1 className="font-display rtl:font-arabic text-[32px] leading-[44px] font-bold max-md:text-[24px] max-md:leading-[32px] mb-1.5">
+    <div className="tf-page-enter max-w-195 my-0 mx-auto">
+      <header className="tf-reveal mb-7 rounded-[20px] border border-border-subtle bg-[#242E3E] p-6 text-[#F5F3F0] shadow-card sm:p-7">
+        <h1 className="font-display rtl:font-arabic text-[32px] leading-[44px] font-bold text-[#F5F3F0] max-md:text-[24px] max-md:leading-[32px] mb-1.5">
           {t('profile.title')}
         </h1>
-        <p className="text-[16px] leading-[26px] font-normal text-muted">
+        <p className="text-[16px] leading-[26px] font-normal text-[#F5F3F0]/85">
           {t('profile.description')}
         </p>
       </header>

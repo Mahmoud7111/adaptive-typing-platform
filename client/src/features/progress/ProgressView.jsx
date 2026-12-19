@@ -259,7 +259,7 @@ export function ProgressView() {
   };
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-7">
+    <div className="tf-page-enter mx-auto flex max-w-6xl flex-col gap-7">
       {isError && (
         <div>
           <p role="status" className="mb-2 text-sm text-muted">

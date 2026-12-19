@@ -80,7 +80,7 @@ export function AchievementsView() {
   };
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-7">
+    <div className="tf-page-enter mx-auto flex max-w-5xl flex-col gap-7">
       {isError && (
         <div>
           <p role="status" className="mb-2 text-sm text-muted">
@@ -94,12 +94,12 @@ export function AchievementsView() {
         </div>
       )}
 
-      <header className="tf-hero-banner p-5 sm:p-7">
+      <header className="tf-reveal rounded-[20px] border border-border-subtle bg-[#242E3E] p-6 text-[#F5F3F0] shadow-card sm:p-8">
         <div className="relative z-1">
-          <h1 className="mb-1.5 font-display text-[32px] font-bold leading-[44px] max-md:text-[24px] max-md:leading-[32px]">
+          <h1 className="mb-1.5 font-display text-[32px] font-bold leading-[44px] text-[#F5F3F0] max-md:text-[24px] max-md:leading-[32px]">
             {t('achievements.title')}
           </h1>
-          <p className="text-muted">{t('achievements.description')}</p>
+          <p className="text-[#F5F3F0]/85">{t('achievements.description')}</p>
         </div>
       </header>
 

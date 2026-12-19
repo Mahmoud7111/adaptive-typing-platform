@@ -1,176 +1,304 @@
 /**
- * Public landing page: introduces TypeFlow's accuracy-first adaptive typing
- * workflow without fetching or fabricating student data.
+ * Public landing page: implements the Figma "01 Landing" (node 4:2) 9-section
+ * visual story following one keystroke from fingertip to saved evidence and an
+ * explained next drill, without fetching or fabricating live student records.
  *
- * Preserves the DESIGN.md v0.4 9-section order, semantic palette, bilingual
- * RTL/LTR isolation, and one-shot reduced-motion-safe scroll reveals.
+ * Preserves DESIGN.md section 9.3 frame order, Light/Dark semantic tokens,
+ * bilingual English/Arabic RTL shell with LTR exercise islands, and reduced-motion
+ * accessibility.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '../../i18n/useTranslation.js';
-import {
-  ArrowRightIcon,
-  KeyboardIcon,
-  CheckIcon,
-} from '../../components/ui/Icons.jsx';
 import { BrandLogo } from '../../components/ui/BrandLogo.jsx';
 import { AppearanceSelector } from '../../components/controls/AppearanceSelector.jsx';
 import { LanguageSelector } from '../../components/controls/LanguageSelector.jsx';
 
-const keyboardRows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
-const learningSteps = ['practice', 'result', 'next'];
-const DEMO_PASSAGE = 'a little practice finds your flow.';
-const DEMO_DEFAULT_INDEX = 18; // Highlights 'f' on initial paint and reduced-motion.
-
 /**
- * Decorative desktop QWERTY illustration with a gentle self-typing cadence.
- * Never captures user keystrokes or starts a session; stays static under
- * prefers-reduced-motion: reduce.
+ * Decorative home-row drill card from the Figma opening frame (node 65:356).
+ * Static illustration only: never captures keystrokes or starts a session.
+ *
+ * @param {object} props Component properties.
+ * @param {(key: string) => string} props.t Translation lookup function.
+ * @returns {import('react').ReactElement} Home-row drill preview card.
  */
-function PracticeIllustration({ t }) {
-  const [cursorIndex, setCursorIndex] = useState(DEMO_DEFAULT_INDEX);
-
-  useEffect(() => {
-    const prefersReduced = window.matchMedia?.(
-      '(prefers-reduced-motion: reduce)',
-    )?.matches;
-    if (prefersReduced) {
-      return undefined;
-    }
-
-    let timeoutId = null;
-    const scheduleNext = (current) => {
-      const isEndOfPhrase = current >= DEMO_PASSAGE.length - 1;
-      const nextIndex = isEndOfPhrase ? 0 : current + 1;
-      const delayMs = isEndOfPhrase ? 1600 : DEMO_PASSAGE[current] === ' ' ? 210 : 145;
-      timeoutId = window.setTimeout(() => {
-        setCursorIndex(nextIndex);
-        scheduleNext(nextIndex);
-      }, delayMs);
-    };
-
-    // Hold briefly on the iconic 'f' frame before beginning the live rhythm loop.
-    timeoutId = window.setTimeout(() => {
-      scheduleNext(DEMO_DEFAULT_INDEX);
-    }, 1100);
-
-    return () => {
-      if (timeoutId !== null) {
-        window.clearTimeout(timeoutId);
-      }
-    };
-  }, []);
-
-  const typedPrefix = DEMO_PASSAGE.slice(0, cursorIndex);
-  const activeChar = DEMO_PASSAGE[cursorIndex] ?? 'f';
-  const remainingSuffix = DEMO_PASSAGE.slice(cursorIndex + 1);
-  const activeKeyLower = activeChar.toLowerCase();
-  const isSpaceActive = activeChar === ' ';
-  const activeKeyLabel = isSpaceActive ? 'SPACE' : activeChar.toUpperCase();
-
+function HomeRowDrillCard({ t }) {
   return (
-    <figure className="landing-example">
-      <figcaption className="landing-example-label">
-        <span className="landing-pill-dot tf-beacon-dot" aria-hidden="true" />
-        <span>{t('landing.exampleLabel')}</span>
-      </figcaption>
-      <svg
-        className="landing-finger-art"
-        viewBox="0 0 420 150"
-        aria-hidden="true"
-      >
-        <path
-          d="M22 131C66 118 105 93 155 68c14-7 26 0 25 13l-2 17 26-30c8-9 22-4 19 8l-10 33 33-32c9-8 22 1 16 12l-23 36 42-25c10-6 21 5 13 14l-42 34c-14 11-35 15-54 9l-39-12c-29-9-67-9-111 2Z"
-          fill="none"
-          stroke="var(--tf-color-text-primary)"
-          strokeOpacity="0.16"
-          strokeWidth="18"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M22 131C66 118 105 93 155 68c14-7 26 0 25 13l-2 17 26-30c8-9 22-4 19 8l-10 33 33-32c9-8 22 1 16 12l-23 36 42-25c10-6 21 5 13 14l-42 34c-14 11-35 15-54 9l-39-12c-29-9-67-9-111 2"
-          fill="none"
-          stroke="var(--tf-color-illustration-tangerine)"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <g className="landing-art-keycap" transform="translate(314 30) rotate(8)">
-          <path
-            d="M0 10 54 0l38 10-54 13Z"
-            fill="var(--tf-color-learning-accent)"
-          />
-          <path
-            d="m0 10 38 13v59L0 71Z"
-            fill="var(--tf-color-learning-lip)"
-          />
-          <path
-            d="m38 23 54-13v61L38 82Z"
-            fill="var(--tf-color-learning-strong)"
-          />
-          <text
-            x="57"
-            y="61"
-            fill="var(--tf-color-learning-foreground)"
-            fontSize="30"
-            fontFamily="var(--tf-font-mono)"
-            fontWeight="700"
-            textAnchor="middle"
-          >
-            F
-          </text>
-        </g>
-      </svg>
-      <div className="landing-passage" lang="en" dir="ltr">
-        <span className="landing-passage-muted">{typedPrefix}</span>
-        <span className="landing-current-letter">
-          {isSpaceActive ? '\u00A0' : activeChar}
-        </span>
-        <span>{remainingSuffix}</span>
+    <figure className="landing-drill" aria-label={t('landing.drillTitle')}>
+      <div className="landing-drill-intro">
+        <p className="landing-drill-title">{t('landing.drillTitle')}</p>
+        <p className="landing-drill-meta">{t('landing.drillMeta')}</p>
       </div>
-      <div className="landing-keyboard" dir="ltr" aria-hidden="true">
-        {keyboardRows.map((row) => (
-          <div className="landing-keyboard-row" key={row}>
-            {[...row].map((letter) => {
-              const isPressed = activeKeyLower === letter;
-              const isHomeGuide = 'fj'.includes(letter);
-              return (
-                <span
-                  className={[
-                    'landing-key',
-                    isHomeGuide ? 'landing-key-focus' : '',
-                    isPressed ? 'landing-key-pressed' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  key={letter}
-                >
-                  {letter.toUpperCase()}
-                </span>
-              );
-            })}
-          </div>
-        ))}
-        <div
-          className={`landing-spacebar ${isSpaceActive ? 'landing-key-pressed' : ''}`}
-        />
+      <div className="landing-drill-line">
+        <p className="landing-drill-label">{t('landing.drillCaret')}</p>
+        <div className="landing-passage" lang="en" dir="ltr">
+          <span>{'a s d '}</span>
+          <span className="landing-drill-caret" aria-hidden="true" />
+          <span>{'f   j k l ;'}</span>
+        </div>
       </div>
-      <div className="landing-example-note">
-        <span
-          className="landing-focus-pair font-mono"
-          lang="en"
-          dir="ltr"
-          aria-label={`${t('landing.focusTitle')}: ${activeKeyLabel}`}
-        >
-          {activeKeyLabel}
+      <div className="landing-drill-next" aria-hidden="true">
+        <span className="landing-drill-keycap" lang="en" dir="ltr">
+          F
+          <span className="landing-drill-keycap-ridge" />
         </span>
+        <span className="landing-drill-next-label">{t('landing.drillNext')}</span>
       </div>
     </figure>
   );
 }
 
-/** Existing callbacks own registration/login; all examples below are static explanations. */
+/**
+ * Decorative sculpted 3D keycap node used in the Figma illustrative course path
+ * (node 22:432). Renders the switch housing bevel SVG with the semantic key face.
+ *
+ * @param {object} props Component properties.
+ * @param {string} props.keys Lowercase key pair legend (e.g. "a s", "f j").
+ * @param {'completed' | 'current' | 'locked'} props.state Lesson state variant.
+ * @returns {import('react').ReactElement} Sculpted keycap illustration.
+ */
+function SculptedPathKey({ keys, state }) {
+  const housingSrc =
+    state === 'current'
+      ? '/brand/figma/dfe241f6e9cfcd33.svg'
+      : state === 'locked'
+        ? '/brand/figma/50a8b4b05f8e4dce.svg'
+        : '/brand/figma/276b5261ed6c79fc.svg';
+
+  return (
+    <span
+      className={`tf-sculpted-key tf-sculpted-key--${state}`}
+      lang="en"
+      dir="ltr"
+      aria-hidden="true"
+    >
+      <img
+        src={housingSrc}
+        alt=""
+        width="82"
+        height="72"
+        decoding="async"
+        className="tf-sculpted-key__housing"
+      />
+      <span className="tf-sculpted-key__face">{keys}</span>
+    </span>
+  );
+}
+
+/**
+ * Static sample learner dashboard inset for Figma section "Inside TypeFlow /
+ * dashboard showcase" (node 70:328). Marked aria-hidden so assistive technology
+ * reads the labelled section summary rather than non-interactive mockup chrome.
+ *
+ * @returns {import('react').ReactElement} Decorative workspace preview window.
+ */
+function DashboardWorkspacePreview() {
+  const navLabels = [
+    'Dashboard',
+    'Courses',
+    'Learning path',
+    'Practice',
+    'Review',
+    'Tests',
+    'Progress',
+    'Achievements',
+    'Forum',
+  ];
+
+  return (
+    <div className="tf-showcase-window" aria-hidden="true" lang="en" dir="ltr">
+      <div className="tf-showcase-shell">
+        <div className="tf-showcase-sidebar">
+          <div className="tf-showcase-brand">
+            <BrandLogo compact />
+          </div>
+          <div className="tf-showcase-nav">
+            {navLabels.map((label, idx) => (
+              <span
+                key={label}
+                className={
+                  idx === 0
+                    ? 'tf-showcase-nav-item tf-showcase-nav-item--active'
+                    : 'tf-showcase-nav-item'
+                }
+              >
+                {label}
+              </span>
+            ))}
+          </div>
+          <div className="tf-showcase-sidebar-foot">
+            <span className="tf-showcase-foot-link">Profile &amp; settings</span>
+            <span className="tf-showcase-foot-sub">Sample learner account</span>
+          </div>
+        </div>
+
+        <div className="tf-showcase-main">
+          <div className="tf-showcase-topbar">
+            <span className="tf-showcase-crumb">
+              TYPEFLOW&nbsp;&nbsp;/&nbsp;&nbsp;PRACTICE NOTEBOOK
+            </span>
+            <div className="tf-showcase-prefs">
+              <span>Appearance</span>
+              <span>English</span>
+              <span className="tf-showcase-avatar">Sam</span>
+            </div>
+          </div>
+
+          <div className="tf-showcase-body">
+            <div className="tf-showcase-greeting">
+              <strong>Welcome back, Sam</strong>
+              <span>A little focused practice. A clear next step.</span>
+            </div>
+
+            <div className="tf-showcase-columns">
+              <div className="tf-showcase-primary-col">
+                <div className="tf-showcase-rec">
+                  <div className="tf-showcase-rec-eyebrow">
+                    <img
+                      src="/brand/figma/694afef7d1670bab.svg"
+                      alt=""
+                      width="13"
+                      height="10"
+                    />
+                    <span>Suggested drill</span>
+                  </div>
+                  <div className="tf-showcase-rec-title">Return to F and J.</div>
+                  <div className="tf-showcase-rec-copy">
+                    Your recent sessions include fewer F and J keystrokes. This
+                    drill gives both keys another turn.
+                  </div>
+                  <div className="tf-showcase-rec-keys">
+                    <span className="tf-showcase-keycap">f</span>
+                    <span className="tf-showcase-keycap">j</span>
+                  </div>
+                  <div className="tf-showcase-rec-actions">
+                    <span className="tf-showcase-cta">Practise F and J</span>
+                    <span className="tf-showcase-why">Why this practice?</span>
+                  </div>
+                  <img
+                    src="/brand/figma/6a0b6b2146467f54.svg"
+                    alt=""
+                    width="182"
+                    height="100"
+                    className="tf-showcase-rec-art"
+                  />
+                </div>
+
+                <div className="tf-showcase-path">
+                  <div className="tf-showcase-subheading">Your learning path</div>
+                  <div className="tf-showcase-path-row tf-showcase-path-row--done">
+                    <span className="tf-showcase-node tf-showcase-node--done">
+                      a
+                    </span>
+                    <div>
+                      <strong>Find the home keys</strong>
+                      <span>Completed</span>
+                    </div>
+                  </div>
+                  <div className="tf-showcase-path-row tf-showcase-path-row--current">
+                    <span className="tf-showcase-node tf-showcase-node--current">
+                      f j
+                    </span>
+                    <div>
+                      <strong>Build a steady rhythm</strong>
+                      <span>Next course lesson</span>
+                    </div>
+                  </div>
+                  <div className="tf-showcase-path-row tf-showcase-path-row--locked">
+                    <span className="tf-showcase-node tf-showcase-node--locked">
+                      g h
+                    </span>
+                    <div>
+                      <strong>Reach beyond the home row</strong>
+                      <span>Complete earlier lessons first</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="tf-showcase-journal">
+                  <div className="tf-showcase-subheading tf-showcase-journal-head">
+                    <img
+                      src="/brand/figma/d37cbcef45ef4322.svg"
+                      alt=""
+                      width="12"
+                      height="12"
+                    />
+                    <span>Practice journal</span>
+                  </div>
+                  <div className="tf-showcase-table-head">
+                    <span>Entry / activity</span>
+                    <span>Net WPM</span>
+                    <span>Raw accuracy</span>
+                  </div>
+                  <div className="tf-showcase-table-row">
+                    <span>Today&nbsp;&nbsp;/&nbsp;&nbsp;Adaptive practice</span>
+                    <strong>38.2</strong>
+                    <span>96.4%</span>
+                  </div>
+                  <div className="tf-showcase-table-row">
+                    <span>Yesterday&nbsp;&nbsp;/&nbsp;&nbsp;Key drill</span>
+                    <strong>36.8</strong>
+                    <span>97.1%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="tf-showcase-rail">
+                <div className="tf-showcase-rail-card">
+                  <strong>Your daily goal</strong>
+                  <span>Make practice part of your routine.</span>
+                  <span className="tf-showcase-rail-btn">Set daily goal</span>
+                </div>
+
+                <div className="tf-showcase-rail-card tf-showcase-rail-card--streak">
+                  <div className="tf-showcase-streak-head">
+                    <img
+                      src="/brand/figma/0144eeec1598ee40.svg"
+                      alt=""
+                      width="18"
+                      height="18"
+                    />
+                    <strong>4-day streak</strong>
+                  </div>
+                  <span>Keep showing up. Every session adds evidence.</span>
+                  <div className="tf-showcase-rail-divider" />
+                  <strong className="tf-showcase-xp">Level 2 · 240 XP</strong>
+                </div>
+
+                <div className="tf-showcase-rail-card tf-showcase-rail-card--review">
+                  <div className="tf-showcase-streak-head">
+                    <img
+                      src="/brand/figma/56677af56ebc38d1.svg"
+                      alt=""
+                      width="10"
+                      height="11"
+                    />
+                    <strong>Time for a review</strong>
+                  </div>
+                  <span>2 keys are ready for another look.</span>
+                  <span className="tf-showcase-rail-btn">View review</span>
+                </div>
+
+                <span className="tf-showcase-sample-caption">
+                  Sample data for design review
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Render the public landing page following Figma frame "01 Landing" (node 4:2).
+ *
+ * @param {object} props Component properties.
+ * @param {() => void} props.onStartLearning Primary account/learning launch handler.
+ * @param {() => void} props.onLogin Secondary login launch handler.
+ * @returns {import('react').ReactElement} Public landing page.
+ */
 export function LandingPage({ onStartLearning, onLogin }) {
   const { t, isRTL } = useTranslation();
   const rootRef = useRef(null);
@@ -238,6 +366,60 @@ export function LandingPage({ onStartLearning, onLogin }) {
     document.getElementById('how-it-works')?.focus({ preventScroll: true });
   }
 
+  const samplePathLessons = [
+    {
+      keys: 'a s',
+      state: 'completed',
+      offsetClass: 'tf-path-offset--1',
+      title: t('landing.sampleLesson1Title'),
+      statusLabel: t('landing.sampleLesson1State'),
+    },
+    {
+      keys: 'd f',
+      state: 'completed',
+      offsetClass: 'tf-path-offset--2',
+      title: t('landing.sampleLesson2Title'),
+      statusLabel: t('landing.sampleLesson2State'),
+    },
+    {
+      keys: 'f j',
+      state: 'current',
+      offsetClass: 'tf-path-offset--3',
+      title: t('landing.sampleLesson3Title'),
+      statusLabel: t('landing.sampleLesson3State'),
+    },
+    {
+      keys: 'g h',
+      state: 'locked',
+      offsetClass: 'tf-path-offset--2',
+      title: t('landing.sampleLesson4Title'),
+      statusLabel: t('landing.sampleLesson4State'),
+    },
+  ];
+
+  const faqItems = [
+    {
+      key: 'keyboard',
+      question: t('landing.keyboardQuestion'),
+      answer: t('landing.keyboardAnswer'),
+    },
+    {
+      key: 'placement',
+      question: t('landing.placementQuestion'),
+      answer: t('landing.placementAnswer'),
+    },
+    {
+      key: 'arabicTyping',
+      question: t('landing.arabicTypingQuestion'),
+      answer: t('landing.arabicTypingAnswer'),
+    },
+    {
+      key: 'certificate',
+      question: t('landing.certificateQuestion'),
+      answer: t('landing.certificateAnswer'),
+    },
+  ];
+
   return (
     <div ref={rootRef} className="landing-page">
       <div
@@ -245,448 +427,533 @@ export function LandingPage({ onStartLearning, onLogin }) {
         className="tf-scroll-progress"
         style={{ transform: `scaleX(${scrollProgress})` }}
       />
-      <section className="landing-hero landing-container" aria-labelledby="landing-title">
+
+      {/* Section 1: One keystroke / illustrated opening (Figma 22:302) */}
+      <section className="landing-hero" aria-labelledby="landing-title">
+        <div className="landing-hero-art" aria-hidden="true">
+          <img
+            src="/brand/finger-ridge-reach.svg"
+            alt=""
+            width="1440"
+            height="270"
+            decoding="async"
+          />
+          <span className="landing-hero-art-key" lang="en" dir="ltr">
+            F
+          </span>
+        </div>
         <div className="landing-hero-copy">
           <h1 id="landing-title">{t('landing.title')}</h1>
           <p className="landing-lead">{t('landing.description')}</p>
           <div className="landing-actions">
-            <button type="button" className="landing-primary tf-btn-shine tf-pressable" onClick={onStartLearning}>
+            <button
+              type="button"
+              className="landing-primary tf-btn-shine tf-pressable"
+              onClick={onStartLearning}
+            >
               {t('landing.start')}
-              <ArrowRightIcon size={19} className={isRTL ? 'rotate-180' : ''} />
             </button>
-            <Link to="/practice" className="landing-secondary tf-pressable">
-              {t('guest.tryAsGuest')}
-              <ArrowRightIcon size={18} className={isRTL ? 'rotate-180' : ''} />
-            </Link>
-            <a href="#how-it-works" className="landing-text-link" onClick={focusExplanation}>
-              {t('landing.howLink')}
+            <a
+              href="#how-it-works"
+              className="landing-secondary tf-pressable"
+              onClick={focusExplanation}
+            >
+              {t('landing.seeHow')}
             </a>
           </div>
-          <p className="landing-device-note">
-            <KeyboardIcon size={20} />
-            {t('landing.device')}
-          </p>
+          <Link to="/practice" className="landing-guest-link">
+            {t('landing.guestContinue')}
+            <span aria-hidden="true" className="landing-guest-arrow">
+              {isRTL ? '←' : '→'}
+            </span>
+          </Link>
         </div>
-        <PracticeIllustration t={t} />
+        <HomeRowDrillCard t={t} />
       </section>
 
-      <section id="how-it-works" tabIndex={-1} data-reveal className="landing-method" aria-labelledby="method-title">
-        <div className="landing-container">
-          <div className="landing-section-heading">
-            <h2 id="method-title">{t('landing.methodTitle')}</h2>
-            <p>{t('landing.methodDescription')}</p>
+      {/* Section 2: Adaptive learning / annotated D–F example (Figma 22:386) */}
+      <section
+        id="how-it-works"
+        tabIndex={-1}
+        data-reveal
+        className="tf-landing-adaptive"
+        aria-labelledby="method-title"
+      >
+        <div className="tf-landing-adaptive__inner">
+          <div className="tf-landing-adaptive__copy">
+            <p className="tf-landing-adaptive__eyebrow">
+              {t('landing.adaptiveEyebrow')}
+            </p>
+            <h2 id="method-title" className="tf-landing-adaptive__heading">
+              <span>{t('landing.methodTitleLine1')}</span>
+              <span>{t('landing.methodTitleLine2')}</span>
+            </h2>
+            <p className="tf-landing-adaptive__lead">
+              {t('landing.adaptiveCopy')}
+            </p>
+            <Link to="/practice" className="tf-landing-adaptive__link">
+              {t('landing.previewTypingLink')}
+            </Link>
           </div>
-          <div className="landing-adaptive-example">
-            <div className="landing-adaptive-copy">
-              <span className="landing-sample-label">{t('landing.exampleLabel')}</span>
-              <h3>{t('landing.adaptiveTitle')}</h3>
-              <p>{t('landing.adaptiveDescription')}</p>
+
+          <figure
+            className="tf-evidence-sheet"
+            aria-label={t('landing.exampleLabel')}
+          >
+            <div className="tf-evidence-sheet__top">
+              <p className="tf-evidence-sheet__title">
+                {t('landing.sheetHeading')}
+              </p>
+              <div className="tf-evidence-sheet__rule" aria-hidden="true" />
+
+              <div className="tf-evidence-sheet__row">
+                <span className="tf-evidence-sheet__label">
+                  {t('landing.targetLabel')}
+                </span>
+                <code
+                  className="tf-evidence-sheet__code"
+                  lang="en"
+                  dir="ltr"
+                >
+                  a s d f
+                </code>
+              </div>
+
+              <div className="tf-evidence-sheet__row">
+                <span className="tf-evidence-sheet__label">
+                  {t('landing.typedLabel')}
+                </span>
+                <code
+                  className="tf-evidence-sheet__code"
+                  lang="en"
+                  dir="ltr"
+                >
+                  <span>{'a s d '}</span>
+                  <span className="tf-evidence-sheet__miss">d</span>
+                </code>
+              </div>
+
+              <p className="tf-evidence-sheet__caption">
+                {t('landing.substitutionCaption')}
+              </p>
             </div>
-            <div className="landing-worksheet" lang="en" dir="ltr">
-              <p>
-                <span>{t('landing.targetLabel')}</span>
-                <code>a s d f</code>
-              </p>
-              <p>
-                <span>{t('landing.typedLabel')}</span>
-                <code>a s d <mark>d</mark></code>
-              </p>
-              <p className="landing-mismatch-note">{t('landing.mismatchNote')}</p>
-              <p className="landing-drill-preview">
-                <span>{t('landing.drillLabel')}</span>
-                <code>d f d f</code>
-              </p>
+
+            <div className="tf-evidence-sheet__band">
+              <span className="tf-evidence-sheet__label">
+                {t('landing.suggestedDrillLabel')}
+              </span>
+              <code
+                className="tf-evidence-sheet__drill"
+                lang="en"
+                dir="ltr"
+              >
+                d f d f
+              </code>
             </div>
-          </div>
-          <ol className="landing-steps">
-            {learningSteps.map((step, index) => (
-              <li key={step}>
-                <span className="landing-step-number" aria-hidden="true">{index + 1}</span>
-                <h3>{t(`landing.${step}Title`)}</h3>
-                <p>{t(`landing.${step}Description`)}</p>
-              </li>
-            ))}
-          </ol>
+
+            <img
+              src="/brand/figma/4ec0c5853dbc3593.svg"
+              alt=""
+              width="175"
+              height="151"
+              decoding="async"
+              aria-hidden="true"
+              className="tf-evidence-sheet__trace"
+            />
+          </figure>
         </div>
       </section>
 
+      {/* Section 3: Inside TypeFlow / dashboard showcase (Figma 70:321) */}
       <section data-reveal className="landing-dashboard-preview" aria-labelledby="dashboard-preview-title">
-        <div className="landing-container">
-          <div className="landing-dashboard-heading">
-            <span className="landing-sample-label">{t('landing.showcaseLabel')}</span>
-            <h2 id="dashboard-preview-title">{t('landing.showcaseTitle')}</h2>
-            <p>{t('landing.showcaseDescription')}</p>
-          </div>
-          <div className="landing-dashboard-frame">
-            <aside className="landing-dashboard-sidebar" aria-hidden="true">
-              <BrandLogo />
-              <span>{t('nav.dashboard')}</span>
-              <span>{t('nav.courses')}</span>
-              <span>{t('nav.learningPath')}</span>
-              <span>{t('nav.progress')}</span>
-            </aside>
-            <div className="landing-dashboard-content">
-              <div className="landing-dashboard-topline">
-                <strong>{t('dashboard.title')}</strong>
-                <span>{t('landing.showcaseSampleNotice')}</span>
-              </div>
-              <div className="landing-dashboard-grid">
-                <section className="landing-preview-recommendation">
-                  <span>{t('dashboard.serverRecommendation')}</span>
-                  <h3>{t('dashboard.nextPractice')}</h3>
-                  <p dir="ltr" lang="en">F · J</p>
-                  <span className="landing-preview-action">{t('dashboard.startPractice')}</span>
-                </section>
-                <section className="landing-preview-path">
-                  <h3>{t('dashboard.learningPath')}</h3>
-                  <div aria-hidden="true"><i /><i /><i /><i /></div>
-                </section>
-                <section className="landing-preview-journal">
-                  <h3>{t('dashboard.recentSessions')}</h3>
-                  <p>{t('landing.showcaseEmptyValue')}</p>
-                </section>
-                <aside className="landing-preview-goal">
-                  <h3>{t('dashboard.dailyGoal')}</h3>
-                  <span>{t('landing.showcaseEmptyValue')}</span>
-                </aside>
-              </div>
-            </div>
-          </div>
+        <div className="tf-showcase-silhouettes" aria-hidden="true">
+          <img
+            src="/brand/figma/42918b5efb5ca427.svg"
+            alt=""
+            width="1440"
+            height="660"
+            decoding="async"
+          />
+        </div>
+        <div className="tf-showcase-inner">
+          <h2 id="dashboard-preview-title" className="tf-showcase-title">
+            {t('landing.workspaceHeading')}
+          </h2>
+          <p className="sr-only">{t('landing.showcaseSampleNotice')}</p>
+          <DashboardWorkspacePreview />
         </div>
       </section>
 
+      {/* Section 4: Learning by touch / curved statement (Figma 70:479) */}
       <section
         data-reveal
-        className="landing-touch-statement"
+        className="tf-landing-touch"
         aria-labelledby="touch-statement-title"
       >
-        <div className="landing-container">
-          <div className="landing-touch-copy">
-            <h2 id="touch-statement-title">{t('landing.touchTitle')}</h2>
-            <p>{t('landing.touchDescription')}</p>
-            <a href="#course-preview" className="landing-text-link">
-              {t('landing.exploreCourses')}
-              <ArrowRightIcon
-                size={18}
-                className={isRTL ? 'rotate-180' : ''}
-              />
-            </a>
-          </div>
-          <svg
-            className="landing-touch-art"
-            viewBox="0 0 760 230"
-            aria-hidden="true"
+        <div className="tf-landing-touch__copy">
+          <h2 id="touch-statement-title" className="tf-landing-touch__heading">
+            <span>{t('landing.touchHeadingLine1')}</span>
+            <span>{t('landing.touchHeadingLine2')}</span>
+          </h2>
+          <p className="tf-landing-touch__lead">{t('landing.touchLead')}</p>
+          <a
+            href="#course-preview"
+            className="landing-secondary tf-pressable tf-landing-touch__btn"
           >
-            <path
-              d="M74 205c22-38 44-64 70-76 9-4 18 2 17 11l-4 18 28-39c7-10 21-4 17 7l-12 37 31-39c8-10 21-1 16 9l-21 39 34-29c9-8 21 3 14 12l-37 47c-12 15-32 23-53 20l-48-7c-24-4-40-14-52-30Z"
-              fill="none"
-              stroke="var(--tf-color-text-inverse)"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M686 205c-22-38-44-64-70-76-9-4-18 2-17 11l4 18-28-39c-7-10-21-4-17 7l12 37-31-39c-8-10-21-1-16 9l21 39-34-29c-9-8-21 3-14 12l37 47c12 15 32 23 53 20l48-7c24-4 40-14 52-30Z"
-              fill="none"
-              stroke="var(--tf-color-text-inverse)"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <g transform="translate(262 72)">
-              {['F', 'J', 'D', 'K', 'A', 'L'].map((key, index) => (
-                <g
-                  key={key}
-                  className="landing-touch-key"
-                  style={{ '--key-index': index }}
-                  transform={`translate(${index * 42} ${index % 2 ? 18 : 0})`}
-                >
-                  <path
-                    d="m0 8 25-7 25 7-25 8Z"
-                    fill="var(--tf-color-learning-accent)"
-                  />
-                  <path
-                    d="m0 8 25 8v33L0 41Z"
-                    fill="var(--tf-color-learning-lip)"
-                  />
-                  <path
-                    d="m25 16 25-8v33l-25 8Z"
-                    fill="var(--tf-color-learning-strong)"
-                  />
-                  <text
-                    x="30"
-                    y="38"
-                    fill="var(--tf-color-learning-foreground)"
-                    fontSize="14"
-                    fontFamily="var(--tf-font-mono)"
-                    fontWeight="700"
-                    textAnchor="middle"
-                  >
-                    {key}
-                  </text>
-                </g>
-              ))}
-            </g>
-          </svg>
+            {t('landing.exploreCourseBtn')}
+          </a>
+        </div>
+        <div className="tf-landing-touch__arc-wrap" aria-hidden="true">
+          <img
+            src="/brand/figma/090e48b37e734d22.svg"
+            alt=""
+            width="1440"
+            height="192"
+            decoding="async"
+            className="landing-touch-art"
+          />
         </div>
       </section>
 
+      {/* Section 5: A learning path made of keys (Figma 22:408) */}
       <section
         id="course-preview"
         data-reveal
-        className="landing-course"
+        className="tf-landing-path"
         aria-labelledby="course-title"
       >
-        <div className="landing-container landing-course-inner">
-          <div className="landing-path-art" aria-hidden="true" dir="ltr">
-            <svg
-              className="landing-map-contours"
-              viewBox="0 0 500 300"
-              preserveAspectRatio="none"
+        <div className="tf-landing-path__inner">
+          <div className="tf-landing-path__intro">
+            <div className="tf-landing-path__folded-map" aria-hidden="true">
+              <img
+                src="/brand/figma/6898d4ec50f61dbc.svg"
+                alt=""
+                width="460"
+                height="180"
+                decoding="async"
+              />
+            </div>
+            <h2 id="course-title" className="tf-landing-path__heading">
+              {t('landing.pathHeading')}
+            </h2>
+            <p className="tf-landing-path__lead">{t('landing.pathLead')}</p>
+            <p className="landing-course-status">{t('landing.courseStatus')}</p>
+            <Link
+              to="/practice"
+              className="landing-secondary tf-pressable tf-landing-path__btn"
             >
-              <path d="M85 220C118 220 122 90 205 90s86 134 165 82" />
-              <path d="M39 245C89 245 87 56 205 56s118 172 208 106" />
-              <path d="M118 267c25-25 21-133 87-133s63 103 133 74" />
-            </svg>
-            <span className="landing-path-node landing-path-done landing-path-start">
-              <CheckIcon size={28} />
-            </span>
-            <span className="landing-path-node landing-path-current font-mono">
-              F J
-            </span>
-            <span className="landing-path-node landing-path-end">
-              <KeyboardIcon size={30} />
-            </span>
+              {t('landing.exploreCoursesBtn')}
+            </Link>
           </div>
-          <div>
-            <h2 id="course-title">{t('landing.courseTitle')}</h2>
-            <p className="landing-lead">
-              {t('landing.courseDescription')}
-            </p>
-            <p className="landing-course-status">
-              {t('landing.courseStatus')}
-            </p>
-            {/* NOTE for course owners: replace this labelled concept with published metadata
-                only when the public course API and library destination are available. */}
-            <ul className="landing-reassurance">
-              {['accuracy', 'review', 'progress'].map((item) => (
-                <li key={item}>
-                  <CheckIcon size={20} />
-                  <span>{t(`landing.${item}`)}</span>
-                </li>
+
+          <div className="tf-sample-map">
+            <img
+              src="/brand/figma/ee761f4a3fffaa75.svg"
+              alt=""
+              width="616"
+              height="490"
+              decoding="async"
+              aria-hidden="true"
+              className="tf-sample-map__terraces"
+            />
+            <img
+              src="/brand/figma/12270e50e04af908.svg"
+              alt=""
+              width="616"
+              height="490"
+              decoding="async"
+              aria-hidden="true"
+              className="landing-map-contours tf-sample-map__contours"
+            />
+            <img
+              src="/brand/figma/97318485f474e62c.svg"
+              alt=""
+              width="616"
+              height="490"
+              decoding="async"
+              aria-hidden="true"
+              className="tf-sample-map__route"
+            />
+            <span className="tf-paper-margin-rule" aria-hidden="true" />
+
+            <div className="tf-sample-map__header">
+              <h3 className="tf-sample-map__title">
+                {t('landing.samplePathHeading')}
+              </h3>
+              <p className="tf-sample-map__sub">{t('landing.samplePathSub')}</p>
+            </div>
+
+            <div className="tf-sample-map__nodes" dir="ltr">
+              {samplePathLessons.map((lesson) => (
+                <div
+                  key={lesson.keys}
+                  className={`tf-sample-map__row ${lesson.offsetClass}`}
+                >
+                  <SculptedPathKey keys={lesson.keys} state={lesson.state} />
+                  <div
+                    className="tf-sample-map__text"
+                    dir={isRTL ? 'rtl' : 'ltr'}
+                  >
+                    <p className="tf-sample-map__lesson-title">
+                      {lesson.title}
+                    </p>
+                    <p
+                      className={`tf-sample-map__lesson-state tf-sample-map__lesson-state--${lesson.state}`}
+                    >
+                      {lesson.statusLabel}
+                    </p>
+                  </div>
+                </div>
               ))}
-            </ul>
+            </div>
           </div>
         </div>
       </section>
 
+      {/* Section 6: Progress you can understand (Figma 22:506) */}
       <section data-reveal className="landing-focus-section" aria-labelledby="focus-section-title">
-        <div className="landing-container landing-focus-layout">
-          <div>
-            <h2 id="focus-section-title">{t('landing.personalTitle')}</h2>
-            <p className="landing-lead">{t('landing.personalDescription')}</p>
-            <p className="landing-focus-detail">{t('landing.personalDetail')}</p>
+        <div className="tf-landing-progress__inner">
+          <div className="tf-landing-progress__intro">
+            <div className="tf-landing-progress__anatomy" aria-hidden="true">
+              <img
+                src="/brand/figma/7f105b87742420f5.svg"
+                alt=""
+                width="500"
+                height="152"
+                decoding="async"
+              />
+            </div>
+            <h2 id="focus-section-title" className="tf-landing-progress__heading">
+              {t('landing.personalTitle')}
+            </h2>
+            <p className="tf-landing-progress__lead">
+              {t('landing.historyLead')}
+            </p>
+            <button
+              type="button"
+              onClick={onStartLearning}
+              className="tf-landing-progress__link tf-link-underline"
+            >
+              {t('landing.previewProgressLink')}
+            </button>
           </div>
-          <div className="landing-history-preview">
+
+          <div className="tf-key-evidence-sheet">
+            <span className="tf-paper-margin-rule" aria-hidden="true" />
             <span className="landing-history-label">
               {t('landing.historyExampleLabel')}
             </span>
-            <h3>{t('landing.historySpeedTitle')}</h3>
-            <p className="landing-history-description">
-              {t('landing.historySpeedDescription')}
-            </p>
-            <div className="landing-history-chart-wrap">
-              <span className="landing-history-key" aria-hidden="true">
-                F
-              </span>
-              <svg
-                className="landing-history-chart"
-                viewBox="0 0 480 150"
-                role="img"
-                aria-labelledby="history-chart-title history-chart-description"
-              >
-                <title id="history-chart-title">
-                  {t('landing.historySpeedTitle')}
-                </title>
-                <desc id="history-chart-description">
-                  {t('landing.historySpeedDescription')}
-                </desc>
-                <path d="M24 24H456M24 75H456M24 126H456" />
-                <path
-                  className="landing-history-line"
-                  d="M30 112 112 95 194 104 276 68 358 78 450 38"
-                />
-                <path
-                  className="landing-history-area"
-                  d="M30 112 112 95 194 104 276 68 358 78 450 38V126H30Z"
-                />
-                {[30, 112, 194, 276, 358, 450].map((x, index) => {
-                  const y = [112, 95, 104, 68, 78, 38][index];
-                  return (
-                    <circle
-                      key={x}
-                      cx={x}
-                      cy={y}
-                      r="5"
-                      className="landing-history-point"
-                    />
-                  );
-                })}
-              </svg>
-            </div>
-            <div className="landing-history-session">
-              <div>
-                <h4>{t('landing.historySessionTitle')}</h4>
-                <p>{t('landing.historySessionDescription')}</p>
-              </div>
-              <ArrowRightIcon
-                size={20}
-                className={isRTL ? 'rotate-180' : ''}
+            <h3 className="tf-key-evidence-sheet__title">
+              {t('landing.evidenceHeading')}
+            </h3>
+
+            <div className="tf-key-evidence-sheet__key-row">
+              <span
+                className="tf-key-evidence-sheet__keycap"
+                lang="en"
+                dir="ltr"
                 aria-hidden="true"
-              />
+              >
+                f
+              </span>
+              <div className="tf-key-evidence-sheet__detail">
+                <strong>{t('landing.evidenceStatus')}</strong>
+                <p>{t('landing.evidenceCopy')}</p>
+              </div>
+            </div>
+
+            <div className="tf-key-evidence-sheet__lines" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
+
+            <div className="tf-speed-plot-card">
+              <h4 className="tf-speed-plot-card__title">
+                {t('landing.speedChartTitle')}
+              </h4>
+              <p className="tf-speed-plot-card__sub">
+                {t('landing.speedChartSub')}
+              </p>
+              <div className="tf-speed-plot-card__body" dir="ltr" lang="en">
+                <div className="tf-speed-plot-card__yaxis" aria-hidden="true">
+                  <span>60</span>
+                  <span>40</span>
+                  <span>20</span>
+                </div>
+                <div className="tf-speed-plot-card__svg-wrap">
+                  <img
+                    src="/brand/figma/7839008fbfc6097b.svg"
+                    alt={t('landing.historySpeedDescription')}
+                    width="401"
+                    height="153"
+                    decoding="async"
+                    className="landing-history-chart"
+                  />
+                </div>
+              </div>
+              <div
+                className="tf-speed-plot-card__dates"
+                dir="ltr"
+                lang="en"
+                aria-hidden="true"
+              >
+                <span>2 Nov</span>
+                <span>4 Nov</span>
+                <span>7 Nov</span>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="questions" data-reveal className="landing-faq" aria-labelledby="questions-title">
-        <div className="landing-container landing-faq-inner">
-          <div className="landing-section-heading">
-            <h2 id="questions-title">{t('landing.questionsTitle')}</h2>
-            <p>{t('landing.questionsDescription')}</p>
+      {/* Section 7: Questions before you start (Figma 22:536) */}
+      <section
+        id="questions"
+        data-reveal
+        className="landing-faq tf-landing-faq"
+        aria-labelledby="questions-title"
+      >
+        <div className="tf-landing-faq__inner">
+          <div className="tf-landing-faq__intro">
+            <h2 id="questions-title" className="tf-landing-faq__heading">
+              <span>{t('landing.faqHeadingLine1')}</span>
+              <span>{t('landing.faqHeadingLine2')}</span>
+            </h2>
+            <p className="tf-landing-faq__lead">{t('landing.faqLead')}</p>
           </div>
-          <div className="landing-faq-list">
-            {/* Native disclosure keeps keyboard operation and expanded state accessible
-                without extra state or height animations. */}
-            {['keyboard', 'language', 'mistakes', 'account'].map((question) => (
-              <details key={question}>
-                <summary>{t(`landing.${question}Question`)}</summary>
-                <p>{t(`landing.${question}Answer`)}</p>
+
+          <div className="tf-landing-faq__list">
+            {faqItems.map((item) => (
+              <details key={item.key} className="tf-landing-faq__item">
+                <summary>{item.question}</summary>
+                <p>{item.answer}</p>
               </details>
             ))}
           </div>
         </div>
       </section>
 
+      {/* Section 8: Start your learning (Figma 22:557) */}
       <section data-reveal className="landing-closing" aria-labelledby="closing-title">
-        <div className="landing-container landing-closing-inner">
-          <div className="landing-closing-copy">
-            <h2 id="closing-title">{t('landing.closingTitle')}</h2>
-            <p>{t('landing.closingDescription')}</p>
-          </div>
-          <div className="landing-actions">
-            <button type="button" className="landing-primary tf-btn-shine tf-pressable" onClick={onStartLearning}>
+        <div className="tf-closing-inner">
+          <h2 id="closing-title" className="tf-closing-heading">
+            {t('landing.closingFingersTitle')}
+          </h2>
+          <p className="tf-closing-lead">{t('landing.closingFingersLead')}</p>
+          <div className="landing-actions tf-closing-actions">
+            <button
+              type="button"
+              className="landing-primary tf-btn-shine tf-pressable"
+              onClick={onStartLearning}
+            >
               {t('landing.start')}
             </button>
-            <button type="button" className="landing-text-link" onClick={onLogin}>
+            <button
+              type="button"
+              className="landing-secondary tf-pressable tf-closing-login"
+              onClick={onLogin}
+            >
               {t('auth.loginAction')}
             </button>
           </div>
-          <svg
-            className="landing-closing-art"
-            viewBox="0 0 760 150"
-            aria-hidden="true"
-          >
-            <path
-              d="M35 145c18-35 36-58 58-67 8-3 15 2 14 10l-3 15 23-32c6-8 17-4 14 6l-10 30 25-32c7-8 17-1 13 8l-17 31 27-23c7-6 17 2 11 10l-30 37c-10 12-26 18-43 16l-38-6c-20-3-33-12-44-23Z"
-              fill="none"
-              stroke="var(--tf-color-text-inverse)"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M725 145c-18-35-36-58-58-67-8-3-15 2-14 10l3 15-23-32c-6-8-17-4-14 6l10 30-25-32c-7-8-17-1-13 8l17 31-27-23c-7-6-17 2-11 10l30 37c10 12 26 18 43 16l38-6c20-3 33-12 44-23Z"
-              fill="none"
-              stroke="var(--tf-color-text-inverse)"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <g transform="translate(286 66)">
-              <path
-                d="m0 9 44-12 44 12-44 12Z"
-                fill="var(--tf-color-learning-accent)"
-              />
-              <path
-                d="m0 9 44 12v49L0 58Z"
-                fill="var(--tf-color-learning-lip)"
-              />
-              <path
-                d="m44 21 44-12v49L44 70Z"
-                fill="var(--tf-color-learning-strong)"
-              />
-              <text
-                x="52"
-                y="50"
-                fill="var(--tf-color-learning-foreground)"
-                fontSize="22"
-                fontFamily="var(--tf-font-mono)"
-                fontWeight="700"
-                textAnchor="middle"
-              >
-                F
-              </text>
-            </g>
-            <g transform="translate(402 66)">
-              <path
-                d="m0 9 44-12 44 12-44 12Z"
-                fill="var(--tf-color-learning-accent)"
-              />
-              <path
-                d="m0 9 44 12v49L0 58Z"
-                fill="var(--tf-color-learning-lip)"
-              />
-              <path
-                d="m44 21 44-12v49L44 70Z"
-                fill="var(--tf-color-learning-strong)"
-              />
-              <text
-                x="52"
-                y="50"
-                fill="var(--tf-color-learning-foreground)"
-                fontSize="22"
-                fontFamily="var(--tf-font-mono)"
-                fontWeight="700"
-                textAnchor="middle"
-              >
-                J
-              </text>
-            </g>
-          </svg>
+        </div>
+
+        <div className="tf-closing-frieze" aria-hidden="true" dir="ltr" lang="en">
+          <img
+            src="/brand/figma/2e74f453d4c1fe4d.svg"
+            alt=""
+            width="1440"
+            height="222"
+            decoding="async"
+            className="tf-closing-frieze__svg"
+          />
+          <span className="tf-closing-key tf-closing-key--f">F</span>
+          <span className="tf-closing-key tf-closing-key--d">D</span>
+          <span className="tf-closing-key tf-closing-key--j">J</span>
+          <span className="tf-closing-key tf-closing-key--k">K</span>
         </div>
       </section>
 
+      {/* Section 9: Footer / product and navigation (Figma 22:565) */}
       <footer className="landing-footer">
-        <div className="landing-container">
-          <div className="landing-footer-grid">
-            <div className="landing-footer-brand">
+        <div className="tf-landing-footer__inner">
+          <div className="tf-landing-footer__columns">
+            <div className="tf-landing-footer__brand">
               <BrandLogo />
-              <p>{t('landing.footer')}</p>
-              <p>{t('landing.footerDescription')}</p>
+              <p className="tf-landing-footer__tagline">
+                <span>{t('landing.footerTaglineLine1')}</span>
+                <span>{t('landing.footerTaglineLine2')}</span>
+              </p>
             </div>
-            <nav aria-label={t('landing.exploreTitle')}>
+
+            <nav
+              aria-label={t('landing.exploreTitle')}
+              className="tf-landing-footer__nav"
+            >
               <h2>{t('landing.exploreTitle')}</h2>
-              <Link to="/practice">{t('guest.tryAsGuest')}</Link>
-              <Link to="/about">{t('nav.about')}</Link>
-              <Link to="/privacy">{t('nav.privacy')}</Link>
-              <a href="#how-it-works" onClick={focusExplanation}>{t('landing.howLink')}</a>
-              <a href="#questions">{t('landing.questionsTitle')}</a>
+              <a
+                href="#how-it-works"
+                onClick={focusExplanation}
+                className="tf-link-underline"
+              >
+                {t('landing.howLink')}
+              </a>
+              <Link to="/practice" className="tf-link-underline">
+                {t('landing.footerLearningPath')}
+              </Link>
+              <a href="#questions" className="tf-link-underline">
+                {t('landing.footerQuestionsLink')}
+              </a>
+              <Link to="/about" className="tf-link-underline">
+                {t('nav.about')}
+              </Link>
+              <Link to="/privacy" className="tf-link-underline">
+                {t('nav.privacy')}
+              </Link>
             </nav>
-            <nav aria-label={t('landing.accountTitle')}>
-              <h2>{t('landing.accountTitle')}</h2>
-              <button type="button" onClick={onStartLearning}>{t('landing.start')}</button>
-              <button type="button" onClick={onLogin}>{t('auth.loginAction')}</button>
-              <p>{t('landing.device')}</p>
-              <div className="landing-footer-preferences">
-                <AppearanceSelector compact />
-                <LanguageSelector compact />
-              </div>
+
+            <nav
+              aria-label={t('landing.footerAccountHeading')}
+              className="tf-landing-footer__nav"
+            >
+              <h2>{t('landing.footerAccountHeading')}</h2>
+              <button
+                type="button"
+                onClick={onStartLearning}
+                className="tf-link-underline"
+              >
+                {t('landing.footerCreateAccount')}
+              </button>
+              <button
+                type="button"
+                onClick={onLogin}
+                className="tf-link-underline"
+              >
+                {t('auth.loginAction')}
+              </button>
+              <Link to="/practice" className="tf-link-underline">
+                {t('landing.guestContinue')}
+              </Link>
             </nav>
           </div>
-          <div className="landing-footer-bottom">
-            <p>© {new Date().getFullYear()} TypeFlow</p>
-            <p>{t('landing.footerNote')}</p>
+
+          <div className="tf-landing-footer__divider" />
+
+          <div className="tf-landing-footer__bottom">
+            <div className="tf-landing-footer__prefs">
+              <div className="tf-landing-footer__pref-item">
+                <AppearanceSelector compact />
+                <span>{t('preferences.appearance')}</span>
+              </div>
+              <div className="tf-landing-footer__pref-item">
+                <LanguageSelector compact />
+                <span>{t('preferences.language')}</span>
+              </div>
+            </div>
+            <p className="tf-landing-footer__status">
+              {t('landing.footerBottomStatus')}
+            </p>
           </div>
         </div>
       </footer>

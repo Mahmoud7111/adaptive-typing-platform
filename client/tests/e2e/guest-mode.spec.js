@@ -63,7 +63,7 @@ test('anonymous visitor can enter Guest Practice from Landing, complete a passag
   // Clicking the hero practice CTA opens the typing page directly with no dashboard shell.
   await page
     .locator('.landing-hero')
-    .getByRole('link', { name: 'Try practice as a guest' })
+    .getByRole('link', { name: 'Continue as a guest' })
     .click();
   await expect(page).toHaveURL(/\/practice$/);
   await expect(page.locator('aside nav')).toHaveCount(0);

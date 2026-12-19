@@ -433,10 +433,10 @@ export function TypingSessionPage({
             type="button"
             onClick={() => setLargeText(!largeText)}
             className={[
-              'min-h-11 rounded-control border border-white/30 bg-transparent px-3 text-[13px] text-on-inverse',
+              'min-h-11 rounded-control border border-white/30 px-3 text-[13px] text-on-inverse',
               largeText
-                ? 'font-extrabold bg-subtle'
-                : 'font-medium bg-transparent',
+                ? 'bg-white/20 font-extrabold'
+                : 'bg-transparent font-medium',
             ]
               .filter(Boolean)
               .join(' ')}
@@ -450,8 +450,8 @@ export function TypingSessionPage({
             onClick={() => setShowHandGuide(visible => !visible)}
             aria-pressed={showHandGuide}
             className={[
-              'min-h-11 rounded-control border border-white/30 bg-transparent px-3 text-[13px] text-on-inverse',
-              showHandGuide ? 'bg-surface/10 font-bold' : 'font-medium',
+              'min-h-11 rounded-control border border-white/30 px-3 text-[13px] text-on-inverse',
+              showHandGuide ? 'bg-white/20 font-bold' : 'bg-transparent font-medium',
             ].join(' ')}
           >
             {t('typing.handGuide')}: {showHandGuide ? t('typing.on') : t('typing.off')}
@@ -462,10 +462,10 @@ export function TypingSessionPage({
             type="button"
             onClick={() => setReducedPressure(!reducedPressure)}
             className={[
-              'min-h-11 rounded-control border border-white/30 bg-transparent px-3 text-[13px] text-on-inverse',
+              'min-h-11 rounded-control border border-white/30 px-3 text-[13px] text-on-inverse',
               reducedPressure
-                ? 'font-extrabold bg-subtle'
-                : 'font-medium bg-transparent',
+                ? 'bg-white/20 font-extrabold'
+                : 'bg-transparent font-medium',
             ]
               .filter(Boolean)
               .join(' ')}
@@ -481,20 +481,20 @@ export function TypingSessionPage({
 
       {/* Main 960px Study Stage */}
       <div className="relative mx-auto max-w-[var(--study-max)] p-4 sm:p-6">
-        {/* Activity Header */}
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+        {/* Activity Header matching Figma 06 Active typing (node 9:91) */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-[4px] border-t-[3px] border-t-learning-accent bg-[#242E3E] p-4 text-[#F5F3F0] sm:p-5">
           <div>
-            <h1 className="font-display rtl:font-arabic leading-[34px] font-bold text-[20px] mb-1">
+            <h1 className="mb-1 font-display text-[22px] leading-[32px] font-bold text-[#F5F3F0] rtl:font-arabic">
               {t('practice.cardTitle')}
             </h1>
-            <p className="text-[14px] text-muted">
+            <p className="text-[14px] text-[#F5F3F0]/85">
               {t('practice.description')}
             </p>
           </div>
 
           {/* Live Provisional Metrics Bar */}
           {!reducedPressure ? (
-            <div className="flex items-center gap-4 rounded-card border border-border-subtle bg-surface px-4 py-2.5 shadow-card">
+            <div className="flex items-center gap-4 rounded-control border border-border-subtle bg-surface px-4 py-2.5 text-ink shadow-card">
               <div className="text-end">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-muted">
                   {t('typing.liveProvisional')}
@@ -517,18 +517,26 @@ export function TypingSessionPage({
               </div>
             </div>
           ) : (
-            <div className="text-[12px] text-muted italic">
+            <div className="text-[12px] text-[#F5F3F0]/85 italic">
               {t('typing.timerContinues')}
             </div>
           )}
         </div>
 
-        {/* Immediate progress feedback must not lag behind recorded input. */}
-        <div className="h-1.5 bg-border-subtle rounded-[3px] mb-5 overflow-hidden">
-          <div
-            className="h-full bg-learning-accent"
-            style={{ width: `${progressPercent}%` }}
-          />
+        {/* Immediate progress feedback matching Figma 06 Active typing (node 9:94) */}
+        <div className="mb-5">
+          <div className="mb-1.5 flex items-center justify-between text-xs text-muted">
+            <span className="font-semibold">{t('courses.progressLabel')}</span>
+            <span dir="ltr" className="font-mono tabular-nums">
+              {buffer.length} / {assignedText.length}
+            </span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-border-subtle">
+            <div
+              className="h-full bg-learning-accent"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
         </div>
 
         {/* FE-30: Narrow viewport / touch-device guidance.

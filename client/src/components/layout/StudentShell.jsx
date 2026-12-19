@@ -207,10 +207,10 @@ export function StudentShell({
         {/* Seamless Top Header */}
         <header className="site-header sticky top-0 z-30 flex min-h-[var(--header-height)] flex-wrap items-center justify-between gap-3 bg-surface/95 px-3 py-2 backdrop-blur-xl max-lg:border-b max-lg:border-border-subtle sm:flex-nowrap sm:px-6">
           {/* Mobile Menu Trigger + Desktop Active Context */}
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <button
               type="button"
-              className="flex size-11 items-center justify-center rounded-control border border-border-subtle bg-page/60 text-ink hover:bg-subtle lg:hidden"
+              className="flex size-11 shrink-0 items-center justify-center rounded-control border border-border-subtle bg-page/60 text-ink hover:bg-subtle lg:hidden"
               onClick={() => setMobileDrawerOpen(true)}
               aria-label={t("nav.openMenu")}
               aria-expanded={mobileDrawerOpen}
@@ -221,14 +221,26 @@ export function StudentShell({
             <Link
               to="/"
               aria-label={t("navigation.homeLabel")}
-              className="lg:hidden"
+              className="min-w-0 lg:hidden"
             >
-              <BrandLogo />
+              <BrandLogo compact />
             </Link>
             {activeNavItem && ActiveNavIcon && (
               <div className="hidden min-w-0 items-center gap-2.5 lg:flex">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-learning-accent/25 bg-learning-soft text-learning-accent">
-                  <ActiveNavIcon size={16} aria-hidden="true" />
+                <span
+                  className="font-mono text-xs font-medium tracking-wide text-muted uppercase"
+                  dir="ltr"
+                  lang="en"
+                >
+                  {role === "admin"
+                    ? "TYPEFLOW  /  ADMIN CONSOLE"
+                    : "TYPEFLOW  /  PRACTICE NOTEBOOK"}
+                </span>
+                <span className="text-border-subtle" aria-hidden="true">
+                  ·
+                </span>
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-learning-accent/25 bg-learning-soft text-learning-accent">
+                  <ActiveNavIcon size={15} aria-hidden="true" />
                 </span>
                 <span className="truncate font-display text-sm font-bold text-ink">
                   {activeNavItem.label}

@@ -119,13 +119,13 @@ export function CourseDetailPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+    <div className="tf-page-enter mx-auto max-w-6xl px-4 py-6 sm:px-6">
       {/* Back Navigation Button */}
       <div className="mb-5">
         <button
           type="button"
           onClick={() => navigate('/courses')}
-          className="inline-flex items-center gap-2 rounded-control px-2 py-1 text-sm font-medium text-muted transition-colors hover:text-ink focus:outline-none focus:ring-1 focus:ring-learning-accent"
+          className="tf-pressable inline-flex items-center gap-2 rounded-control px-2 py-1 text-sm font-medium text-muted transition-colors hover:text-ink focus:outline-none focus:ring-1 focus:ring-learning-accent"
         >
           <ArrowLeftIcon size={16} aria-hidden="true" />
           <span>{t('courses.backToCatalog')}</span>
@@ -138,7 +138,7 @@ export function CourseDetailPage() {
         {/* Left Column: Course Overview */}
         <div className="space-y-8 lg:col-span-2">
           {/* Header Card */}
-          <div className="rounded-card border border-border-subtle bg-surface p-6 shadow-card sm:p-8">
+          <div className="tf-reveal rounded-[20px] border border-border-subtle bg-[#242E3E] p-6 text-[#F5F3F0] shadow-card sm:p-8">
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <span
                 className={`rounded-full border px-3 py-0.5 text-xs font-bold uppercase tracking-wider ${
@@ -147,48 +147,48 @@ export function CourseDetailPage() {
               >
                 {levelLabels[course.level] || course.level}
               </span>
-              <span className="rounded-full bg-subtle px-3 py-0.5 text-xs font-medium text-muted">
+              <span className="rounded-full bg-white/15 px-3 py-0.5 text-xs font-medium text-[#F5F3F0]">
                 {topicLabels[course.topic] || course.topic}
               </span>
               {isArchived && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-3 py-0.5 text-xs font-bold text-muted">
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-0.5 text-xs font-bold text-[#F5F3F0]">
                   <LockIcon size={13} aria-hidden="true" />
                   <span>{t('courses.statusArchived')}</span>
                 </span>
               )}
             </div>
 
-            <h1 className="mb-4 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            <h1 className="mb-4 font-display text-2xl font-bold tracking-tight text-[#F5F3F0] sm:text-3xl">
               {course.title}
             </h1>
 
-            <p className="mb-6 text-base leading-relaxed text-muted">
+            <p className="mb-6 text-base leading-relaxed text-[#F5F3F0]/85">
               {course.description}
             </p>
 
             {/* Quick Metrics Strip */}
-            <div className="grid grid-cols-2 gap-4 rounded-control bg-page/80 p-4 border border-border-subtle/50 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 rounded-[14px] border border-white/15 bg-white/5 p-4 sm:grid-cols-4">
               <div>
-                <div className="text-xs text-muted">{t('courses.estimatedTime')}</div>
-                <div className="mt-0.5 font-display text-base font-bold text-ink">
+                <div className="text-xs text-[#F5F3F0]/75">{t('courses.estimatedTime')}</div>
+                <div className="mt-0.5 font-display text-base font-bold text-[#F5F3F0]">
                   {course.estimatedHours} {t('courses.hoursUnit')}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-muted">{t('courses.unitsLabel')}</div>
-                <div className="mt-0.5 font-display text-base font-bold text-ink">
+                <div className="text-xs text-[#F5F3F0]/75">{t('courses.unitsLabel')}</div>
+                <div className="mt-0.5 font-display text-base font-bold text-[#F5F3F0]">
                   {course.totalUnits} {t('courses.unitsUnit')}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-muted">{t('courses.lessonsLabel')}</div>
-                <div className="mt-0.5 font-display text-base font-bold text-ink">
+                <div className="text-xs text-[#F5F3F0]/75">{t('courses.lessonsLabel')}</div>
+                <div className="mt-0.5 font-display text-base font-bold text-[#F5F3F0]">
                   {course.totalLessons} {t('courses.lessonsUnit')}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-muted">{t('courses.versionLabel')}</div>
-                <div className="mt-0.5 font-mono text-xs font-bold text-muted truncate" title={course.versionId}>
+                <div className="text-xs text-[#F5F3F0]/75">{t('courses.versionLabel')}</div>
+                <div className="mt-0.5 font-mono text-xs font-bold text-[#F5F3F0]/80 truncate" title={course.versionId}>
                   {course.versionId}
                 </div>
               </div>

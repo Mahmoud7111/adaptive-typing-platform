@@ -43,19 +43,19 @@ export function PublicFooter() {
           aria-label={t('landing.exploreTitle')}
           className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold"
         >
-          <Link to="/" className="min-h-11 inline-flex items-center text-action-link hover:underline underline-offset-4">
+          <Link to="/" className="min-h-11 inline-flex items-center tf-link-underline text-action-link">
             {t('nav.home')}
           </Link>
-          <Link to="/practice" className="min-h-11 inline-flex items-center text-action-link hover:underline underline-offset-4">
+          <Link to="/practice" className="min-h-11 inline-flex items-center tf-link-underline text-action-link">
             {t('nav.guestPractice')}
           </Link>
-          <Link to="/about" className="min-h-11 inline-flex items-center text-action-link hover:underline underline-offset-4">
+          <Link to="/about" className="min-h-11 inline-flex items-center tf-link-underline text-action-link">
             {t('nav.about')}
           </Link>
-          <Link to="/privacy" className="min-h-11 inline-flex items-center text-action-link hover:underline underline-offset-4">
+          <Link to="/privacy" className="min-h-11 inline-flex items-center tf-link-underline text-action-link">
             {t('nav.privacy')}
           </Link>
-          <Link to={accountDestination} className="min-h-11 inline-flex items-center text-action-link hover:underline underline-offset-4">
+          <Link to={accountDestination} className="min-h-11 inline-flex items-center tf-link-underline text-action-link">
             {status === 'authenticated' ? t('nav.dashboard') : t('auth.loginAction')}
           </Link>
         </nav>

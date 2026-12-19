@@ -104,7 +104,7 @@ export function PreferenceMenu({ label, options, value, onChange, compact, helpe
         {!compact && <span>{selected.label}</span>}
       </button>
       {open && (
-        <div className="absolute top-[calc(100%_+_6px)] z-100 w-[min(14rem,calc(100vw_-_24px))] rounded-control border border-border-control bg-surface p-2 text-ink shadow-popover" style={{ left }}>
+        <div className="tf-menu-panel absolute top-[calc(100%_+_6px)] z-100 w-[min(14rem,calc(100vw_-_24px))] rounded-control border border-border-control bg-surface p-2 text-ink shadow-popover" style={{ left }}>
           <div ref={menuRef} id={menuId} role="menu" aria-label={label} onKeyDown={handleMenuKey}>
             {options.map(option => (
               <button
