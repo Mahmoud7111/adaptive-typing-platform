@@ -59,6 +59,10 @@ export function TypingStage({
   };
 
   const bufferLen = buffer.length;
+  const completionRatio =
+    assignedText.length > 0
+      ? Math.min(1, Math.max(0, bufferLen / assignedText.length))
+      : 0;
 
   // Derive a concise, non-colour error summary for screen readers and forced-colour modes
   // without flooding assistive technology on every correct keystroke (DESIGN.md 8.2 & 10).
@@ -81,11 +85,21 @@ export function TypingStage({
 
   return (
     <div
-      className="[direction:ltr]! text-left! [unicode-bidi:isolate] font-mono! relative min-h-55 p-9 cursor-text bg-surface rounded-card shadow-card border-2 border-border-control outline-none flex flex-col justify-center"
+      className="tf-typing-stage [direction:ltr]! text-left! [unicode-bidi:isolate] font-mono! relative overflow-hidden min-h-55 p-9 cursor-text bg-surface rounded-card shadow-card border-2 border-border-control outline-none flex flex-col justify-center"
       lang="en"
       dir="ltr"
       onClick={() => inputRef.current?.focus()}
     >
+      {/* Live passage completion hairline */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-subtle/60"
+      >
+        <div
+          className="h-full bg-gradient-to-r from-learning-accent to-success-accent transition-[width] duration-150 ease-out motion-reduce:transition-none"
+          style={{ width: `${Math.round(completionRatio * 100)}%` }}
+        />
+      </div>
       {/* Hidden capture input */}
       <input
         ref={inputRef}
@@ -123,7 +137,7 @@ export function TypingStage({
               displayChar = entered === ' ' ? '␣' : entered;
             }
           } else if (index === bufferLen) {
-            charClass = "text-ink relative bg-learning-soft rounded-xs before:[content:''] before:absolute before:start-0 before:top-1 before:bottom-1 before:w-[3px] before:bg-focus-ring before:rounded-xs";
+            charClass = "tf-caret-active text-ink relative bg-learning-soft rounded-xs before:[content:''] before:absolute before:start-0 before:top-1 before:bottom-1 before:w-[3px] before:bg-focus-ring before:rounded-xs";
           }
 
           return (

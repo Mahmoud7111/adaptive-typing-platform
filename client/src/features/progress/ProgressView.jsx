@@ -259,7 +259,7 @@ export function ProgressView() {
   };
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-7">
+    <div className="tf-page-enter mx-auto flex max-w-6xl flex-col gap-7">
       {isError && (
         <div>
           <p role="status" className="mb-2 text-sm text-muted">
@@ -417,7 +417,7 @@ export function ProgressView() {
                             'progress.keyLatency',
                           )}: ${latencyText}`}
                           onClick={() => setSelectedKey(keyChar)}
-                          className={`flex min-h-11 min-w-11 flex-col items-center justify-center rounded-control border-2 px-2 py-1 font-mono text-sm font-bold transition-colors ${
+                          className={`tf-heatmap-key flex min-h-11 min-w-11 flex-col items-center justify-center rounded-control border-2 px-2 py-1 font-mono text-sm font-bold ${
                             visual.classes
                           } ${
                             isSelected

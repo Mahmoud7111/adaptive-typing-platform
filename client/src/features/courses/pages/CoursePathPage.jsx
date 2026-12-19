@@ -1,4 +1,8 @@
-// Course learning path page displaying ordered units, lesson states, and adaptive next actions.
+/**
+ * Course learning path page displaying ordered units, sculpted lesson nodes,
+ * and the Figma "05 Course learning path" (node 4:6) 280px recommendation and
+ * spaced-review rail.
+ */
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from '../../../i18n/useTranslation.js';
@@ -15,18 +19,11 @@ import {
 /**
  * Page displaying the unit and lesson path for an enrolled course.
  *
- * Requirements satisfied:
- * - SYS-58: Ordered units/lessons with completion rules & prerequisites
- * - SYS-59: Distinction between course progress, lesson completion, and shared key mastery
- * - SYS-60: Clear placement-exempt states without unearned rewards or XP
- * - SYS-61: Separate enrollment progress from global profile
- * - SYS-64: Server-authoritative results; client never locally completes lessons
- * - Collision guard: Selecting a different course cannot mutate a running assignment
- *
- * @param {object} props
- * @param {(lesson: object, context: object) => Promise<void>|void} props.onStartLesson
- * @param {object} [props.activeSession] Currently running typing session configuration (if any)
- * @param {() => Promise<void>|void} [props.onAbandonActiveSession] Abandon running session callback
+ * @param {object} props Component properties.
+ * @param {(lesson: object, context: object) => Promise<void>|void} props.onStartLesson Launch lesson callback.
+ * @param {object} [props.activeSession] Currently running typing session configuration.
+ * @param {() => Promise<void>|void} [props.onAbandonActiveSession] Abandon running session callback.
+ * @returns {import('react').ReactElement} Course path screen.
  */
 export function CoursePathPage({
   onStartLesson,
@@ -48,12 +45,31 @@ export function CoursePathPage({
     setScenario,
   } = useCoursePath(courseId);
 
-  // Modal state when student attempts to start a lesson while another course session is active
   const [pendingLessonToStart, setPendingLessonToStart] = useState(null);
   const [startErrorFeedback, setStartErrorFeedback] = useState(null);
 
+  const spotlightTarget = (() => {
+    if (!path?.units) {
+      return null;
+    }
+    for (const unit of path.units) {
+      for (const lesson of unit.lessons ?? []) {
+        if (lesson.isNextAction || lesson.status === 'in-progress') {
+          return { lesson, unit };
+        }
+      }
+    }
+    for (const unit of path.units) {
+      for (const lesson of unit.lessons ?? []) {
+        if (lesson.status === 'available') {
+          return { lesson, unit };
+        }
+      }
+    }
+    return null;
+  })();
+
   const handleStartLesson = (lesson, unit) => {
-    // Collision guard: if there is an active session for a DIFFERENT course, prevent silent mutation
     if (
       activeSession &&
       activeSession.courseId &&
@@ -67,7 +83,6 @@ export function CoursePathPage({
   };
 
   const triggerLessonLaunch = (lesson, unit) => {
-    // If reviewer testing start error scenario
     if (scenario === 'start_error') {
       setStartErrorFeedback({
         title: t('courses.startFailedTitle'),
@@ -119,7 +134,7 @@ export function CoursePathPage({
           <button
             type="button"
             onClick={() => navigate('/my-courses')}
-            className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface px-5 py-2 text-sm font-semibold text-ink shadow-sm hover:bg-subtle"
+            className="inline-flex items-center gap-2 rounded-control border border-border-subtle bg-surface px-5 py-2 text-sm font-semibold text-ink shadow-sm hover:bg-subtle"
           >
             <ArrowLeftIcon size={16} />
             <span>{t('courses.backToMyCourses')}</span>
@@ -127,7 +142,7 @@ export function CoursePathPage({
           <button
             type="button"
             onClick={() => setScenario('default')}
-            className="rounded-full bg-learning-accent text-learning-foreground px-5 py-2 text-sm font-bold"
+            className="rounded-control bg-learning-accent px-5 py-2 text-sm font-bold text-learning-foreground"
           >
             {t('courses.resetFilters')}
           </button>
@@ -137,7 +152,7 @@ export function CoursePathPage({
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+    <div className="tf-page-enter mx-auto max-w-[1152px] px-4 py-6 sm:px-6">
       {/* Top Navigation */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -169,13 +184,12 @@ export function CoursePathPage({
           className="mb-6 flex items-center justify-between rounded-card border border-warning-accent/40 bg-warning-soft/70 p-3.5 text-xs text-warning-text"
         >
           <span>{t('courses.fixtureNotice')}</span>
-          <span className="rounded-control bg-warning-accent/20 px-2 py-0.5 font-mono font-bold uppercase text-[10px]">
+          <span className="rounded-control bg-warning-accent/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
             {t('courses.frontendOnlyTag')}
           </span>
         </div>
       )}
 
-      {/* Start Error Feedback Alert if triggered */}
       {startErrorFeedback && (
         <div className="mb-6">
           <ErrorMessage
@@ -190,13 +204,12 @@ export function CoursePathPage({
         </div>
       )}
 
-      {/* Prerequisite Unmet Warning Banner if present */}
       {path.prerequisiteWarning && (
         <div
           role="alert"
           className="mb-6 flex items-start gap-3 rounded-card border border-warning-accent/60 bg-warning-soft p-4 text-warning-text shadow-sm"
         >
-          <div className="pt-0.5 shrink-0" aria-hidden="true">
+          <div className="shrink-0 pt-0.5" aria-hidden="true">
             <AlertCircleIcon size={20} />
           </div>
           <div>
@@ -210,75 +223,171 @@ export function CoursePathPage({
         </div>
       )}
 
-      {/* Course Overview Header Card */}
-      <div className="mb-8 min-w-0 rounded-card border border-border-subtle bg-surface p-5 shadow-card sm:p-7">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      {/* Compact Course Overview Header matching Figma 05 Course learning path */}
+      <div className="tf-reveal mb-5 min-w-0">
+        <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="rounded-full bg-learning-soft px-3 py-0.5 text-xs font-bold text-learning-strong border border-learning-accent/20">
-                {t('courses.coursePathTitle')}
-              </span>
-              <span dir="ltr" className="font-mono text-xs text-muted [unicode-bidi:isolate] break-all">
-                {path.courseVersionId}
-              </span>
-            </div>
-            <h1 dir="auto" className="font-display text-2xl sm:text-3xl font-bold text-ink break-words">
+            <h1
+              dir="auto"
+              className="font-display text-2xl font-bold break-words text-ink sm:text-[32px] sm:leading-[40px]"
+            >
               {path.courseTitle}
             </h1>
-            <p className="mt-1 text-sm text-muted">
-              {t('courses.coursePathSubtitle')}
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
+              <span>{t('courses.coursePathSubtitle')}</span>
+              <span aria-hidden="true">·</span>
+              <span
+                dir="ltr"
+                className="font-mono text-xs break-all text-muted [unicode-bidi:isolate]"
+              >
+                {path.courseVersionId}
+              </span>
             </p>
           </div>
-        </div>
 
-        {/* Progress Bar Strip */}
-        <div className="mt-6 border-t border-border-subtle/60 pt-5">
-          <div className="mb-2 flex items-center justify-between text-xs">
-            <span className="font-semibold text-muted">
-              {t('courses.progressLabel')}
-            </span>
-            <span className="font-bold text-learning-strong text-sm">
-              {path.progressPercent}%
-            </span>
-          </div>
-          <div
-            className="h-2.5 w-full overflow-hidden rounded-full bg-border-subtle"
-            role="progressbar"
-            aria-valuenow={path.progressPercent}
-            aria-valuemin="0"
-            aria-valuemax="100"
-            aria-label={`${path.courseTitle} progress: ${path.progressPercent}%`}
-          >
+          <div className="w-full shrink-0 sm:w-56">
+            <div className="mb-1.5 flex items-center justify-between text-xs">
+              <span className="font-semibold text-muted">
+                {path.completedLessonsCount} / {path.totalLessonsCount}{' '}
+                {t('courses.lessonsCompletedLabel')}
+              </span>
+              <span className="font-bold text-learning-strong">
+                {path.progressPercent}%
+              </span>
+            </div>
             <div
-              className="h-full bg-learning-accent transition-all duration-300"
-              style={{ width: `${path.progressPercent}%` }}
-            />
-          </div>
-          <div className="mt-2.5 flex items-center justify-between text-xs text-muted">
-            <span>
-              {path.completedLessonsCount} / {path.totalLessonsCount}{' '}
-              {t('courses.lessonsCompletedLabel')}
-            </span>
-            <span>
-              {path.totalLessonsCount - path.completedLessonsCount}{' '}
-              {t('courses.inProgress')}
-            </span>
+              className="h-2 w-full overflow-hidden rounded-full bg-border-subtle"
+              role="progressbar"
+              aria-valuenow={path.progressPercent}
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-label={`${path.courseTitle} progress: ${path.progressPercent}%`}
+            >
+              <div
+                className="h-full bg-learning-accent transition-all duration-300"
+                style={{ width: `${path.progressPercent}%` }}
+              />
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Main Ordered Course Path */}
-      <CoursePath
-        units={path.units}
-        onStartLesson={(lesson, unit) => handleStartLesson(lesson, unit)}
-      />
+      {/* Figma 05 Course learning path columns: main path + 280px recommendation/review rail */}
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,_1fr)_280px]">
+        <div className="min-w-0">
+          <CoursePath
+            units={path.units}
+            onStartLesson={(lesson, unit) => handleStartLesson(lesson, unit)}
+          />
 
-      {/* Server-Authoritative Result Notice Footer */}
-      <div className="mt-8 rounded-card border border-border-subtle bg-subtle/30 p-4 text-center text-xs text-muted">
-        <span>{t('courses.finishedExerciseNotice')}</span>
+          <div className="mt-8 rounded-card border border-border-subtle bg-subtle/30 p-4 text-center text-xs text-muted">
+            <span>{t('courses.finishedExerciseNotice')}</span>
+          </div>
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-5">
+          {spotlightTarget && (
+            <section
+              aria-labelledby="course-spotlight-title"
+              className="rounded-card border border-border-subtle bg-selected-key-evidence p-5 sm:p-6"
+            >
+              <h2
+                id="course-spotlight-title"
+                className="font-display text-xl font-bold text-ink"
+              >
+                {spotlightTarget.lesson.title}
+              </h2>
+
+              {spotlightTarget.lesson.keysIntroduced?.length > 0 && (
+                <div
+                  className="mt-3 flex flex-wrap gap-2"
+                  dir="ltr"
+                  lang="en"
+                >
+                  {spotlightTarget.lesson.keysIntroduced.map((key) => (
+                    <span
+                      key={key}
+                      className="inline-flex min-w-8 items-center justify-center rounded-full bg-learning-soft px-2.5 py-1 text-sm font-bold text-learning-strong"
+                    >
+                      {key.toLowerCase()}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {spotlightTarget.lesson.reason && (
+                <p className="mt-3 text-sm leading-relaxed text-muted">
+                  {spotlightTarget.lesson.reason}
+                </p>
+              )}
+
+              <button
+                type="button"
+                onClick={() =>
+                  handleStartLesson(
+                    spotlightTarget.lesson,
+                    spotlightTarget.unit,
+                  )
+                }
+                className="tf-btn-shine tf-pressable mt-4 flex min-h-12 w-full cursor-pointer items-center justify-center rounded-control bg-action-primary px-4 text-base font-bold text-action-foreground hover:bg-action-hover"
+              >
+                {t('courses.continueAction') || t('courses.startLesson')}
+              </button>
+            </section>
+          )}
+
+          <section
+            aria-labelledby="course-review-rail-title"
+            className="rounded-card border border-border-subtle bg-surface p-5 sm:p-6"
+          >
+            <h2
+              id="course-review-rail-title"
+              className="mb-3 font-display text-xl font-bold text-learning-strong"
+            >
+              {t('nav.review')}
+            </h2>
+
+            <div className="mb-3 flex items-center gap-3">
+              <div
+                className="relative h-[42px] w-[61px] shrink-0"
+                aria-hidden="true"
+              >
+                <img
+                  src="/brand/figma/ffb75ee673afa2ed.svg"
+                  alt=""
+                  width="61"
+                  height="42"
+                  decoding="async"
+                />
+                <img
+                  src="/brand/figma/751ee5152e85fb0c.svg"
+                  alt=""
+                  width="13"
+                  height="15"
+                  decoding="async"
+                  className="absolute top-[8px] left-[24px]"
+                />
+              </div>
+              <span className="text-base font-bold text-ink">
+                {t('courses.reviewLabel')}
+              </span>
+            </div>
+
+            <p className="mb-4 text-sm leading-relaxed text-muted">
+              {t('landing.review')}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => navigate('/review')}
+              className="tf-pressable flex min-h-12 w-full cursor-pointer items-center justify-center rounded-control border border-border-control bg-surface px-4 text-sm font-bold text-ink hover:border-learning-accent hover:bg-subtle"
+            >
+              {t('nav.review')}
+            </button>
+          </section>
+        </aside>
       </div>
 
-      {/* Confirm Dialog for switching running assignment collision */}
       <ConfirmDialog
         isOpen={Boolean(pendingLessonToStart)}
         title={t('courses.activeSessionRunningTitle')}

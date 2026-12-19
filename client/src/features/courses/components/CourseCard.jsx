@@ -194,7 +194,7 @@ export function CourseCard({
           <button
             type="button"
             onClick={() => onViewDetails(course.id)}
-            className="w-full inline-flex min-h-10 items-center justify-center rounded-full border border-border-subtle bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-ink hover:bg-subtle transition-colors focus:outline-none focus:ring-2 focus:ring-action-focus"
+            className="w-full inline-flex min-h-10 items-center justify-center rounded-full border border-border-subtle bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-subtle transition-colors focus:outline-none focus:ring-2 focus:ring-action-focus"
           >
             {t('courses.viewArchivedDetailsAction')}
           </button>
