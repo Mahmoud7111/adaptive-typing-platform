@@ -38,7 +38,7 @@ function EnrolledCoursePathSection({ onStartExercise }) {
         <button
           type="button"
           onClick={() => navigate('/courses')}
-          className="rounded-full bg-action-primary text-action-foreground font-bold px-6 py-2.5 shadow-primary hover:bg-action-hover"
+          className="tf-btn-shine tf-pressable rounded-full bg-action-primary text-action-foreground font-bold px-6 py-2.5 shadow-primary hover:bg-action-hover"
         >
           {t('courses.browseCatalogAction') || 'Browse Course Library'}
         </button>
@@ -59,7 +59,7 @@ function EnrolledCoursePathSection({ onStartExercise }) {
               key={enr.id}
               type="button"
               onClick={() => setSelectedCourseId(enr.courseId)}
-              className={`rounded-full px-4 py-1.5 text-xs font-bold transition-all break-words ${
+              className={`tf-pressable rounded-full px-4 py-1.5 text-xs font-bold transition-all break-words ${
                 activeCourseId === enr.courseId
                   ? 'bg-learning-accent text-learning-foreground shadow-xs'
                   : 'bg-subtle text-ink hover:bg-surface border border-border-subtle'

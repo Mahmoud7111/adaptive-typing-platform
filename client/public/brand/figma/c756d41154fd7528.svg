@@ -1,0 +1,18 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon/SunIcon" clip-path="url(#clip0_0_9)">
+<path id="Vector" d="M14.1667 10C14.1667 12.3012 12.3012 14.1667 10 14.1667C7.69881 14.1667 5.83333 12.3012 5.83333 10C5.83333 7.69881 7.69881 5.83333 10 5.83333C12.3012 5.83333 14.1667 7.69881 14.1667 10Z" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round" stroke="#242E3E"/>
+<path id="Vector_2" d="M10 0.833334V2.5" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round" stroke="#242E3E"/>
+<path id="Vector_3" d="M10 17.5V19.1667" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round" stroke="#242E3E"/>
+<path id="Vector_4" d="M3.51667 3.51667L4.7 4.7" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round" stroke="#242E3E"/>
+<path id="Vector_5" d="M15.3 15.3L16.4833 16.4833" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round" stroke="#242E3E"/>
+<path id="Vector_6" d="M0.833334 10H2.5" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round" stroke="#242E3E"/>
+<path id="Vector_7" d="M17.5 10H19.1667" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round" stroke="#242E3E"/>
+<path id="Vector_8" d="M3.51667 16.4833L4.7 15.3" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round" stroke="#242E3E"/>
+<path id="Vector_9" d="M15.3 4.7L16.4833 3.51667" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round" stroke="#242E3E"/>
+</g>
+<defs>
+<clipPath id="clip0_0_9">
+<rect width="20" height="20" fill="white"/>
+</clipPath>
+</defs>
+</svg>

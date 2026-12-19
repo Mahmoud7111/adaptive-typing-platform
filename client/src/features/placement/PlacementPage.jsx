@@ -121,8 +121,10 @@ export function PlacementPage({ onStartPlacement }) {
 
   const currentMeta = statusConfig[placement.status] || statusConfig.eligible;
 
+  const isCompletedState = placement.status === 'completed';
+
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
+    <div className="tf-page-enter mx-auto max-w-4xl px-4 py-6 sm:px-6">
       {/* Reviewer Demonstration Scenario Switcher */}
       <aside
         aria-label="Placement reviewer controls"
@@ -168,27 +170,53 @@ export function PlacementPage({ onStartPlacement }) {
         )}
       </aside>
 
-      {/* Page Heading */}
-      <div className="mb-6">
-        <span
-          className={`mb-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${currentMeta.badgeClass}`}
-        >
-          <ShieldIcon size={13} aria-hidden="true" />
-          <span>{currentMeta.badge}</span>
-        </span>
-        <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
-          {currentMeta.heading}
-        </h1>
-        <p className="mt-1.5 text-sm text-muted">
-          {t('placement.subtitle') ||
-            'Placement is optional and diagnostic only — it helps estimate your starting point without modifying rewards or course completion.'}
-        </p>
-      </div>
+      {/* Figma Navy Placement Hero Card */}
+      <section className="tf-reveal mb-6 overflow-hidden rounded-[20px] border border-border-subtle bg-[#242E3E] p-6 text-[#F5F3F0] shadow-card sm:p-8">
+        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="max-w-2xl">
+            <div className="mb-3 flex flex-wrap items-center gap-2.5">
+              <img
+                src="/brand/figma/c82f25d5855a6c5e.svg"
+                alt=""
+                width="18"
+                height="14"
+                aria-hidden="true"
+                className="shrink-0"
+              />
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${currentMeta.badgeClass}`}
+              >
+                <ShieldIcon size={13} aria-hidden="true" />
+                <span>{currentMeta.badge}</span>
+              </span>
+            </div>
+
+            <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#F5F3F0] sm:text-[32px] sm:leading-[40px]">
+              {currentMeta.heading}
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-[#F5F3F0]/85 sm:text-base">
+              {t('placement.subtitle') ||
+                'Placement is optional and diagnostic only — it helps estimate your starting point without modifying rewards or course completion.'}
+            </p>
+          </div>
+
+          <div className="hidden shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/5 p-4 md:flex">
+            <img
+              src="/brand/figma/694afef7d1670bab.svg"
+              alt=""
+              width="120"
+              height="84"
+              aria-hidden="true"
+              className="h-20 w-auto object-contain"
+            />
+          </div>
+        </div>
+      </section>
 
       {/* Mandatory Diagnostic Guardrail Banner (SYS-60) */}
       <div
         role="note"
-        className="mb-6 flex items-start gap-3 rounded-card border border-learning-accent/30 bg-learning-soft/40 p-4 text-sm text-ink"
+        className="tf-reveal mb-6 flex items-start gap-3 rounded-[16px] border border-learning-accent/30 bg-learning-soft/45 p-4 text-sm text-ink"
       >
         <ShieldIcon size={18} className="mt-0.5 shrink-0 text-learning-strong" aria-hidden="true" />
         <div className="space-y-1">
@@ -206,7 +234,7 @@ export function PlacementPage({ onStartPlacement }) {
       {actionNotice && (
         <div
           role={actionNotice.type === 'error' ? 'alert' : 'status'}
-          className={`mb-6 flex items-center gap-2.5 rounded-card border p-4 text-sm font-semibold ${
+          className={`mb-6 flex items-center gap-2.5 rounded-[16px] border p-4 text-sm font-semibold ${
             actionNotice.type === 'error'
               ? 'border-error-border bg-error-soft text-error-text'
               : 'border-success-text/20 bg-success-soft text-success-text'
@@ -222,19 +250,25 @@ export function PlacementPage({ onStartPlacement }) {
       )}
 
       {/* Main Placement Recommendation Card */}
-      <section className="rounded-card border border-border-subtle bg-surface p-6 shadow-card">
+      <section
+        className={`tf-reveal rounded-[20px] border p-6 shadow-card sm:p-7 ${
+          isCompletedState
+            ? 'border-success-text/25 bg-success-soft/35'
+            : 'border-border-subtle bg-surface'
+        }`}
+      >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-4">
           <div>
             <div className="text-xs font-bold uppercase tracking-wider text-muted">
               {t('placement.recommendedStartLabel') || 'Recommended Entry Point'}
             </div>
-            <h2 className="mt-1 font-display text-lg font-bold text-ink">
+            <h2 className="mt-1 font-display text-xl font-bold text-ink">
               {placement.recommendedStart}
             </h2>
           </div>
 
           {placement.provisionalLevel && (
-            <span className="rounded-full border border-border-subtle bg-page px-3 py-1 text-xs font-bold capitalize text-ink">
+            <span className="rounded-full border border-border-subtle bg-page px-3.5 py-1 text-xs font-bold capitalize text-ink shadow-xs">
               {t('placement.provisionalLevelLabel') || 'Provisional Level'}: {placement.provisionalLevel}
             </span>
           )}
@@ -244,12 +278,12 @@ export function PlacementPage({ onStartPlacement }) {
 
         {/* Login-repeat transparency pill */}
         <div className="mb-5 flex flex-wrap items-center gap-2 text-xs text-muted">
-          <span className="rounded bg-page px-2.5 py-1 font-semibold text-ink">
+          <span className="rounded-full border border-border-subtle bg-page px-3 py-1 font-semibold text-ink">
             {placement.shouldPromptOnLogin
               ? t('placement.firstLoginPrompt') || 'First-entry prompt active (optional)'
               : t('placement.noRepeatLogin') || 'Will not re-prompt on future logins'}
           </span>
-          <span className="rounded bg-page px-2.5 py-1 font-semibold text-ink">
+          <span className="rounded-full border border-border-subtle bg-page px-3 py-1 font-semibold text-ink">
             {t('placement.beginnerEntryOpen') || 'Approved beginner entry available'}
           </span>
         </div>
@@ -260,11 +294,11 @@ export function PlacementPage({ onStartPlacement }) {
             <div className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">
               {t('placement.targetKeysLabel') || 'Sample Diagnostic Key Focus'}
             </div>
-            <div className="flex flex-wrap gap-1.5" dir="ltr">
+            <div className="flex flex-wrap gap-2" dir="ltr">
               {placement.targetKeys.map((keyChar) => (
                 <kbd
                   key={keyChar}
-                  className="inline-flex min-w-8 items-center justify-center rounded border border-border-control bg-page px-2 py-1 font-mono text-xs font-bold uppercase text-ink shadow-xs"
+                  className="inline-flex min-w-9 items-center justify-center rounded-lg border border-border-control bg-page px-2.5 py-1.5 font-mono text-xs font-bold uppercase text-ink shadow-xs"
                 >
                   {keyChar}
                 </kbd>
@@ -281,7 +315,7 @@ export function PlacementPage({ onStartPlacement }) {
             <button
               type="button"
               onClick={handleStart}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-action-primary px-6 text-sm font-bold text-action-foreground shadow-sm transition hover:bg-action-hover"
+              className="tf-pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-action-primary px-6 text-sm font-bold text-action-foreground shadow-sm transition hover:bg-action-hover"
             >
               <PlayIcon size={15} aria-hidden="true" />
               <span>
@@ -299,7 +333,7 @@ export function PlacementPage({ onStartPlacement }) {
               type="button"
               onClick={handleSkip}
               disabled={isSkipping}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-control bg-surface px-5 text-sm font-bold text-ink transition hover:bg-subtle disabled:opacity-50"
+              className="tf-pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-border-control bg-surface px-5 text-sm font-bold text-ink transition hover:bg-subtle disabled:opacity-50"
             >
               <span>
                 {isSkipping
@@ -316,7 +350,7 @@ export function PlacementPage({ onStartPlacement }) {
               <button
                 type="button"
                 onClick={() => navigate('/courses')}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-action-primary px-6 text-sm font-bold text-action-foreground shadow-sm transition hover:bg-action-hover"
+                className="tf-pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-action-primary px-6 text-sm font-bold text-action-foreground shadow-sm transition hover:bg-action-hover"
               >
                 <span>{t('placement.continueToCourses') || 'Continue to Courses'}</span>
                 <ArrowRightIcon size={15} className="rtl:rotate-180" aria-hidden="true" />
@@ -326,7 +360,7 @@ export function PlacementPage({ onStartPlacement }) {
                 <button
                   type="button"
                   onClick={handleStart}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border-subtle px-4 text-xs font-bold text-muted transition hover:text-ink"
+                  className="tf-pressable inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border-subtle px-4 text-xs font-bold text-muted transition hover:text-ink"
                 >
                   <PlayIcon size={13} aria-hidden="true" />
                   <span>{t('placement.takeLaterAction') || 'Take Diagnostic Now Instead'}</span>

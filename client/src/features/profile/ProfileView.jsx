@@ -143,12 +143,12 @@ export function ProfileView({ user, onAccountDeleted, onPasswordChanged }) {
   };
 
   return (
-    <div className="max-w-195 my-0 mx-auto">
-      <header className="mb-7 border-b border-border-subtle pb-5">
-        <h1 className="font-display rtl:font-arabic text-[32px] leading-[44px] font-bold max-md:text-[24px] max-md:leading-[32px] mb-1.5">
+    <div className="tf-page-enter max-w-195 my-0 mx-auto">
+      <header className="tf-reveal mb-7 rounded-[20px] border border-border-subtle bg-[#242E3E] p-6 text-[#F5F3F0] shadow-card sm:p-7">
+        <h1 className="font-display rtl:font-arabic text-[32px] leading-[44px] font-bold text-[#F5F3F0] max-md:text-[24px] max-md:leading-[32px] mb-1.5">
           {t('profile.title')}
         </h1>
-        <p className="text-[16px] leading-[26px] font-normal text-muted">
+        <p className="text-[16px] leading-[26px] font-normal text-[#F5F3F0]/85">
           {t('profile.description')}
         </p>
       </header>
@@ -183,7 +183,7 @@ export function ProfileView({ user, onAccountDeleted, onPasswordChanged }) {
                 <label className="mb-1.5 block text-[13px] font-bold" htmlFor="new-email">{t('profile.newEmail')}</label>
                 <input id="new-email" type="email" required value={newEmail} onChange={event => setNewEmail(event.target.value)} className="h-12 w-full rounded-control border-2 border-border-control bg-surface px-4 text-ink focus:border-focus-ring" />
               </div>
-              <button type="submit" disabled={emailStatus === 'saving'} className="rounded-full bg-action-primary px-5 py-3 font-bold text-action-foreground disabled:opacity-60">{emailStatus === 'saving' ? t('profile.sendingEmail') : t('profile.changeEmail')}</button>
+              <button type="submit" disabled={emailStatus === 'saving'} className="tf-btn-shine tf-pressable rounded-full bg-action-primary px-5 py-3 font-bold text-action-foreground disabled:opacity-60">{emailStatus === 'saving' ? t('profile.sendingEmail') : t('profile.changeEmail')}</button>
               {emailStatus === 'saved' && <span role="status" className="text-success-text">{t('profile.emailChangeSent')}</span>}
               {emailError && <span role="alert" className="text-error-text">{emailError}</span>}
             </form>
@@ -191,7 +191,7 @@ export function ProfileView({ user, onAccountDeleted, onPasswordChanged }) {
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={saveProfile} disabled={profileStatus === 'saving'} className="rounded-full bg-action-primary px-5 py-3 font-bold text-action-foreground disabled:opacity-60">
+          <button type="button" onClick={saveProfile} disabled={profileStatus === 'saving'} className="tf-btn-shine tf-pressable rounded-full bg-action-primary px-5 py-3 font-bold text-action-foreground disabled:opacity-60">
             {profileStatus === 'saving' ? t('profile.saving') : t('profile.saveAccount')}
           </button>
           {profileStatus === 'saved' && <span role="status" className="text-success-text">{t('profile.saved')}</span>}
@@ -200,7 +200,7 @@ export function ProfileView({ user, onAccountDeleted, onPasswordChanged }) {
       </div>
 
       {hasPassword ? (
-        <form onSubmit={savePassword} className="mb-6 rounded-card border border-border-subtle bg-surface p-4 shadow-card sm:p-6">
+        <form onSubmit={savePassword} className="tf-panel mb-6 rounded-card border border-border-subtle bg-surface p-4 shadow-card sm:p-6">
           <h2 className="mb-4 font-display text-xl font-bold">{t('profile.changePassword')}</h2>
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
@@ -217,7 +217,7 @@ export function ProfileView({ user, onAccountDeleted, onPasswordChanged }) {
             </div>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={passwordStatus === 'saving'} className="rounded-full bg-action-primary px-5 py-3 font-bold text-action-foreground disabled:opacity-60">{passwordStatus === 'saving' ? t('profile.updatingPassword') : t('profile.changePassword')}</button>
+            <button type="submit" disabled={passwordStatus === 'saving'} className="tf-btn-shine tf-pressable rounded-full bg-action-primary px-5 py-3 font-bold text-action-foreground disabled:opacity-60">{passwordStatus === 'saving' ? t('profile.updatingPassword') : t('profile.changePassword')}</button>
             {passwordStatus === 'saved' && <span role="status" className="text-success-text">{t('profile.passwordChanged')}</span>}
             {passwordError && <span role="alert" className="text-error-text">{passwordError}</span>}
           </div>

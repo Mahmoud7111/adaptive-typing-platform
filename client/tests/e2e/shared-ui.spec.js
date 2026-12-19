@@ -493,8 +493,8 @@ for (const locale of ['en', 'ar']) {
         locale === 'ar' ? 'اعثر على F دون أن تنظر.' : 'Find F without looking.',
       );
       await expect(main.locator('.landing-passage')).toHaveAttribute('dir', 'ltr');
-      await expect(main.locator('.landing-keyboard')).toHaveAttribute('dir', 'ltr');
-      await expect(main.locator('.landing-finger-art')).toBeVisible();
+      await expect(main.locator('.landing-drill-keycap')).toHaveAttribute('dir', 'ltr');
+      await expect(main.locator('.landing-hero-art img')).toBeAttached();
       await expect(main.locator('.landing-touch-art')).toBeVisible();
       await expect(main.locator('.landing-map-contours')).toBeVisible();
       await expect(main.locator('.landing-history-chart')).toBeVisible();

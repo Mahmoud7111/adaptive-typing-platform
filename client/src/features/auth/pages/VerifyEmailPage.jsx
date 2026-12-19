@@ -44,12 +44,14 @@ export function VerifyEmailPage({ token, onVerified }) {
   const isError = status === 'invalid' || status === 'unavailable';
 
   return (
-    <div className="tf-public-surface bg-page text-ink">
+    <div className="tf-public-surface tf-page-enter bg-page text-ink">
       <section
         className="mx-auto my-10 w-full max-w-lg px-5 py-4 sm:my-16"
         aria-labelledby="verify-email-title"
       >
-        <div className="rounded-card border border-border-subtle bg-surface p-7 text-center shadow-popover sm:p-10">
+        <div className="tf-reveal overflow-hidden rounded-[20px] border border-border-subtle bg-surface text-center shadow-popover">
+          <div className="h-2 w-full bg-[#242E3E]" aria-hidden="true" />
+          <div className="p-7 sm:p-10">
           <div
             className={`mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl ${status === 'success' ? 'bg-success-soft text-success-text' : 'bg-learning-soft text-learning-strong'}`}
             aria-hidden="true"
@@ -117,6 +119,7 @@ export function VerifyEmailPage({ token, onVerified }) {
               </button>
             </form>
           ) : null}
+          </div>
         </div>
       </section>
     </div>

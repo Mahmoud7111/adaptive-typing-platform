@@ -377,6 +377,48 @@ export function AnalyticsPanel() {
         </span>
       </div>
 
+      {/* Navy reporting-period summary band matching Figma 09 Admin overview (node 10:480) */}
+      <section
+        aria-label={t('analytics.summaryLabel') || 'Platform summary'}
+        className="rounded-[4px] border-t-[3px] border-t-[#FF8D43] bg-[#242E3E] p-5 text-[#F5F3F0] sm:p-6"
+      >
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+          <div>
+            <div className="text-xs font-medium text-[#F5F3F0]/80">
+              {t('analytics.activeUsers')}
+            </div>
+            <div
+              dir="ltr"
+              className="mt-1 font-mono text-2xl font-bold text-[#F5F3F0]"
+            >
+              {String(data.activeUsers.count)}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs font-medium text-[#F5F3F0]/80">
+              {t('analytics.totalSessions')}
+            </div>
+            <div
+              dir="ltr"
+              className="mt-1 font-mono text-2xl font-bold text-[#F5F3F0]"
+            >
+              {String(data.sessions.total)}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs font-medium text-[#F5F3F0]/80">
+              {t('analytics.completionRate')}
+            </div>
+            <div
+              dir="ltr"
+              className="mt-1 font-mono text-2xl font-bold text-[#F5F3F0]"
+            >
+              {formatRate(data.sessions.completionRate)}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Key metric cards */}
       <div className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_220px),_1fr))] gap-4">
 
