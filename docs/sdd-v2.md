@@ -892,6 +892,27 @@ JobRun leases for scheduled cron maintenance
 TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
 Version 2.0 — 18 December 2026Page 15 of 19
 
+- User interface design
+TypeFlow's frontend is implemented with React 19 and Tailwind CSS using a single token stylesheet (client/src/index.css)
+supporting Light/Dark modes and English/Arabic (LTR/RTL) switching while keeping English passages and QWERTY keyboard
+geometry strictly LTR. Figures 7a–7e show live rendered screenshots of the core screens.
+Figure 7. UI — Key Application Screens (Landing, Authentication, Dashboard & Typing Practice)
+Figure 7a — Public Landing Page (/) with Guest Practice CTA, EN/AR &
+## Theme Controls
+Figure 7b — Authentication Modal: Log In with Local Credentials & Google
+OAuth 2.0 (/login)
+Figure 7c — Expanded Registration Form with Experience Level, Goals &
+Spam-Folder Verification Hint (/register)
+Figure 7d — Authenticated Student Dashboard with Server
+Recommendation, Daily Goal, XP & Streak (/dashboard)
+TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
+Version 2.0 — 18 December 2026Page 16 of 19
+
+Figure 7e — Adaptive / Guest Typing Session with Live Provisional Metrics, Accessibility Toggles & Interactive QWERTY Finger
+## Guide (/practice)
+TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
+Version 2.0 — 18 December 2026Page 17 of 19
+
 
 
 
