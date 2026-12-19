@@ -705,6 +705,193 @@ verificationEmail()
 TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
 Version 2.0 — 18 December 2026Page 13 of 19
 
+- Data design
+4.1 Data storage approach
+TypeFlow uses PostgreSQL 16 (hosted on Neon Serverless PostgreSQL in production and Docker locally) accessed through Prisma
+7 with the @prisma/adapter-pg driver adapter and strictly additive SQL migrations (server/prisma/migrations/). PostgreSQL was
+selected for strong ACID transactional integrity, row-level locking (SELECT ... FOR UPDATE on User), relational foreign-key
+enforcement (CASCADE, RESTRICT, SET NULL), unique composite keys for idempotency, and structured JSONB columns for
+immutable policy/course snapshots.
+The physical schema backing the deployed application comprises 22 active normalized tables across three domains: (A) Identity,
+Sessions, Mastery & Gamification (13 tables); (B) Versioned Courses & Authored Content (6 tables); and (C) Generation Cache &
+Background Jobs (3 tables).
+4.2 Entity relationship diagram (ERD)
+Figure 6. Entity relationship diagram (All 22 Active PostgreSQL Tables — v2)
+## A. Identity, Typing Sessions, Adaptive Mastery & Gamification (13 Tables)
+## 10..*owns
+## 10..*receives
+## 10..*accumulates
+## 0..*records
+## 1
+## 0..*
+earns
+## 0..10..*
+logs
+## 10..*
+starts
+## 0..*
+earns
+## 1
+## 0..*
+awarded
+## 1
+## 0..*
+governs
+## 10..1
+captures
+prereq (0..1 : 0..*)
+## 1
+0..* enrolls
+## AUTH_SESSION
+PK id (uuid)
+FK userId -> USER
+expiresAt / revokedAt
+## EMAIL_TOKEN
+PK hash (string)
+FK userId -> USER
+purpose / expiresAt
+## KEY_STAT
+PK,FK userId -> USER
+PK key (char)
+status / accuracy / avgMs
+reviewStage / nextReviewAt
+## DAILY_ACTIVITY
+PK,FK userId -> USER
+PK localDate (string)
+timezone / durationMs
+## XP_EVENT
+PK id (uuid)
+FK userId -> USER
+UK eventKey / type
+amount / sessionId
+## USER
+PK id (uuid)
+UK email / pendingEmail?
+UK googleId? / username?
+authProvider (local|google)
+passwordHash? (nullable)
+role (STUDENT|ADMIN)
+isActive / emailVerifiedAt?
+name / experienceLevel
+timezone / uiLocale / theme
+targetWpm / dailyGoalMin
+placementDone
+xp / level / streak
+## ADMIN_AUDIT_LOG
+PK id (uuid)
+FK adminId? (SET NULL)
+action / targetType / Id
+details (json) / createdAt
+## TYPING_SESSION
+PK id (uuid)
+FK userId / settingsId
+mode (4) / source / status
+grossWpm / netWpm / rawAcc
+payloadHash / result (json)
+## USER_BADGE
+PK,FK userId -> USER
+PK,FK badgeId -> BADGE
+earnedAt (datetime)
+## BADGE
+PK id (int)
+UK code / name
+description?
+## SETTING_VERSION
+PK id (string)
+values (json)
+createdAt
+## KEYSTROKE_LOG
+PK,FK sessionId
+events (json)
+expiresAt
+## KEY_GROUP
+PK id (int)
+name / keys
+FK prerequisiteId?
+## B. Versioned Courses & Authored Content (6 Tables)
+## 11..*
+has
+## 10..*
+snap
+offers (1 : 0..*)
+## 0..10..*
+groups
+## COURSE
+PK id (uuid)
+UK slug (string)
+createdAt / updatedAt
+## COURSE_VERSION
+PK id (uuid)
+FK,UK1 courseId
+UK1 versionLabel / status
+title / level / units (json)
+publishedAt (immutable)
+## COURSE_ENROLLMENT
+PK id (uuid)
+FK,UK1 userId / courseId
+FK,UK1 courseVersionId
+status / completedLessons
+## THEME
+PK id (int)
+UK name / isActive
+## WORD
+PK id (int)
+UK word / FK themeId?
+## BLOCKED_WORD
+PK word (string)
+(standalone safety denylist)
+## C. Generation Cache & Background Jobs (3 Tables)
+## PRACTICE_TEXT
+PK id (uuid)
+UK cacheKey (string)
+text / source / spec
+content/settingsVersion
+expiresAt
+## GENERATION_ATTEMPT
+PK id (uuid)
+userId? / sessionId?
+provider / model
+outcome / durationMs
+errorCode?
+## JOB_RUN
+PK jobName (string) | status / claimOwner / claimExpiresAt
+nextRunAt / checkpoint (json) / consecutiveFailures
+Note: Section C tables intentionally omit user/session FKs so cache & diagnostics outlive sessions.
+Physical model of the 22 active runtime tables in server/prisma/schema.prisma (v2). Retired Forum and Certificate tables are removed; User
+includes OAuth & expanded profile fields.
+Domain GroupMapped PostgreSQL Tables (22 Total)Key Integrity & Concurrency Rules
+Identity & Auth (4)User, AuthSession, EmailToken,
+AdminAuditLog
+Unique email, pendingEmail, googleId, username;
+nullable passwordHash for OAuth users;
+AuthSession/EmailToken CASCADE;
+AdminAuditLog.adminId SET NULL
+Sessions & Mastery (5)KeyGroup, KeyStat, SettingVersion,
+TypingSession, KeystrokeLog
+Composite PK (userId, key);
+TypingSession.settingsId RESTRICT (immutable
+policy); 1:0..1 KeystrokeLog CASCADE with expiresAt
+index; payloadHash idempotency
+TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
+Version 2.0 — 18 December 2026Page 14 of 19
+
+Domain GroupMapped PostgreSQL Tables (22 Total)Key Integrity & Concurrency Rules
+Gamification (4)DailyActivity, Badge, UserBadge,
+XpEvent
+Composite PK (userId, localDate) & (userId,
+badgeId); unique (userId, eventKey) deduplicates XP
+ledger events
+Courses & Content (6)Course, CourseVersion, CourseEnrollment,
+Theme, Word, BlockedWord
+Unique (courseId, versionLabel) & (userId,
+courseVersionId); published CourseVersion is
+immutable (RESTRICT); enrollment CASCADE on user delete
+Generation & Jobs (3)PracticeText, GenerationAttempt, JobRunUnique cacheKey versioned by spec/content/settings;
+correlation IDs without FKs for durable diagnostics;
+JobRun leases for scheduled cron maintenance
+TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
+Version 2.0 — 18 December 2026Page 15 of 19
+
 
 
 
