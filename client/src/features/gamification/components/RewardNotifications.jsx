@@ -1,7 +1,7 @@
 /**
  * Accessible, deduplicated official reward toast notifications rendered outside
  * active typing. Uses pure CSS transitions + @starting-style for symmetric
- * top-center overlay entry/exit, pauses auto-dismiss on hover or keyboard focus,
+ * top-end overlay entry/exit, pauses auto-dismiss on hover or keyboard focus,
  * and degrades cleanly under prefers-reduced-motion,
  * prefers-reduced-transparency, and user reducedPressure preferences.
  */
@@ -181,7 +181,7 @@ export function RewardNotifications() {
     <section
       aria-label={t('achievements.notificationsLabel')}
       aria-live="polite"
-      className="pointer-events-none fixed start-0 end-0 top-4 z-50 mx-auto flex w-[min(28rem,calc(100vw-2rem))] flex-col gap-2.5"
+      className="pointer-events-none fixed end-4 top-4 z-50 flex w-[min(23rem,calc(100vw-2rem))] flex-col gap-2.5"
     >
       {notifications.length > 1 && (
         <button

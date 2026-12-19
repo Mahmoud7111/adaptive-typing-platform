@@ -1,11 +1,11 @@
 /** Explain reload/expiry honestly: no browser keystrokes were persisted.
- * Rendered as a fixed top overlay so the recovery notice never shifts page content. */
+ * Rendered as a fixed top-end overlay so the recovery notice never shifts page content. */
 import { Loading } from '../../../components/Loading.jsx';
 import { ErrorMessage } from '../../../components/ErrorMessage.jsx';
 import { useTranslation } from '../../../i18n/useTranslation.js';
 
 const RECOVERY_OVERLAY_CLASS =
-  'fixed start-0 end-0 top-4 z-60 mx-auto max-h-[calc(100dvh-2rem)] w-[min(42rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain';
+  'fixed end-4 top-4 z-60 max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain';
 
 /** Explicit actions recheck server state or abandon before creating another assignment. */
 export function SessionRecovery({ session, onRestart, onExit }) {

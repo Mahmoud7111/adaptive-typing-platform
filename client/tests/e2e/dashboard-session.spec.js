@@ -281,9 +281,14 @@ test('recovery notice floats above non-typing pages without pushing content down
     const notice = document
       .getElementById('session-recovery-title')
       ?.closest('section');
+    const noticeRect = notice?.getBoundingClientRect();
     return {
       noticePosition: notice ? getComputedStyle(notice).position : null,
-      noticeTop: notice?.getBoundingClientRect().top ?? null,
+      noticeTop: noticeRect?.top ?? null,
+      noticeEndGap:
+        noticeRect === undefined
+          ? null
+          : document.documentElement.clientWidth - noticeRect.right,
       sidebarTop:
         document.querySelector('aside')?.getBoundingClientRect().top ?? null,
     };
@@ -291,6 +296,7 @@ test('recovery notice floats above non-typing pages without pushing content down
 
   expect(layout.noticePosition).toBe('fixed');
   expect(layout.noticeTop).toBe(16);
+  expect(layout.noticeEndGap).toBe(16);
   expect(layout.sidebarTop).toBe(0);
 });
 

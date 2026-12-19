@@ -2431,7 +2431,7 @@ textarea {
   z-index: 1;
 }
 
-/* Reward toast stack: fixed top-center overlay (never shifts page layout),
+/* Reward toast stack: fixed top-end overlay (never shifts page layout),
    CSS transitions + @starting-style (no keyframes on container), translucent
    frosted material, start-edge accent bar, and hover-pausable countdown. */
 .tf-toast {

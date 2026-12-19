@@ -178,9 +178,18 @@ test('deduplicates identical server reward event IDs on fresh commit and clears 
   await page.getByRole('button', { name: 'Return to dashboard' }).click();
 
   // Fresh commit renders deduplicated official reward notifications
-  // (XP, daily goal, badge, and synthesized streak totals).
+  // (XP, daily goal, badge, and synthesized streak totals) on the top-end side.
   const region = page.getByRole('region', { name: 'Reward notifications' });
   await expect(region).toBeVisible();
+  const toastLayout = await region.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return {
+      top: rect.top,
+      endGap: document.documentElement.clientWidth - rect.right,
+    };
+  });
+  expect(toastLayout.top).toBe(16);
+  expect(toastLayout.endGap).toBe(16);
   await expect(region.getByRole('listitem')).toHaveCount(4);
   await expect(region).toContainText('2');
   await expect(region).toContainText('Daily practice goal completed');
