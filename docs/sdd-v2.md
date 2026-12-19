@@ -520,6 +520,191 @@ Any replay error, policy rejection, or database failure rolls back the entire tr
 TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
 Version 2.0 — 18 December 2026Page 11 of 19
 
+3.6 Class diagram
+TypeFlow follows a five-layer modular architecture composed via ES module factories and dependency injection. Stereotypes denote
+module roles: «module» (pure exported functions), «service» (factory-constructed application service), «repository» (Prisma data
+access), and «integration» (external OAuth, SMTP, and LLM adapters).
+Figure 5. Design class diagram
+- HTTP & Security Middleware Layer
+## «module»
+ExpressApp / ApiRouter
++createApp(deps)
++createRoutes(deps) // /api/v1/*
+## «module»
+AuthMiddleware
++createAuthMiddleware(deps)
++requireRole(role) / +csrf(config)
+## «module»
+Validation & RateLimit
++parse(zodSchema, payload)
++authLimiter / +sessionLimiter
+## 1uses
+## 2. Application Services Layer
+## «service»
+AuthService
+## +register(expanded)
+## +verify(token)
++login(email, pass)
++loginWithGoogle(oidc)
++logout / reset()
+## «service»
+SessionService
++start(user, input)
++submit(uid, sid, in)
++abandon(uid, sid)
++history / get()
+-allowLlmForMode()
+## «service»
+GenerationService
++isLlmPermittedForSpec()
++generateForSpec(spec)
++attachSessionAttempts()
+-recordAttempt(entry)
+## «service»
+CourseService
+## +catalog(filters)
++detail(idOrSlug)
++myEnrollments(uid)
++enroll(uid, id)
++ownedPath(uid, eid)
+## «service»
+## Admin & Gamification
++applySessionRewards()
++getGamificationSum()
++listUsers / revoke()
++listAuditLogs()
+1..* routes
+## 1
+- Pure Domain Core (Deterministic, Explicit Time & Randomness)
+## «module»
+ScoringEngine
++scoreSession(input)
++validateLog(text, events)
++replay(text, events, rules)
++summarizeEvidence(obs)
+## «module»
+AdaptiveEngine & Stats
++computeAdaptiveProfile()
++selectPracticeFocus()
++updateKeyEvidence()
++eligibleUnlocks(groups)
+## «module»
+SpecBuilder & Validator
++buildSpec(constraints)
++assessFeasibility()
++generateFallback(spec)
++validateExerciseText()
+## «module»
+CourseProgress
++evaluateCourseSession()
++resolveLessonAlphabet()
++evaluateObjective()
++isCourseCompleted()
+replaysadaptsvalidatesevaluates
+## 4. Infrastructure, Repositories & External Integrations
+## «repository»
+PrismaClient
+## +$transaction(cb)
++$queryRaw(FOR UPDATE)
++user / typingSession / ...
+## «repository»
+CourseRepository
++listPublished()
++findOwnedEnrollment()
++updateProgress()
+## «repository»
+GenerationCache
++buildCacheKey(spec)
++lookupValid(spec)
++store(PracticeText)
+## «integration»
+GoogleOAuthClient
++buildAuthUrl(pkce)
++exchangeCode()
++verifyIdToken(jwks)
+## «integration»
+Mailer & LlmClient
++createMailer(smtp)
++verificationEmail()
+## +llm.generate(budget)
+persists (1)OIDC adapterSMTP / LLM
+## 5. Shared Contracts (@typeflow/shared — Zod Schemas & Metric Formulas)
+registerSchema · publicUserSchema · sessionModeSchema (4 modes) · progressResponseSchema (unified) · calculateMetrics()
+Shared across React client and Express API so validation, error codes, and WPM/accuracy math stay consistent.
+## «uses»«uses»
+UML Legend: ◆──► Composition | ───► Association / Delegation (with multiplicity) | - - -► Dependency («uses»)
+Reflects the live v2 backend under server/src/ and shared contracts under packages/shared/src/.
+Class / ModuleResponsibilityKey attributes / stateKey operations
+AuthServiceLocal registration, Gmail SMTP
+verification, password reset, Google
+OAuth 2.0 login & safe account linking
+database, config,
+sendMail, now
+register(), verify(),
+login(), loginWithGoogle(),
+logout(), reset()
+SessionServiceUnified lifecycle across all 4 server
+modes; idempotent submit & atomic
+commit
+database,
+generationService, now,
+random
+start(), submit(), abandon(),
+history(), get()
+GenerationServiceMode-gated text generation (LLM
+strictly in standalone practice/review),
+caching & attempt logging
+client, textCache,
+totalBudgetMs
+isLlmPermittedForSpec(),
+generateForSpec(),
+attachSessionAttempts()
+ScoringEnginePure keystroke validation, authoritative
+event replay, WPM/accuracy & per-
+key/pair evidence
+Pure stateless modulescoreSession(),
+validateLog(), replay(),
+summarizeEvidence()
+AdaptiveEngineDifficulty adjustment, focus key
+selection, mastery gates, prerequisite
+DAG unlocks & spaced review
+Pure stateless modulecomputeAdaptiveProfile(),
+selectPracticeFocus(),
+updateKeyEvidence(),
+eligibleUnlocks()
+TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
+Version 2.0 — 18 December 2026Page 12 of 19
+
+Class / ModuleResponsibilityKey attributes / stateKey operations
+CourseService &
+CourseProgress
+Catalog browsing, versioned
+enrollments, lesson alphabet resolution
+& objective completion
+courseRepository,
+database
+catalog(), enroll(),
+ownedPath(),
+evaluateCourseSessionEffect()
+GamificationServiceDeduplicated XP ledger, level
+progression, timezone-aware streaks,
+daily goal & badges
+database, nowapplySessionRewards(),
+getGamificationSummary()
+GoogleOAuthClient &
+MailerService
+OIDC PKCE + RS256 JWKS verification;
+Nodemailer TLS SMTP transport & XSS-
+safe email templates
+## GOOGLE_*, SMTP_*,
+## MAIL_FROM
+buildAuthUrl(),
+verifyIdToken(),
+createMailer(),
+verificationEmail()
+TypeFlow — Software Design Document (SDD v2.0)Misr International University · Fall 2026
+Version 2.0 — 18 December 2026Page 13 of 19
+
 
 
 
